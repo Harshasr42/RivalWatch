@@ -17,3 +17,5 @@ data/eval/
 .impeccable/hook.cache.json
 .playwright-cli/
 data/*.png
+*.db-wal
+*.db-shm
