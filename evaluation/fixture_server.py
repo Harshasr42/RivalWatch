@@ -41,9 +41,10 @@ SITES: dict[str, dict] = {
 
 
 class FixtureServer:
-    def __init__(self, slow_seconds: float = 8.0):
+    def __init__(self, slow_seconds: float = 8.0, base_port: int = 0):
         self.version = "before"
         self.slow_seconds = slow_seconds
+        self.base_port = base_port  # 0 = OS-assigned ports (tests/eval); fixed ports for the demo
         self.origins: dict[str, str] = {}
         self._servers: list[ThreadingHTTPServer] = []
 
@@ -89,8 +90,9 @@ class FixtureServer:
         return H
 
     def __enter__(self) -> FixtureServer:
-        for site in SITES:
-            httpd = ThreadingHTTPServer(("127.0.0.1", 0), self._handler(site))
+        for i, site in enumerate(SITES):
+            port = self.base_port + i if self.base_port else 0
+            httpd = ThreadingHTTPServer(("127.0.0.1", port), self._handler(site))
             self.origins[site] = f"http://127.0.0.1:{httpd.server_address[1]}"
             threading.Thread(target=httpd.serve_forever, daemon=True).start()
             self._servers.append(httpd)

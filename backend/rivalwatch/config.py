@@ -11,8 +11,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
 
     gemini_api_key: str = ""
-    model_id: str = "gemini-2.5-flash"
-    embed_model_id: str = "gemini-embedding-001"
+    model_id: str = "gemini-3.5-flash-lite"
+    embed_model_id: str = "gemini-embedding-2"
     retry_limit: int = 2
     timeout: float = 30.0
     request_delay: float = 1.5

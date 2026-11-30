@@ -2,12 +2,13 @@
 
 GeminiClient adds: MAX_RPM limiter, exponential backoff (+jitter, Retry-After) on 429/503,
 and an on-disk cache keyed by sha256(kind, model id, version, content) so re-runs repeat no calls.
-FakeLLM / HashEmbedder are deterministic test doubles â€” never used for reported accuracy.
+FakeLLM / HashEmbedder are deterministic test doubles - never used for reported accuracy.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import math
 import random
 import re
@@ -19,6 +20,8 @@ from pathlib import Path
 from typing import Protocol
 
 from .errors import Err, Ok, Result
+
+log = logging.getLogger("rivalwatch.llm")
 
 
 class LLM(Protocol):
@@ -86,7 +89,7 @@ class GeminiClient:
         from google import genai
 
         self._genai = genai
-        self.client = genai.Client(api_key=api_key)
+        self.client = genai.Client(api_key=api_key, http_options=genai.types.HttpOptions(timeout=60_000))
         self.model_id = model_id
         self.embed_model_id = embed_model_id
         self.limiter = RateLimiter(max_rpm)
@@ -112,11 +115,15 @@ class GeminiClient:
                 if code not in RETRYABLE or attempt == self.max_attempts - 1:
                     return Err("llm_error", f"Gemini API error {code}: {str(e)[:300]}")
                 self._bump("retries_429_503")
-                time.sleep(self._backoff(e, attempt))
-            except Exception as e:  # network errors from the SDK's transport
+                wait = self._backoff(e, attempt)
+                log.warning("Gemini %s on attempt %d/%d; retrying in %.1fs", code, attempt + 1, self.max_attempts, wait)
+                time.sleep(wait)
+            except Exception as e:  # network errors / timeouts from the SDK's transport
                 if attempt == self.max_attempts - 1:
                     return Err("llm_error", f"{type(e).__name__}: {str(e)[:300]}")
-                time.sleep(self._backoff(None, attempt))
+                wait = self._backoff(None, attempt)
+                log.warning("Gemini transport error %s; retrying in %.1fs", type(e).__name__, wait)
+                time.sleep(wait)
         return Err("llm_error", "exhausted retries")
 
     @staticmethod
@@ -162,14 +169,20 @@ class GeminiClient:
                 missing.append(i)
             else:
                 self._bump("cache_hits")
-        cfg = self._genai.types.EmbedContentConfig(task_type="SEMANTIC_SIMILARITY")
+        types = self._genai.types
+        cfg = types.EmbedContentConfig(task_type="SEMANTIC_SIMILARITY")
         for start in range(0, len(missing), 50):
             batch = missing[start:start + 50]
-            res = self._call(lambda b=batch: self.client.models.embed_content(
-                model=self.embed_model_id, contents=[texts[i] for i in b], config=cfg))
+            # One Content per text: multimodal embedding models merge a bare list of strings into ONE embedding.
+            contents = [types.Content(parts=[types.Part(text=texts[i])]) for i in batch]
+            res = self._call(lambda c=contents: self.client.models.embed_content(
+                model=self.embed_model_id, contents=c, config=cfg))
             if isinstance(res, Err):
                 return res
-            for i, emb in zip(batch, res.value.embeddings, strict=True):
+            got = res.value.embeddings or []
+            if len(got) != len(batch):
+                return Err("llm_error", f"embedding count mismatch: sent {len(batch)}, got {len(got)}")
+            for i, emb in zip(batch, got, strict=True):
                 out[i] = list(emb.values)
                 self.cache.put(keys[i], out[i])
         return Ok(out)  # type: ignore[arg-type]

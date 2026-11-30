@@ -311,6 +311,11 @@ def calibration(items: list[dict], weights: dict, low: float) -> dict:
 def tune_weights(items: list[dict]) -> dict:
     if not items:
         return {"chosen": DEFAULT_WEIGHTS, "note": "no items - defaults kept"}
+    n_wrong = sum(1 for i in items if not i["correct"])
+    if n_wrong == 0 or n_wrong == len(items):
+        return {"chosen": DEFAULT_WEIGHTS, "items": len(items), "wrong_items": n_wrong,
+                "note": "NOT TUNABLE: tuning split has only one label class (all items correct or all wrong), "
+                        "so every weighting fits equally; documented defaults kept"}
     keys = list(DEFAULT_WEIGHTS)
     best = None
     for combo in itertools.product(range(11), repeat=3):
@@ -320,6 +325,9 @@ def tune_weights(items: list[dict]) -> dict:
         b = sum((score(i["components"], w) - i["correct"]) ** 2 for i in items) / len(items)
         if best is None or b < best[0] - 1e-9:
             best = (b, w)
+    default_b = sum((score(i["components"], DEFAULT_WEIGHTS) - i["correct"]) ** 2 for i in items) / len(items)
+    if best[0] >= default_b - 1e-9:
+        best = (default_b, DEFAULT_WEIGHTS)  # no strict improvement -> keep documented defaults
     return {"chosen": best[1], "brier": round(best[0], 4), "items": len(items),
             "default_brier": round(sum((score(i["components"], DEFAULT_WEIGHTS) - i["correct"]) ** 2
                                        for i in items) / len(items), 4),
@@ -382,6 +390,9 @@ def main() -> None:
     ap.add_argument("--tune", action="store_true")
     ap.add_argument("--provider", choices=["auto", "gemini", "fake"], default="auto")
     args = ap.parse_args()
+    import logging
+
+    logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
     base = get_settings()
     settings = base.model_copy(update={"timeout": 5.0, "request_delay": 0.1})
