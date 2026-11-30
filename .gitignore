@@ -11,3 +11,6 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 next-env.d.ts
+*.egg-info/
+*.smoke.json
+data/eval/
