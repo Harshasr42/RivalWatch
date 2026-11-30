@@ -125,6 +125,7 @@ class Change(Base):
     confidence: Mapped[float | None] = mapped_column(Float)
     low_confidence: Mapped[bool] = mapped_column(Boolean, default=False)
     review_status: Mapped[str] = mapped_column(String(12), default="pending")  # pending|confirmed|rejected|auto
+    priority: Mapped[str] = mapped_column(String(8), default="normal")  # normal | low (strategic Reworded)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -159,7 +160,27 @@ def make_session_factory(db_url: str) -> sessionmaker[Session]:
             cur.execute("PRAGMA busy_timeout=5000")
             cur.close()
     Base.metadata.create_all(engine)
+    _add_missing_columns(engine)
     return sessionmaker(engine, expire_on_commit=False)
+
+
+def _add_missing_columns(engine) -> None:
+    """Tiny forward-only migration: add columns introduced after a DB was created (no data rewrite)."""
+    from sqlalchemy import inspect
+
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            if not insp.has_table(table.name):
+                continue
+            have = {c["name"] for c in insp.get_columns(table.name)}
+            for col in table.columns:
+                if col.name not in have:
+                    default = col.default.arg if col.default is not None and not callable(col.default.arg) else None
+                    ddl = f"ALTER TABLE {table.name} ADD COLUMN {col.name} {col.type.compile(engine.dialect)}"
+                    if default is not None:
+                        ddl += f" DEFAULT '{default}'" if isinstance(default, str) else f" DEFAULT {default}"
+                    conn.execute(text(ddl))
 
 
 def latest_profile_snapshot(s: Session, page_id: int, before_id: int | None = None) -> Snapshot | None:

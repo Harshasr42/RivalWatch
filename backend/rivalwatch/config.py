@@ -1,4 +1,6 @@
 """Settings loaded from the repo-root .env. Missing keys disable features; they never crash."""
+import json
+import logging
 from functools import lru_cache
 from pathlib import Path
 
@@ -31,6 +33,7 @@ class Settings(BaseSettings):
     pair_threshold: float = 0.70
     low_confidence_threshold: float = 0.6
 
+    tuned_params_path: Path | None = ROOT / "evaluation" / "tuned_params.json"
     data_dir: Path = ROOT / "data"
     database_url: str = ""
     user_agent: str = "RivalWatchBot/0.1 (+academic research project; respects robots.txt)"
@@ -65,6 +68,31 @@ class Settings(BaseSettings):
                         "Set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET."),
             "github": f(True, None),
         }
+
+
+log = logging.getLogger("rivalwatch.config")
+
+
+def load_tuned_params(path: Path) -> dict | None:
+    """Thresholds + confidence weights tuned on the TUNING split. Missing/invalid -> None + warning (defaults used)."""
+    try:
+        t = json.loads(Path(path).read_text("utf-8"))
+        chosen = t["thresholds"]["chosen"]
+        out = {"reworded_threshold": float(chosen["reworded_threshold"]),
+               "pair_threshold": float(chosen["pair_threshold"]),
+               "weights": {k: float(v) for k, v in t["weights"]["chosen"].items()},
+               "source": str(path), "tuned_at": t.get("generated_at"), "provider": t.get("provider")}
+    except FileNotFoundError:
+        log.warning("tuned params not found at %s - using config defaults (run: python -m evaluation.evaluate --tune)",
+                    path)
+        return None
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        log.warning("tuned params at %s unreadable (%s) - using config defaults", path, e)
+        return None
+    if out["provider"] != "gemini":
+        log.warning("tuned params at %s came from provider %r, not gemini - using config defaults", path, out["provider"])
+        return None
+    return out
 
 
 @lru_cache

@@ -8,6 +8,9 @@ Semantic layer (hybrid mode, Gemini embeddings), applied to items the rule layer
   * cosine >= reworded_threshold -> Reworded (same meaning; not a meaningful change)
   * pair_threshold <= cosine < reworded_threshold -> Modified
   * below pair_threshold -> Removed / Added
+Open roles are identity items: only Added / Removed, never paired (job titles embed close together).
+Strategic single fields (value_proposition, target_market) are never auto-hidden: a Reworded verdict there
+still goes to human review at low priority (see STRATEGIC_FIELDS / review_routing).
 If no item-level change is found the comparison yields a single "No meaningful change".
 """
 from __future__ import annotations
@@ -23,6 +26,16 @@ from .validator import norm
 
 ADDED, REMOVED, MODIFIED, REWORDED, NO_CHANGE = "Added", "Removed", "Modified", "Reworded", "No meaningful change"
 MEANINGFUL = {ADDED, REMOVED, MODIFIED}
+STRATEGIC_FIELDS = {"value_proposition", "target_market"}
+
+
+def review_routing(field: str, change_type: str) -> tuple[str, str]:
+    """(review_status, priority) for a detected change."""
+    if change_type in MEANINGFUL:
+        return "pending", "normal"
+    if change_type == REWORDED and field in STRATEGIC_FIELDS:
+        return "pending", "low"  # semantic layer may mask a real repositioning -> a human decides
+    return "auto", "normal"
 
 Embedder = Callable[[list[str]], Result[list[list[float]]]]
 
@@ -115,7 +128,8 @@ class ChangeDetector:
         kind = REWORDED if self.mode == "hybrid" and sim >= self.rt else MODIFIED
         return [Change(field, kind, field, o.value, n.value, o.evidence, n.evidence, sim)]
 
-    def _items(self, field: str, olds: list[_Item], news: list[_Item], key_prefix: str = "") -> list[Change]:
+    def _items(self, field: str, olds: list[_Item], news: list[_Item], key_prefix: str = "",
+               pair: bool = True) -> list[Change]:
         olds, news = list(olds), list(news)
         for o in list(olds):
             match = next((n for n in news if _same(o, n)), None)
@@ -123,7 +137,7 @@ class ChangeDetector:
                 olds.remove(o)
                 news.remove(match)
         pairs = sorted(((self._sim(o.value, n.value), i, j) for i, o in enumerate(olds)
-                        for j, n in enumerate(news)), reverse=True)
+                        for j, n in enumerate(news)), reverse=True) if pair else []
         pair_min = self.pt if self.mode == "hybrid" else 0.5
         used_o: set[int] = set()
         used_n: set[int] = set()
@@ -189,7 +203,7 @@ class ChangeDetector:
                                [_Item(f.value, f.value, f.evidence) for f in new.features])
         changes += self._tiers(old, new)
         changes += self._items("open_roles", [_Item(r.title, r.title, r.evidence) for r in old.open_roles],
-                               [_Item(r.title, r.title, r.evidence) for r in new.open_roles])
+                               [_Item(r.title, r.title, r.evidence) for r in new.open_roles], pair=False)
         if not changes:
             changes = [Change("*", NO_CHANGE, "*", detail="text changed (formatting/ordering) but no profile change")]
         return changes

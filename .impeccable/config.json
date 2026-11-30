@@ -1,7 +1,9 @@
 {
   "detector": {
     "ignoreRules": [],
-    "ignoreFiles": [],
+    "ignoreFiles": [
+      "evaluation/fixtures/**"
+    ],
     "ignoreValues": [
       {
         "rule": "flat-type-hierarchy",

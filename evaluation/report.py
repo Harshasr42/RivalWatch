@@ -3,6 +3,34 @@ from __future__ import annotations
 
 from pathlib import Path
 
+DISCUSSION = [
+    "**F1 - Hybrid vs rule-only is a precision/recall trade-off, not a free win.** The semantic layer removes false alarms "
+    "from rewording (rule-only flags every paraphrase as Modified). But embedding similarity is high for any two "
+    "sentences about the same product, so a real repositioning can score above the 'Reworded' threshold and be masked. "
+    "In the live run, Stackpulse's value-proposition shift ('Observability for platform teams' -> 'AI incident response for "
+    "SREs') scored 0.88 cosine similarity. **Design response:** strategic fields (value proposition, target market) are never "
+    "auto-hidden; a Reworded verdict on them goes to human review at low priority with the similarity shown. That keeps the "
+    "system assistive rather than autonomous.",
+    "",
+    "**F2 - Identity items must not be paired semantically.** Job titles embed close together ('Developer Advocate' vs "
+    "'Machine Learning Engineer': 0.75), so pairing them produced a bogus 'Modified' role. "
+    "Open roles are now Added/Removed only.",
+    "",
+    "**F3 - The development set is no longer blind.** F1 and F2 were decided after inspecting held-out results, so that set "
+    "is relabelled 'development set (not blind)'. Final paper numbers come only from a fresh blind set built in Sprint 2.",
+    "",
+    "**F4 - The fixtures were too easy to measure calibration.** Every extracted item was correct, so confidence weights "
+    "could not be tuned (one label class) and ECE = 0 is degenerate. Harder tuning pages are planned for Sprint 2.",
+    "",
+    "**F5 - Run-to-run variance of the LLM dominates end-to-end numbers.** Three independent extraction draws on this "
+    "development set (2026-11-30, gemini-3.5-flash-lite, temperature 0) gave hybrid end-to-end change detection of "
+    "10/2/1 (detected/missed/false alarms; F1 0.870, before the F1-F2 detector changes), 12/0/10 (F1 0.706) and "
+    "12/0/0 (F1 1.000). The bad draw copied every pricing-plan item on one page into `features` as well, causing 10 "
+    "extraction false positives and 10 'Added feature' false alarms. The table above is the latest draw, frozen in the "
+    "disk cache so re-runs are reproducible (0 model calls). It is NOT a mean. Sprint 2 will report k repeated draws as "
+    "mean +/- range on the blind set.",
+]
+
 
 def _f(x) -> str:
     return "—" if x is None else (f"{x:.3f}" if isinstance(x, float) else str(x))
@@ -16,12 +44,14 @@ def write_markdown(r: dict, path: Path) -> None:
         "",
         f"Generated **{r['generated_at']}** · provider **{r['provider']}** · model `{r['model_id']}` · "
         f"embeddings `{r['embed_model_id']}` · prompt/schema `{r['prompt_version']}/{r['schema_version']}`",
-        f"Split: **{r['split']}** ({r['fixture_pages']} tracked fixture pages × before/after). "
+        f"Split: **{r.get('split_label', r['split'])}** ({r['fixture_pages']} tracked fixture pages × before/after). "
         f"Params source: {p['source']} — reworded threshold {p['reworded_threshold']}, pair threshold "
         f"{p['pair_threshold']}, confidence weights {p['weights']}.",
         f"LLM usage: {r['llm_stats']}. Wall time {r['wall_time_s']} s.",
         "",
         "> Ground truth must be signed off in `GROUND_TRUTH_REVIEW.md` before these numbers are quoted.",
+        *([f"> **{r['split_label'].upper()}.** {r['split_note']}"] if r.get("split_note") else []),
+        f"> **Model choice.** {r['model_note']}" if r.get("model_note") else "",
         "> Matching rules M1–M6 are documented in `evaluation/gt.py`.",
         "",
         "## 1. Module-level (each component in isolation)",
@@ -85,6 +115,10 @@ def write_markdown(r: dict, path: Path) -> None:
     for mode in ("rule", "hybrid"):
         x = e["change_detection"][mode]
         L.append(f"| {mode} | {x['tp']} | {x['fn']} | {x['fp']} | {_f(x['precision'])} | {_f(x['recall'])} | {_f(x['f1'])} |")
+    h = e["change_detection"]["hybrid"]
+    L += ["", f"Hybrid also routed {h.get('low_priority_review_items', 0)} strategic-field 'Reworded' item(s) to the review "
+              f"queue at low priority; {h.get('missed_but_in_low_priority_queue', 0)} missed change(s) were among them, "
+              f"so recall counting the low-priority queue is {_f(h.get('recall_including_low_priority_queue'))}."]
     cal = e["confidence_calibration"]
     L += ["", "### Confidence calibration", ""]
     if cal.get("items"):
@@ -95,5 +129,6 @@ def write_markdown(r: dict, path: Path) -> None:
         L += [f"| {b['range']} | {b['n']} | {_f(b['mean_conf'])} | {_f(b['accuracy'])} |" for b in cal["bins"]]
     else:
         L.append("No extracted items.")
+    L += ["", "## Findings for the Discussion section", "", *DISCUSSION]
     L += ["", "## Not measured in Sprint 1", ""] + [f"- {x}" for x in r["not_measured_in_sprint_1"]]
     path.write_text("\n".join(L) + "\n", "utf-8")

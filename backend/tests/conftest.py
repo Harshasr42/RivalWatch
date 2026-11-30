@@ -14,7 +14,8 @@ def server():
 
 @pytest.fixture
 def settings(tmp_path):
-    return Settings(_env_file=None, data_dir=tmp_path, gemini_api_key="", timeout=2.0, request_delay=0.0)
+    return Settings(_env_file=None, data_dir=tmp_path, gemini_api_key="", timeout=2.0, request_delay=0.0,
+                    tuned_params_path=None)
 
 
 @pytest.fixture

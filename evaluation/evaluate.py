@@ -3,6 +3,8 @@
   python -m evaluation.evaluate --tune      # tune thresholds + confidence weights on the TUNING split only
   python -m evaluation.evaluate             # report every metric on the HELD-OUT split with the tuned params
   python -m evaluation.evaluate --provider fake   # smoke run with the ground-truth oracle (never for the paper)
+  python -m evaluation.evaluate --model gemini-3.8-flash --embed-model gemini-embedding-2   # re-run on another model
+     (add --tune first if thresholds should be re-tuned for that model; caches are keyed per model id)
 
 Honesty rules: results.json is only written by a real-Gemini run; fake runs go to results.smoke.json with
 not_for_paper=true. Module-level (deterministic) and end-to-end blocks are reported separately.
@@ -22,7 +24,7 @@ from pathlib import Path
 from sqlalchemy import select
 
 from rivalwatch import store
-from rivalwatch.change_detector import MEANINGFUL, ChangeDetector
+from rivalwatch.change_detector import MEANINGFUL, ChangeDetector, review_routing
 from rivalwatch.cleaner import clean
 from rivalwatch.confidence import DEFAULT_WEIGHTS, score
 from rivalwatch.config import ROOT, get_settings
@@ -37,6 +39,17 @@ from . import gt
 from .fixture_server import FIXTURES, SITES, FixtureServer
 
 EVAL_DIR = Path(__file__).parent
+SPLIT_LABELS = {
+    "tuning": "tuning set",
+    "heldout": "development set (not blind)",
+}
+SPLIT_NOTE = ("Detector design decisions (roles never paired; strategic fields never auto-hidden; tuned params loaded "
+              "at startup) were made on 2026-11-30 AFTER inspecting results on this set, so it is no longer blind. "
+              "Final paper numbers must come from the fresh blind held-out set planned for Sprint 2.")
+MODEL_NOTE = ("Extraction used gemini-3.5-flash-lite and embeddings gemini-embedding-2 because gemini-2.5-flash was retired "
+              "for new keys (404) and every full flash model (3.5-3.8) returned 503 'high demand' during the 2026-11-30 "
+              "session. Re-run on another model with: backend/.venv/Scripts/python -m evaluation.evaluate "
+              "--model <id> --embed-model <id>")
 TUNED = EVAL_DIR / "tuned_params.json"
 FIELDS = ["value_proposition", "target_market", "features", "pricing_tiers", "pricing_tiers.included", "open_roles"]
 EXPECTED_DISCOVERY = {
@@ -266,24 +279,34 @@ def e2e_detection(entries, e2e, llm, params) -> dict:
     out = {}
     for mode in ("rule", "hybrid"):
         tp = fp = fn = 0
+        low_total = low_rescued = 0
         per_page = {}
         for e in entries:
             if not e["before"] or not e["after"]:
                 continue
             pid = e2e["page_of"][e["id"]]
             b, a = e2e["snaps"][("before", pid)], e2e["snaps"][("after", pid)]
-            meaningful = []
+            meaningful, low = [], []
             if a.status == "ok" and b.status == "ok":
                 det = ChangeDetector(mode, llm.embed if mode == "hybrid" else None,
                                      params["reworded_threshold"], params["pair_threshold"])
-                meaningful = [c.to_dict() for c in det.detect(Profile.model_validate(b.profile),
-                                                               Profile.model_validate(a.profile))
-                              if c.change_type in MEANINGFUL]
+                for c in det.detect(Profile.model_validate(b.profile), Profile.model_validate(a.profile)):
+                    if c.change_type in MEANINGFUL:
+                        meaningful.append(c.to_dict())
+                    elif review_routing(c.field, c.change_type) == ("pending", "low"):
+                        low.append(c.to_dict())
             s = gt.score_changes(e["expected_changes"], meaningful)
+            # A missed expected change that still reached the review queue at low priority (as Reworded)
+            surfaced = [m for m in s["missed"] if any(d["field"] == m["field"] for d in low)]
+            low_total += len(low)
+            low_rescued += len(surfaced)
             tp, fp, fn = tp + s["tp"], fp + s["fp"], fn + s["fn"]
             per_page[e["id"]] = {"statuses": [b.status, a.status], "tp": s["tp"], "fn": s["fn"], "fp": s["fp"],
                                  "missed": s["missed"], "false_alarms": s["false_alarms"]}
-        out[mode] = {**gt.prf(tp, fp, fn), "per_page": per_page}
+        out[mode] = {**gt.prf(tp, fp, fn), "per_page": per_page,
+                     "low_priority_review_items": low_total,
+                     "missed_but_in_low_priority_queue": low_rescued,
+                     "recall_including_low_priority_queue": gt._r((tp + low_rescued) / (tp + fn)) if tp + fn else None}
     return out
 
 
@@ -364,7 +387,7 @@ def hashing(e2e) -> dict:
 
 
 # =============================================================================================
-def make_llm(provider: str, settings):
+def make_llm(provider: str, settings):  # settings already carry any --model / --embed-model override
     if provider == "fake" or (provider == "auto" and not settings.gemini_api_key):
         return FakeLLM(gt.oracle_responder(gt.load()))
     if not settings.gemini_api_key:
@@ -389,13 +412,20 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tune", action="store_true")
     ap.add_argument("--provider", choices=["auto", "gemini", "fake"], default="auto")
+    ap.add_argument("--model", help="extraction model id (default: MODEL_ID from .env)")
+    ap.add_argument("--embed-model", help="embedding model id (default: EMBED_MODEL_ID from .env)")
     args = ap.parse_args()
     import logging
 
     logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
     base = get_settings()
-    settings = base.model_copy(update={"timeout": 5.0, "request_delay": 0.1})
+    update = {"timeout": 5.0, "request_delay": 0.1, "tuned_params_path": None}  # eval passes params explicitly
+    if args.model:
+        update["model_id"] = args.model
+    if args.embed_model:
+        update["embed_model_id"] = args.embed_model
+    settings = base.model_copy(update=update)
     llm = make_llm(args.provider, settings)
     for_paper = llm.provider == "gemini"
     print(f"provider={llm.provider} model={llm.model_id} embed={llm.embed_model_id} for_paper={for_paper}")
@@ -403,7 +433,8 @@ def main() -> None:
     entries = gt.load(split)
     t_start = time.monotonic()
 
-    with FixtureServer(slow_seconds=8.0) as server:
+    # Fixed ports -> identical URLs in prompts -> disk-cache hits on re-runs (no repeated model calls).
+    with FixtureServer(slow_seconds=8.0, base_port=8201) as server:
         if args.tune:
             thr = tune_thresholds(entries, llm.embed)
             print("thresholds:", thr["chosen"])
@@ -457,6 +488,9 @@ def main() -> None:
         "schema_version": SCHEMA_VERSION,
         "not_for_paper": not for_paper,
         "split": split,
+        "split_label": SPLIT_LABELS[split],
+        "split_note": SPLIT_NOTE if split == "heldout" else None,
+        "model_note": MODEL_NOTE,
         "fixture_pages": len(entries),
         "params": tuned,
         "settings": {"retry_limit": settings.retry_limit, "timeout_s": settings.timeout, "max_rpm": settings.max_rpm},

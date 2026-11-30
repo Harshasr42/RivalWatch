@@ -10,7 +10,7 @@ type Change = {
   id: number; field: string; change_type: string; item_key: string; old_value: string | null;
   new_value: string | null; old_evidence: string | null; new_evidence: string | null; similarity: number | null;
   price_pct: number | null; detail: string | null; review_status: string; confidence: number | null;
-  low_confidence: boolean; url: string; new_snapshot_id: number; old_snapshot_id: number;
+  low_confidence: boolean; priority: string; url: string; new_snapshot_id: number; old_snapshot_id: number;
 };
 type Evidence = { url: string; fetched_at: string; text: string; items: { excerpt: string; spans: number[][] }[] };
 
@@ -56,7 +56,7 @@ export default function Console() {
   const loadCompany = useCallback(async (id: number) => {
     const r = await call<{ pages: Page[] }>(`/companies/${id}`);
     if (r.ok) setPages(r.data.pages); else setError(r.error);
-    const c = await call<Change[]>(`/changes?status=pending&meaningful=true&company_id=${id}`);
+    const c = await call<Change[]>(`/changes?status=pending&company_id=${id}`);
     if (c.ok) { setChanges(c.data); setCursor(0); }
   }, []);
 
@@ -160,6 +160,7 @@ export default function Console() {
         <h2 className="font-bold">Review queue ({changes.length}) — j/k move · c confirm · r reject · u undo · e evidence</h2>
         <ul>{changes.map((c, i) => (
           <li key={c.id} className={`border-b py-1 ${i === cursor ? "bg-blue-50" : ""}`} onClick={() => setCursor(i)}>
+            {c.priority === "low" && <span className="mr-1 bg-neutral-200 px-1">low priority</span>}
             <b>{c.change_type}</b> {c.field} · {c.item_key} {c.detail && <>· {c.detail}</>}
             {c.similarity != null && <> · sim {c.similarity}</>}
             {c.confidence != null && <> · conf {c.confidence.toFixed(2)}{c.low_confidence && " ⚠ low"}</>}

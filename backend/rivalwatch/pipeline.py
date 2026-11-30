@@ -18,11 +18,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from . import store
-from .change_detector import MEANINGFUL, ChangeDetector
+from .change_detector import MEANINGFUL, ChangeDetector, review_routing
 from .cleaner import clean
 from .collector import Collector
 from .confidence import profile_confidence
-from .config import Settings
+from .config import Settings, load_tuned_params
 from .errors import Err, PageStatus
 from .extractor import extract
 from .llm_client import LLM
@@ -80,12 +80,17 @@ class Pipeline:
         self.llm = llm
         self.bus = bus or EventBus()
         self.collector_factory = collector_factory or (lambda screenshots: Collector(settings, screenshots))
+        self.tuned = load_tuned_params(settings.tuned_params_path) if settings.tuned_params_path else None
 
     def params(self, **overrides) -> RunParams:
         p = RunParams(retry_limit=self.settings.retry_limit,
                       reworded_threshold=self.settings.reworded_threshold,
                       pair_threshold=self.settings.pair_threshold,
                       low_confidence_threshold=self.settings.low_confidence_threshold)
+        if self.tuned:  # evaluation/tuned_params.json (tuning split only), then per-install DB overrides
+            p.reworded_threshold = self.tuned["reworded_threshold"]
+            p.pair_threshold = self.tuned["pair_threshold"]
+            p.confidence_weights = self.tuned["weights"]
         with self.sessions() as s:
             for row in s.scalars(select(store.Setting)):
                 if hasattr(p, row.key):
@@ -246,16 +251,18 @@ class Pipeline:
                 top_field = ch.field.split(".")[0]
                 key = ch.item_key.split(": ")[0] if ch.field == "pricing_tiers.included" else ch.item_key
                 c = conf_by.get((top_field, key))
+                status, priority = review_routing(ch.field, ch.change_type)
                 row = store.Change(page_id=page_id, old_snapshot_id=prev.id, new_snapshot_id=snap.id,
                                    detection_mode=det.mode, confidence=c,
                                    low_confidence=c is not None and c < params.low_confidence_threshold,
-                                   review_status="pending" if ch.change_type in MEANINGFUL else "auto",
+                                   review_status=status, priority=priority,
                                    **ch.to_dict())
                 s.add(row)
                 s.flush()
                 ids.append(row.id)
             s.commit()
         meaningful = sum(1 for c in changes if c.change_type in MEANINGFUL)
-        self.log(run_id, f"{meaningful} meaningful change(s), {len(changes) - meaningful} other",
-                 page_id=page_id)
+        low = sum(1 for c in changes if review_routing(c.field, c.change_type) == ("pending", "low"))
+        self.log(run_id, f"{meaningful} meaningful change(s), {low} low-priority for review, "
+                         f"{len(changes) - meaningful - low} other", page_id=page_id)
         return ids

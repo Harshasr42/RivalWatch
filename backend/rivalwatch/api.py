@@ -136,7 +136,9 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
         p = pipeline.params()
         return {"effective": p.__dict__, "model_id": settings.model_id, "embed_model_id": settings.embed_model_id,
                 "max_rpm": settings.max_rpm, "timeout": settings.timeout, "request_delay": settings.request_delay,
-                "features": settings.feature_status(), "schedules": monitor.jobs() if start_scheduler else []}
+                "features": settings.feature_status(),
+                "tuned_params": pipeline.tuned or "defaults (tuned_params.json missing or not from gemini)",
+                "schedules": monitor.jobs() if start_scheduler else []}
 
     @app.put("/settings")
     def put_settings(values: dict[str, str | int | float], s: Session = Depends(db)):
@@ -342,7 +344,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
             q = q.where(store.Change.page_id == page_id)
         if meaningful:
             q = q.where(store.Change.change_type.in_(MEANINGFUL))
-        return q.order_by(store.Change.id.desc())
+        return q.order_by(store.Change.priority.desc(), store.Change.id.desc())  # 'normal' before 'low'
 
     @app.get("/changes")
     def list_changes(status: str | None = None, company_id: int | None = None, page_id: int | None = None,

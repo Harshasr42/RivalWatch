@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T17:35:38+00:00",
+  "generated_at": "2026-11-30T17:55:45+00:00",
   "provider": "gemini",
   "model_id": "gemini-3.5-flash-lite",
   "embed_model_id": "gemini-embedding-2",
@@ -7,6 +7,9 @@
   "schema_version": "s1",
   "not_for_paper": false,
   "split": "heldout",
+  "split_label": "development set (not blind)",
+  "split_note": "Detector design decisions (roles never paired; strategic fields never auto-hidden; tuned params loaded at startup) were made on 2026-11-30 AFTER inspecting results on this set, so it is no longer blind. Final paper numbers must come from the fresh blind held-out set planned for Sprint 2.",
+  "model_note": "Extraction used gemini-3.5-flash-lite and embeddings gemini-embedding-2 because gemini-2.5-flash was retired for new keys (404) and every full flash model (3.5-3.8) returned 503 'high demand' during the 2026-11-30 session. Re-run on another model with: backend/.venv/Scripts/python -m evaluation.evaluate --model <id> --embed-model <id>",
   "fixture_pages": 13,
   "params": {
     "reworded_threshold": 0.84,
@@ -18,7 +21,7 @@
       "self": 0.25
     },
     "source": "tuned_params.json",
-    "tuned_at": "2026-11-30T17:32:41+00:00",
+    "tuned_at": "2026-11-30T17:54:33+00:00",
     "tuned_provider": "gemini"
   },
   "settings": {
@@ -27,11 +30,11 @@
     "max_rpm": 10
   },
   "llm_stats": {
-    "api_calls": 24,
-    "cache_hits": 92,
+    "api_calls": 0,
+    "cache_hits": 151,
     "retries_429_503": 0
   },
-  "wall_time_s": 170.5,
+  "wall_time_s": 68.5,
   "environment": {
     "python": "3.13.3",
     "os": "Windows-11-10.0.26300-SP0"
@@ -310,12 +313,12 @@
         }
       },
       "hybrid": {
-        "tp": 9,
-        "fp": 1,
-        "fn": 3,
-        "precision": 0.9,
-        "recall": 0.75,
-        "f1": 0.8182,
+        "tp": 11,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.9167,
+        "f1": 0.9565,
         "per_page": {
           "stackpulse/home": {
             "tp": 3,
@@ -367,31 +370,11 @@
             "semantic_error": null
           },
           "stackpulse/careers": {
-            "tp": 1,
-            "fn": 2,
-            "fp": 1,
-            "missed": [
-              {
-                "field": "open_roles",
-                "type": "Added",
-                "key": "Machine Learning Engineer"
-              },
-              {
-                "field": "open_roles",
-                "type": "Removed",
-                "key": "Developer Advocate"
-              }
-            ],
-            "false_alarms": [
-              {
-                "field": "open_roles",
-                "change_type": "Modified",
-                "item_key": "Machine Learning Engineer",
-                "old_value": "Developer Advocate",
-                "new_value": "Machine Learning Engineer",
-                "similarity": 0.7504
-              }
-            ],
+            "tp": 3,
+            "fn": 0,
+            "fp": 0,
+            "missed": [],
+            "false_alarms": [],
             "reworded": [],
             "semantic_error": null
           },
@@ -640,12 +623,12 @@
           "f1": 1.0
         },
         "features": {
-          "tp": 29,
+          "tp": 31,
           "fp": 0,
-          "fn": 2,
+          "fn": 0,
           "precision": 1.0,
-          "recall": 0.9355,
-          "f1": 0.9667
+          "recall": 1.0,
+          "f1": 1.0
         },
         "pricing_tiers": {
           "tp": 13,
@@ -673,12 +656,12 @@
         }
       },
       "micro": {
-        "tp": 90,
+        "tp": 92,
         "fp": 0,
-        "fn": 2,
+        "fn": 0,
         "precision": 1.0,
-        "recall": 0.9783,
-        "f1": 0.989
+        "recall": 1.0,
+        "f1": 1.0
       },
       "tier_values": {
         "matched": 13,
@@ -849,15 +832,18 @@
             "missed": [],
             "false_alarms": []
           }
-        }
+        },
+        "low_priority_review_items": 0,
+        "missed_but_in_low_priority_queue": 0,
+        "recall_including_low_priority_queue": 1.0
       },
       "hybrid": {
-        "tp": 10,
-        "fp": 1,
-        "fn": 2,
-        "precision": 0.9091,
-        "recall": 0.8333,
-        "f1": 0.8696,
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
         "per_page": {
           "stackpulse/home": {
             "statuses": [
@@ -908,31 +894,11 @@
               "ok",
               "ok"
             ],
-            "tp": 1,
-            "fn": 2,
-            "fp": 1,
-            "missed": [
-              {
-                "field": "open_roles",
-                "type": "Added",
-                "key": "Machine Learning Engineer"
-              },
-              {
-                "field": "open_roles",
-                "type": "Removed",
-                "key": "Developer Advocate"
-              }
-            ],
-            "false_alarms": [
-              {
-                "field": "open_roles",
-                "change_type": "Modified",
-                "item_key": "Machine Learning Engineer",
-                "old_value": "Developer Advocate",
-                "new_value": "Machine Learning Engineer",
-                "similarity": 0.7504
-              }
-            ]
+            "tp": 3,
+            "fn": 0,
+            "fp": 0,
+            "missed": [],
+            "false_alarms": []
           },
           "quillbase/home": {
             "statuses": [
@@ -989,17 +955,20 @@
             "missed": [],
             "false_alarms": []
           }
-        }
+        },
+        "low_priority_review_items": 0,
+        "missed_but_in_low_priority_queue": 0,
+        "recall_including_low_priority_queue": 1.0
       },
       "depends_on_llm": true
     },
     "confidence_calibration": {
-      "items": 57,
+      "items": 59,
       "accuracy": 1.0,
       "bins": [
         {
           "range": "0.8-1.0",
-          "n": 57,
+          "n": 59,
           "mean_conf": 1.0,
           "accuracy": 1.0
         }
@@ -1015,23 +984,23 @@
     "time_per_page": {
       "with_model_call": {
         "n": 16,
-        "mean_ms": 6291,
-        "median_ms": 2879
+        "mean_ms": 1380,
+        "median_ms": 1250
       },
       "unchanged_hash_skip": {
         "n": 14,
-        "mean_ms": 1274,
-        "median_ms": 1230
+        "mean_ms": 1327,
+        "median_ms": 1280
       },
       "failed_or_blocked": {
         "n": 9,
-        "mean_ms": 2095,
-        "median_ms": 1171
+        "mean_ms": 2094,
+        "median_ms": 1180
       },
       "all": {
         "n": 39,
-        "mean_ms": 3522,
-        "median_ms": 1464
+        "mean_ms": 1526,
+        "median_ms": 1259
       }
     },
     "hashing": {
@@ -1059,7 +1028,7 @@
       "total_without_hashing": 30,
       "saved_pct": 46.7
     },
-    "eval_db": "data\\eval\\eval-1796059992.db"
+    "eval_db": "data\\eval\\eval-1796061278.db"
   },
   "not_measured_in_sprint_1": [
     "move-classification accuracy",

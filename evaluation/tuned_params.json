@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T17:32:41+00:00",
+  "generated_at": "2026-11-30T17:54:33+00:00",
   "split": "tuning",
   "provider": "gemini",
   "model_id": "gemini-3.5-flash-lite",
@@ -522,13 +522,14 @@
       "retry": 0.15,
       "self": 0.25
     },
+    "brier": 0.0312,
     "items": 32,
-    "wrong_items": 0,
-    "note": "NOT TUNABLE: tuning split has only one label class (all items correct or all wrong), so every weighting fits equally; documented defaults kept"
+    "default_brier": 0.0312,
+    "objective": "min Brier score on tuning-split extracted items (grid step 0.1 on the simplex)"
   },
   "llm_stats": {
-    "api_calls": 10,
-    "cache_hits": 1700,
+    "api_calls": 0,
+    "cache_hits": 1710,
     "retries_429_503": 0
   }
 }
