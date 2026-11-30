@@ -15,3 +15,5 @@ next-env.d.ts
 *.smoke.json
 data/eval/
 .impeccable/hook.cache.json
+.playwright-cli/
+data/*.png

@@ -65,9 +65,44 @@
 - `frontend/app/page.tsx`: temporary console (companies, discover/track, run with live SSE log, review queue with j/k/c/r/u/e
   keys, evidence highlight). `npm run build` passes.
 
-**Left (blocked on GEMINI_API_KEY in .env)**
-- Confirm the exact Gemini model ids via models.list.
-- Run `evaluate --tune`, then the held-out `evaluate`, to produce results.json and RESULTS.md.
-- Run one real public pricing page.
-- Verify the temp UI with playwright-cli.
-- Team sign-off on GROUND_TRUTH_REVIEW.md before the numbers go into the paper.
+### Phase 5 — Real-Gemini evaluation + checkpoint runs (2026-11-30)
+**Done**
+- Models: `gemini-2.5-flash` returns 404 ("no longer available to new users"). Every full flash model from 3.5 to 3.8 was returning 503
+  (high demand) during the session, so we used **`gemini-3.5-flash-lite`** plus **`gemini-embedding-2`**. The exact ids are stored per snapshot.
+- Fixes found by real runs:
+  - `gemini-embedding-2` merges a bare list of strings into one embedding, so each text is now sent as its own Content,
+    with a count check.
+  - Retries now log what they're doing, and each call has a 60 s HTTP timeout.
+  - `serve_fixtures` keeps running in the background on Windows, where the NUL stdin reports itself as a TTY.
+- `--tune` on Ledgerly: reworded threshold **0.84**, pair threshold **0.70** (hybrid F1 1.0 on tuning).
+  Confidence weights could NOT be tuned: all 32 tuning items were correct (one label class), so the documented defaults were kept.
+- Held-out results (`evaluation/results.json`, `RESULTS.md`):
+  - Validator: 11/11 malformed outputs rejected, 0/3 valid ones rejected. Hash stability 12/12. Discovery F1 1.0.
+  - Collection: 20/26 fetches rendered; the other 6 are the 4 deliberately failing fetches and 2 robots-blocked ones. Status correct 26/26. JS pages 4/4.
+  - Extraction micro P 1.0, R 0.978, F1 0.989. Two features were missed.
+  - End-to-end change detection: rule-only found 12, missed 0, raised 4 false alarms (F1 0.857); hybrid found 10, missed 2,
+    raised 1 false alarm (F1 0.870).
+  - Hashing saved 14 of 30 model calls. Mean time per page is 6.3 s with a model call and 1.3 s on a hash skip.
+  - Calibration: ECE 0 is degenerate, because every item was correct.
+- Real page **https://cal.com/pricing**: ok on the first attempt. 4 tiers (Individuals free; Teams $12 and Organizations $28 per user
+  per month, billed yearly; Enterprise custom), 32 features, all 37 evidence excerpts found verbatim. 26 s including the polite delay and screenshot.
+- Temporary UI checked with playwright-cli on Stackpulse fixtures:
+  - add company, discover (5 kinds), tick pages, add a custom robots-blocked URL;
+  - live SSE run log; after-version run produced 8 evidence-linked changes in the review queue;
+  - keyboard j/k/c/u worked (confirm then undo: 8 → 7 → 8); evidence highlight showed URL + timestamp; 0 console errors.
+
+**Findings to decide on (not fixed: they surfaced on held-out data)**
+1. Hybrid pairs unrelated job titles as "Modified" (Developer Advocate → Machine Learning Engineer, similarity 0.75).
+   Candidate fix: roles are identity items, so Added/Removed only, never paired.
+2. A repositioned value prop can look "Reworded": in the live app run, Stackpulse's VP change scored 0.8801 and was auto-hidden.
+   Candidate fix: never auto-hide single-field changes (value_proposition, target_market); queue Reworded ones at low priority instead.
+3. The app uses the config default 0.88 instead of `tuned_params.json`. Candidate fix: load the tuned params at startup.
+4. The fixtures are too easy for calibration: extraction is near-perfect, so ECE is meaningless. Candidate fix: add harder or noisier
+   fixtures to tuning (Sprint 2).
+
+**Skills invoked (Sprint 1)**: playwright-cli (UI check). The impeccable design hook ran automatically; its fixture findings
+were suppressed per file.
+
+**Left**
+- Team sign-off on GROUND_TRUTH_REVIEW.md before any number goes into the paper.
+- Re-run the evaluation on `gemini-3.8-flash` once it stops returning 503 (`MODEL_ID` in .env), so the paper reports the current flagship.
