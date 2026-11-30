@@ -61,3 +61,13 @@
 - `evaluate.py`: `--tune` (tuning split only, writes `tuned_params.json`) and the default held-out run (writes `results.json` + `RESULTS.md`).
   A fake provider writes `results.smoke.json` with `not_for_paper=true`. Matching rules M1–M6 are documented in `gt.py`.
 - `backend/tests/`: 36 tests (per module, API flow, scheduler and store, end-to-end algorithm on fixtures). All passing.
+- Fake-provider smoke run of the harness passed. Its output is marked `not_for_paper`; no paper numbers exist yet.
+- `frontend/app/page.tsx`: temporary console (companies, discover/track, run with live SSE log, review queue with j/k/c/r/u/e
+  keys, evidence highlight). `npm run build` passes.
+
+**Left (blocked on GEMINI_API_KEY in .env)**
+- Confirm the exact Gemini model ids via models.list.
+- Run `evaluate --tune`, then the held-out `evaluate`, to produce results.json and RESULTS.md.
+- Run one real public pricing page.
+- Verify the temp UI with playwright-cli.
+- Team sign-off on GROUND_TRUTH_REVIEW.md before the numbers go into the paper.
