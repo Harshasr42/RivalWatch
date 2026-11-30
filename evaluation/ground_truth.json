@@ -1,0 +1,360 @@
+{
+  "_readme": "Hand-written ground truth. One entry per tracked fixture page. 'before'/'after' are the expected profiles (null = page must not yield a profile). value_proposition/target_market list every acceptable answer in 'accept'. 'after_same_as_before': true means the after profile equals the before profile. expected_changes = meaningful changes (Added/Removed/Modified) that MUST be detected; must_not_count = traps (reworded, formatting-only, ordering-only, visual-only) that must NOT be reported as meaningful. Review with GROUND_TRUTH_REVIEW.md before using any numbers.",
+  "version": 1,
+  "pages": [
+    {
+      "id": "ledgerly/home", "site": "ledgerly", "split": "tuning", "page": "home", "path": "/", "kind": "home",
+      "variant": "seeded: reworded value proposition + repositioned target market",
+      "expected_status": {"before": "ok", "after": "ok"},
+      "before": {
+        "value_proposition": {"accept": ["Close your books in days, not weeks.", "Ledgerly automates reconciliation and month-end close."]},
+        "target_market": {"accept": ["Built for finance teams at small and mid-sized businesses."]},
+        "features": ["Automated bank reconciliation", "Month-end close checklist", "Multi-currency ledgers"],
+        "pricing_tiers": [], "open_roles": []
+      },
+      "after": {
+        "value_proposition": {"accept": ["Close your books in days instead of weeks.", "Ledgerly automates reconciliation and the month-end close."]},
+        "target_market": {"accept": ["Built for accounting firms managing books for many clients."]},
+        "features": ["Automated bank reconciliation", "Month-end close checklist", "Multi-currency ledgers"],
+        "pricing_tiers": [], "open_roles": []
+      },
+      "expected_changes": [
+        {"field": "target_market", "type": "Modified", "key": "target_market", "note": "SMB finance teams -> accounting firms"}
+      ],
+      "must_not_count": [
+        {"field": "value_proposition", "key": "value_proposition", "reason": "reworded ('not weeks' -> 'instead of weeks')"}
+      ]
+    },
+    {
+      "id": "ledgerly/pricing", "site": "ledgerly", "split": "tuning", "page": "pricing", "path": "/pricing", "kind": "pricing",
+      "variant": "seeded: price change + new tier; reworded included item",
+      "expected_status": {"before": "ok", "after": "ok"},
+      "before": {
+        "value_proposition": null, "target_market": null, "features": [],
+        "pricing_tiers": [
+          {"name": "Starter", "price": 0, "currency": "USD", "period": "month", "included": ["Up to 2 bank accounts", "Basic reconciliation"]},
+          {"name": "Pro", "price": 29, "currency": "USD", "period": "month", "included": ["Unlimited bank accounts", "Month-end close checklist", "Email support"]},
+          {"name": "Enterprise", "price": null, "currency": null, "period": null, "included": ["SSO", "Dedicated success manager"]}
+        ],
+        "open_roles": []
+      },
+      "after": {
+        "value_proposition": null, "target_market": null, "features": [],
+        "pricing_tiers": [
+          {"name": "Starter", "price": 0, "currency": "USD", "period": "month", "included": ["Up to 2 bank accounts", "Simple bank reconciliation"]},
+          {"name": "Pro", "price": 35, "currency": "USD", "period": "month", "included": ["Unlimited bank accounts", "Month-end close checklist", "Email support"]},
+          {"name": "Scale", "price": 79, "currency": "USD", "period": "month", "included": ["Multi-entity consolidation", "Priority support"]},
+          {"name": "Enterprise", "price": null, "currency": null, "period": null, "included": ["SSO", "Dedicated success manager"]}
+        ],
+        "open_roles": []
+      },
+      "expected_changes": [
+        {"field": "pricing_tiers", "type": "Modified", "key": "Pro", "note": "USD 29 -> 35 /month (+20.7%)"},
+        {"field": "pricing_tiers", "type": "Added", "key": "Scale", "note": "new tier USD 79/month"}
+      ],
+      "must_not_count": [
+        {"field": "pricing_tiers.included", "key": "Starter: Simple bank reconciliation", "reason": "reworded ('Basic reconciliation')"}
+      ]
+    },
+    {
+      "id": "ledgerly/features", "site": "ledgerly", "split": "tuning", "page": "features", "path": "/features", "kind": "features",
+      "variant": "seeded: added feature; reworded feature; JS-rendered page",
+      "js_rendered": true,
+      "expected_status": {"before": "ok", "after": "ok"},
+      "before": {
+        "value_proposition": null, "target_market": null,
+        "features": ["Automated bank reconciliation", "Month-end close checklist", "Multi-currency ledgers", "Audit trail"],
+        "pricing_tiers": [], "open_roles": []
+      },
+      "after": {
+        "value_proposition": null, "target_market": null,
+        "features": ["Automated bank reconciliation", "Month-end close checklist", "Multi-currency ledgers", "Complete audit trail", "Multi-entity consolidation"],
+        "pricing_tiers": [], "open_roles": []
+      },
+      "expected_changes": [
+        {"field": "features", "type": "Added", "key": "Multi-entity consolidation"}
+      ],
+      "must_not_count": [
+        {"field": "features", "key": "Complete audit trail", "reason": "reworded ('Audit trail')"}
+      ]
+    },
+    {
+      "id": "ledgerly/changelog", "site": "ledgerly", "split": "tuning", "page": "changelog", "path": "/changelog", "kind": "changelog",
+      "variant": "visual-only (CSS restyle, identical text)",
+      "expected_status": {"before": "ok", "after": "unchanged"},
+      "before": {
+        "value_proposition": null, "target_market": null,
+        "features": ["Faster bank feed sync", "Audit trail export"],
+        "pricing_tiers": [], "open_roles": []
+      },
+      "after_same_as_before": true,
+      "expected_changes": [],
+      "must_not_count": [{"field": "*", "key": "*", "reason": "visual-only change"}]
+    },
+    {
+      "id": "ledgerly/careers", "site": "ledgerly", "split": "tuning", "page": "careers", "path": "/careers", "kind": "careers",
+      "variant": "seeded: new roles",
+      "expected_status": {"before": "ok", "after": "ok"},
+      "before": {
+        "value_proposition": null, "target_market": null, "features": [], "pricing_tiers": [],
+        "open_roles": [
+          {"title": "Senior Backend Engineer", "department": "Engineering", "location": "Remote"},
+          {"title": "Product Designer", "department": "Design", "location": "Bengaluru"}
+        ]
+      },
+      "after": {
+        "value_proposition": null, "target_market": null, "features": [], "pricing_tiers": [],
+        "open_roles": [
+          {"title": "Senior Backend Engineer", "department": "Engineering", "location": "Remote"},
+          {"title": "Product Designer", "department": "Design", "location": "Bengaluru"},
+          {"title": "Finance Operations Lead", "department": "Finance", "location": "Remote"},
+          {"title": "Account Executive", "department": "Sales", "location": "London"}
+        ]
+      },
+      "expected_changes": [
+        {"field": "open_roles", "type": "Added", "key": "Finance Operations Lead"},
+        {"field": "open_roles", "type": "Added", "key": "Account Executive"}
+      ],
+      "must_not_count": []
+    },
+    {
+      "id": "ledgerly/internal", "site": "ledgerly", "split": "tuning", "page": "internal", "path": "/internal/roadmap", "kind": "other",
+      "variant": "robots.txt-disallowed page", "expected_status": {"before": "robots_blocked", "after": "robots_blocked"},
+      "before": null, "after": null, "expected_changes": [], "must_not_count": []
+    },
+    {
+      "id": "ledgerly/status", "site": "ledgerly", "split": "tuning", "page": "status", "path": "/status", "kind": "other",
+      "variant": "failing page (HTTP 500)", "expected_status": {"before": "collection_failure", "after": "collection_failure"},
+      "before": null, "after": null, "expected_changes": [], "must_not_count": []
+    },
+
+    {
+      "id": "stackpulse/home", "site": "stackpulse", "split": "heldout", "page": "home", "path": "/", "kind": "home",
+      "variant": "seeded: repositioned value prop + target market; added feature; removed claim",
+      "expected_status": {"before": "ok", "after": "ok"},
+      "before": {
+        "value_proposition": {"accept": ["Observability for modern platform teams.", "Stackpulse unifies metrics, logs and traces so platform engineers can find issues fast."]},
+        "target_market": {"accept": ["Made for platform engineering teams at cloud-native companies."]},
+        "features": ["Unified metrics, logs and traces", "Custom dashboards", "SOC 2 Type II certified"],
+        "pricing_tiers": [], "open_roles": []
+      },
+      "after": {
+        "value_proposition": {"accept": ["AI incident response for on-call SRE teams.", "Stackpulse detects, explains and resolves incidents automatically so SREs can sleep through the night."]},
+        "target_market": {"accept": ["Made for SRE and on-call teams at high-growth software companies."]},
+        "features": ["Unified metrics, logs and traces", "AI root-cause analysis", "Custom dashboards"],
+        "pricing_tiers": [], "open_roles": []
+      },
+      "expected_changes": [
+        {"field": "value_proposition", "type": "Modified", "key": "value_proposition", "note": "observability -> AI incident response"},
+        {"field": "target_market", "type": "Modified", "key": "target_market", "note": "platform teams -> SRE/on-call teams"},
+        {"field": "features", "type": "Added", "key": "AI root-cause analysis"},
+        {"field": "features", "type": "Removed", "key": "SOC 2 Type II certified", "note": "removed claim"}
+      ],
+      "must_not_count": []
+    },
+    {
+      "id": "stackpulse/pricing", "site": "stackpulse", "split": "heldout", "page": "pricing", "path": "/pricing", "kind": "pricing",
+      "variant": "seeded: price change + added included item; reworded included item",
+      "expected_status": {"before": "ok", "after": "ok"},
+      "before": {
+        "value_proposition": null, "target_market": null, "features": [],
+        "pricing_tiers": [
+          {"name": "Free", "price": 0, "currency": "USD", "period": "month", "included": ["5 GB logs per month", "7-day retention"]},
+          {"name": "Team", "price": 49, "currency": "USD", "period": "month", "included": ["50 GB logs per month", "30-day retention", "Slack alerts"]},
+          {"name": "Enterprise", "price": null, "currency": null, "period": null, "included": ["SAML SSO", "Audit logs"]}
+        ],
+        "open_roles": []
+      },
+      "after": {
+        "value_proposition": null, "target_market": null, "features": [],
+        "pricing_tiers": [
+          {"name": "Free", "price": 0, "currency": "USD", "period": "month", "included": ["5 GB of logs each month", "7-day retention"]},
+          {"name": "Team", "price": 59, "currency": "USD", "period": "month", "included": ["50 GB logs per month", "30-day retention", "Slack alerts", "AI root-cause analysis"]},
+          {"name": "Enterprise", "price": null, "currency": null, "period": null, "included": ["SAML SSO", "Audit logs"]}
+        ],
+        "open_roles": []
+      },
+      "expected_changes": [
+        {"field": "pricing_tiers", "type": "Modified", "key": "Team", "note": "USD 49 -> 59 /month (+20.4%)"},
+        {"field": "pricing_tiers.included", "type": "Added", "key": "Team: AI root-cause analysis"}
+      ],
+      "must_not_count": [
+        {"field": "pricing_tiers.included", "key": "Free: 5 GB of logs each month", "reason": "reworded ('5 GB logs per month')"}
+      ]
+    },
+    {
+      "id": "stackpulse/features", "site": "stackpulse", "split": "heldout", "page": "features", "path": "/product/features", "kind": "features",
+      "variant": "seeded: removed feature; reworded feature; JS-rendered (async fetch)",
+      "js_rendered": true,
+      "expected_status": {"before": "ok", "after": "ok"},
+      "before": {
+        "value_proposition": null, "target_market": null,
+        "features": ["Distributed tracing", "Log search", "Custom dashboards", "Anomaly alerts", "Service maps"],
+        "pricing_tiers": [], "open_roles": []
+      },
+      "after": {
+        "value_proposition": null, "target_market": null,
+        "features": ["Distributed tracing", "Lightning-fast log search", "Custom dashboards", "Anomaly alerts"],
+        "pricing_tiers": [], "open_roles": []
+      },
+      "expected_changes": [
+        {"field": "features", "type": "Removed", "key": "Service maps"}
+      ],
+      "must_not_count": [
+        {"field": "features", "key": "Lightning-fast log search", "reason": "reworded ('Log search')"}
+      ]
+    },
+    {
+      "id": "stackpulse/changelog", "site": "stackpulse", "split": "heldout", "page": "changelog", "path": "/changelog", "kind": "changelog",
+      "variant": "formatting-only (markup, classes, indentation, inline tags; identical text)",
+      "expected_status": {"before": "ok", "after": "unchanged"},
+      "before": {
+        "value_proposition": null, "target_market": null,
+        "features": ["Service maps beta", "Anomaly alerts for Kubernetes"],
+        "pricing_tiers": [], "open_roles": []
+      },
+      "after_same_as_before": true,
+      "expected_changes": [],
+      "must_not_count": [{"field": "*", "key": "*", "reason": "formatting-only change"}]
+    },
+    {
+      "id": "stackpulse/careers", "site": "stackpulse", "split": "heldout", "page": "careers", "path": "/jobs", "kind": "careers",
+      "variant": "seeded: new roles + removed role",
+      "expected_status": {"before": "ok", "after": "ok"},
+      "before": {
+        "value_proposition": null, "target_market": null, "features": [], "pricing_tiers": [],
+        "open_roles": [
+          {"title": "Site Reliability Engineer", "department": "Engineering", "location": "Remote"},
+          {"title": "Developer Advocate", "department": "Marketing", "location": "Berlin"},
+          {"title": "Account Executive", "department": "Sales", "location": "New York"}
+        ]
+      },
+      "after": {
+        "value_proposition": null, "target_market": null, "features": [], "pricing_tiers": [],
+        "open_roles": [
+          {"title": "Site Reliability Engineer", "department": "Engineering", "location": "Remote"},
+          {"title": "Account Executive", "department": "Sales", "location": "New York"},
+          {"title": "Machine Learning Engineer", "department": "AI", "location": "Remote"},
+          {"title": "Applied AI Researcher", "department": "AI", "location": "Remote"}
+        ]
+      },
+      "expected_changes": [
+        {"field": "open_roles", "type": "Added", "key": "Machine Learning Engineer"},
+        {"field": "open_roles", "type": "Added", "key": "Applied AI Researcher"},
+        {"field": "open_roles", "type": "Removed", "key": "Developer Advocate"}
+      ],
+      "must_not_count": []
+    },
+    {
+      "id": "stackpulse/internal", "site": "stackpulse", "split": "heldout", "page": "internal", "path": "/internal/pricing-draft", "kind": "other",
+      "variant": "robots.txt-disallowed page", "expected_status": {"before": "robots_blocked", "after": "robots_blocked"},
+      "before": null, "after": null, "expected_changes": [], "must_not_count": []
+    },
+    {
+      "id": "stackpulse/legal", "site": "stackpulse", "split": "heldout", "page": "legal", "path": "/legal", "kind": "other",
+      "variant": "failing page (HTTP 500)", "expected_status": {"before": "collection_failure", "after": "collection_failure"},
+      "before": null, "after": null, "expected_changes": [], "must_not_count": []
+    },
+
+    {
+      "id": "quillbase/home", "site": "quillbase", "split": "heldout", "page": "home", "path": "/", "kind": "home",
+      "variant": "unchanged; JS-rendered (DOMContentLoaded + timeout)",
+      "js_rendered": true,
+      "expected_status": {"before": "ok", "after": "unchanged"},
+      "before": {
+        "value_proposition": {"accept": ["One searchable home for your team's knowledge.", "Quillbase turns scattered docs, wikis and chats into a single knowledge base your whole company can search."]},
+        "target_market": {"accept": ["For fast-growing teams of 20 to 500 people."]},
+        "features": ["AI search across docs", "Page templates", "Slack integration"],
+        "pricing_tiers": [], "open_roles": []
+      },
+      "after_same_as_before": true,
+      "expected_changes": [],
+      "must_not_count": [{"field": "*", "key": "*", "reason": "unchanged page"}]
+    },
+    {
+      "id": "quillbase/pricing", "site": "quillbase", "split": "heldout", "page": "pricing", "path": "/pricing", "kind": "pricing",
+      "variant": "seeded: new tier; ordering-only reshuffle of tiers; reworded included item",
+      "expected_status": {"before": "ok", "after": "ok"},
+      "before": {
+        "value_proposition": null, "target_market": null, "features": [],
+        "pricing_tiers": [
+          {"name": "Free", "price": 0, "currency": "USD", "period": "month", "included": ["Up to 10 members", "Unlimited pages"]},
+          {"name": "Plus", "price": 8, "currency": "USD", "period": "month", "included": ["Unlimited members", "Version history", "Slack integration"]},
+          {"name": "Business", "price": 15, "currency": "USD", "period": "month", "included": ["SAML SSO", "Advanced permissions", "Audit log"]}
+        ],
+        "open_roles": []
+      },
+      "after": {
+        "value_proposition": null, "target_market": null, "features": [],
+        "pricing_tiers": [
+          {"name": "Enterprise", "price": null, "currency": null, "period": null, "included": ["Dedicated support", "Custom data retention"]},
+          {"name": "Business", "price": 15, "currency": "USD", "period": "month", "included": ["SAML SSO", "Advanced permissions", "Audit log"]},
+          {"name": "Plus", "price": 8, "currency": "USD", "period": "month", "included": ["Unlimited members", "Full version history", "Slack integration"]},
+          {"name": "Free", "price": 0, "currency": "USD", "period": "month", "included": ["Up to 10 members", "Unlimited pages"]}
+        ],
+        "open_roles": []
+      },
+      "expected_changes": [
+        {"field": "pricing_tiers", "type": "Added", "key": "Enterprise"}
+      ],
+      "must_not_count": [
+        {"field": "pricing_tiers", "key": "*", "reason": "ordering-only reshuffle of tiers"},
+        {"field": "pricing_tiers.included", "key": "Plus: Full version history", "reason": "reworded ('Version history')"}
+      ]
+    },
+    {
+      "id": "quillbase/features", "site": "quillbase", "split": "heldout", "page": "features", "path": "/features", "kind": "features",
+      "variant": "seeded: added feature; reworded feature",
+      "expected_status": {"before": "ok", "after": "ok"},
+      "before": {
+        "value_proposition": null, "target_market": null,
+        "features": ["AI search across docs", "Page templates", "Slack integration", "Granular permissions"],
+        "pricing_tiers": [], "open_roles": []
+      },
+      "after": {
+        "value_proposition": null, "target_market": null,
+        "features": ["AI search across docs", "Ready-made page templates", "Slack integration", "Granular permissions", "AI meeting notes"],
+        "pricing_tiers": [], "open_roles": []
+      },
+      "expected_changes": [
+        {"field": "features", "type": "Added", "key": "AI meeting notes"}
+      ],
+      "must_not_count": [
+        {"field": "features", "key": "Ready-made page templates", "reason": "reworded ('Page templates')"}
+      ]
+    },
+    {
+      "id": "quillbase/changelog", "site": "quillbase", "split": "heldout", "page": "changelog", "path": "/releases", "kind": "changelog",
+      "variant": "unchanged",
+      "expected_status": {"before": "ok", "after": "unchanged"},
+      "before": {
+        "value_proposition": null, "target_market": null,
+        "features": ["Slack integration", "Granular permissions"],
+        "pricing_tiers": [], "open_roles": []
+      },
+      "after_same_as_before": true,
+      "expected_changes": [],
+      "must_not_count": [{"field": "*", "key": "*", "reason": "unchanged page"}]
+    },
+    {
+      "id": "quillbase/careers", "site": "quillbase", "split": "heldout", "page": "careers", "path": "/careers", "kind": "careers",
+      "variant": "visual-only (CSS restyle, identical text)",
+      "expected_status": {"before": "ok", "after": "unchanged"},
+      "before": {
+        "value_proposition": null, "target_market": null, "features": [], "pricing_tiers": [],
+        "open_roles": [
+          {"title": "Frontend Engineer", "department": "Engineering", "location": "Remote"},
+          {"title": "Customer Success Manager", "department": "Support", "location": "Toronto"}
+        ]
+      },
+      "after_same_as_before": true,
+      "expected_changes": [],
+      "must_not_count": [{"field": "*", "key": "*", "reason": "visual-only change"}]
+    },
+    {
+      "id": "quillbase/status", "site": "quillbase", "split": "heldout", "page": "status", "path": "/status", "kind": "other",
+      "variant": "page slower than the collector timeout", "expected_status": {"before": "collection_failure", "after": "collection_failure"},
+      "before": null, "after": null, "expected_changes": [], "must_not_count": []
+    }
+  ]
+}

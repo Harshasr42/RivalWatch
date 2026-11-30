@@ -1,0 +1,210 @@
+"""Intelligence layer: the single non-deterministic dependency.
+
+GeminiClient adds: MAX_RPM limiter, exponential backoff (+jitter, Retry-After) on 429/503,
+and an on-disk cache keyed by sha256(kind, model id, version, content) so re-runs repeat no calls.
+FakeLLM / HashEmbedder are deterministic test doubles â€” never used for reported accuracy.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import random
+import re
+import threading
+import time
+from collections import deque
+from collections.abc import Callable
+from pathlib import Path
+from typing import Protocol
+
+from .errors import Err, Ok, Result
+
+
+class LLM(Protocol):
+    provider: str
+    model_id: str
+    embed_model_id: str
+    stats: dict
+
+    def generate_json(self, prompt: str, json_schema: dict, version: str) -> Result[str]: ...
+
+    def embed(self, texts: list[str]) -> Result[list[list[float]]]: ...
+
+
+class RateLimiter:
+    def __init__(self, max_per_minute: int):
+        self.max = max(1, max_per_minute)
+        self._calls: deque[float] = deque()
+        self._lock = threading.Lock()
+
+    def acquire(self) -> None:
+        while True:
+            with self._lock:
+                now = time.monotonic()
+                while self._calls and now - self._calls[0] >= 60:
+                    self._calls.popleft()
+                if len(self._calls) < self.max:
+                    self._calls.append(now)
+                    return
+                wait = 60 - (now - self._calls[0]) + 0.05
+            time.sleep(wait)
+
+
+class DiskCache:
+    def __init__(self, root: Path):
+        self.root = root
+        root.mkdir(parents=True, exist_ok=True)
+
+    @staticmethod
+    def key(*parts: str) -> str:
+        return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()
+
+    def get(self, key: str):
+        p = self.root / key[:2] / f"{key}.json"
+        if not p.exists():
+            return None
+        try:
+            return json.loads(p.read_text("utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return None  # corrupt entry -> treat as miss, it will be rewritten
+
+    def put(self, key: str, value) -> None:
+        p = self.root / key[:2] / f"{key}.json"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(value), "utf-8")
+
+
+RETRYABLE = {429, 500, 503, 504}
+
+
+class GeminiClient:
+    provider = "gemini"
+
+    def __init__(self, api_key: str, model_id: str, embed_model_id: str, max_rpm: int, cache_dir: Path,
+                 max_attempts: int = 6):
+        from google import genai
+
+        self._genai = genai
+        self.client = genai.Client(api_key=api_key)
+        self.model_id = model_id
+        self.embed_model_id = embed_model_id
+        self.limiter = RateLimiter(max_rpm)
+        self.cache = DiskCache(cache_dir / "llm")
+        self.max_attempts = max_attempts
+        self.stats = {"api_calls": 0, "cache_hits": 0, "retries_429_503": 0}
+        self._stats_lock = threading.Lock()
+
+    def _bump(self, k: str, n: int = 1) -> None:
+        with self._stats_lock:
+            self.stats[k] += n
+
+    def _call(self, fn: Callable[[], object]) -> Result[object]:
+        from google.genai import errors
+
+        for attempt in range(self.max_attempts):
+            self.limiter.acquire()
+            try:
+                self._bump("api_calls")
+                return Ok(fn())
+            except errors.APIError as e:
+                code = getattr(e, "code", None)
+                if code not in RETRYABLE or attempt == self.max_attempts - 1:
+                    return Err("llm_error", f"Gemini API error {code}: {str(e)[:300]}")
+                self._bump("retries_429_503")
+                time.sleep(self._backoff(e, attempt))
+            except Exception as e:  # network errors from the SDK's transport
+                if attempt == self.max_attempts - 1:
+                    return Err("llm_error", f"{type(e).__name__}: {str(e)[:300]}")
+                time.sleep(self._backoff(None, attempt))
+        return Err("llm_error", "exhausted retries")
+
+    @staticmethod
+    def _backoff(e, attempt: int) -> float:
+        retry_after = None
+        resp = getattr(e, "response", None)
+        headers = getattr(resp, "headers", None)
+        if headers:
+            try:
+                retry_after = float(headers.get("retry-after"))
+            except (TypeError, ValueError):
+                retry_after = None
+        if retry_after is None and e is not None:
+            m = re.search(r"retry in ([\d.]+)s", str(e), re.IGNORECASE)
+            retry_after = float(m.group(1)) if m else None
+        base = retry_after if retry_after is not None else min(60.0, 2.0 * 2 ** attempt)
+        return base + random.uniform(0, 1.0)
+
+    def generate_json(self, prompt: str, json_schema: dict, version: str) -> Result[str]:
+        key = DiskCache.key("gen", self.model_id, version, prompt)
+        if (hit := self.cache.get(key)) is not None:
+            self._bump("cache_hits")
+            return Ok(hit)
+        types = self._genai.types
+        cfg = types.GenerateContentConfig(response_mime_type="application/json",
+                                          response_json_schema=json_schema, temperature=0)
+        res = self._call(lambda: self.client.models.generate_content(model=self.model_id, contents=prompt,
+                                                                     config=cfg))
+        if isinstance(res, Err):
+            return res
+        text = res.value.text or ""
+        self.cache.put(key, text)
+        return Ok(text)
+
+    def embed(self, texts: list[str]) -> Result[list[list[float]]]:
+        out: list[list[float] | None] = []
+        missing: list[int] = []
+        keys = [DiskCache.key("emb", self.embed_model_id, t) for t in texts]
+        for i, k in enumerate(keys):
+            hit = self.cache.get(k)
+            out.append(hit)
+            if hit is None:
+                missing.append(i)
+            else:
+                self._bump("cache_hits")
+        cfg = self._genai.types.EmbedContentConfig(task_type="SEMANTIC_SIMILARITY")
+        for start in range(0, len(missing), 50):
+            batch = missing[start:start + 50]
+            res = self._call(lambda b=batch: self.client.models.embed_content(
+                model=self.embed_model_id, contents=[texts[i] for i in b], config=cfg))
+            if isinstance(res, Err):
+                return res
+            for i, emb in zip(batch, res.value.embeddings, strict=True):
+                out[i] = list(emb.values)
+                self.cache.put(keys[i], out[i])
+        return Ok(out)  # type: ignore[arg-type]
+
+
+class FakeLLM:
+    """Deterministic test double. `responder(prompt) -> json str`. Tests only."""
+
+    provider = "fake"
+    model_id = "fake-llm"
+    embed_model_id = "fake-hash-embed"
+
+    def __init__(self, responder: Callable[[str], str]):
+        self.responder = responder
+        self.stats = {"api_calls": 0, "cache_hits": 0, "retries_429_503": 0}
+
+    def generate_json(self, prompt: str, json_schema: dict, version: str) -> Result[str]:
+        self.stats["api_calls"] += 1
+        return Ok(self.responder(prompt))
+
+    def embed(self, texts: list[str]) -> Result[list[list[float]]]:
+        return Ok([hash_embed(t) for t in texts])
+
+
+def hash_embed(text: str, dim: int = 256) -> list[float]:
+    """Bag-of-words hashing embedding (deterministic, for tests)."""
+    v = [0.0] * dim
+    for tok in re.findall(r"[a-z0-9]+", text.lower()):
+        v[int(hashlib.md5(tok.encode()).hexdigest(), 16) % dim] += 1.0
+    n = math.sqrt(sum(x * x for x in v)) or 1.0
+    return [x / n for x in v]
+
+
+def make_llm(settings) -> LLM | None:
+    if not settings.gemini_api_key:
+        return None
+    return GeminiClient(settings.gemini_api_key, settings.model_id, settings.embed_model_id,
+                        settings.max_rpm, settings.cache_dir)

@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Ledgerly — Features</title><style>body{font-family:Georgia,serif;margin:0;color:#1d2b24}nav,footer{padding:12px 24px;background:#eef3ef}main{max-width:880px;margin:auto;padding:32px}.tier{border:1px solid #cdd8d0;padding:16px;margin:12px 0}</style></head><body>
+<nav><a href="/">Ledgerly</a> <a href="/features">Features</a> <a href="/pricing">Pricing</a> <a href="/changelog">Changelog</a> <a href="/careers">Careers</a> <a href="/login">Log in</a></nav>
+<main><h1>Features</h1><div id="app">Loading…</div></main>
+<footer>&copy; 2026 Ledgerly Inc. &middot; <a href="/privacy">Privacy</a> &middot; <a href="/terms">Terms</a></footer>
+<script>
+setTimeout(function(){
+  var items = [["Automated bank reconciliation","Match bank feeds to ledger entries automatically."],["Month-end close checklist","Track every close task with owners and due dates."],["Multi-currency ledgers","Keep books in 40+ currencies."],["Audit trail","Every change is logged with who and when."]];
+  var ul = document.createElement('ul');
+  items.forEach(function(f){ var li = document.createElement('li'); li.innerHTML = '<h3>'+f[0]+'</h3><p>'+f[1]+'</p>'; ul.appendChild(li); });
+  var app = document.getElementById('app'); app.textContent = ''; app.appendChild(ul);
+}, 300);
+</script>
+</body></html>

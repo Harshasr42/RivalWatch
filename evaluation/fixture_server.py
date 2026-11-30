@@ -1,0 +1,105 @@
+"""Local fixture web server: one HTTP origin per fictional site, switchable BEFORE/AFTER versions.
+
+Each site gets its own port (so robots.txt / sitemap.xml sit at the origin root like a real site).
+`version` is server-wide; a page missing from after/ is served from before/ (unchanged page).
+Special routes: 500 (failing page) and slow (sleeps longer than the collector timeout).
+"""
+from __future__ import annotations
+
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+SITES: dict[str, dict] = {
+    "ledgerly": {
+        "split": "tuning",
+        "routes": {"/": "index.html", "/pricing": "pricing.html", "/features": "features.html",
+                   "/changelog": "changelog.html", "/careers": "careers.html",
+                   "/internal/roadmap": "internal/roadmap.html"},
+        "fail": {"/status"},
+        "slow": set(),
+    },
+    "stackpulse": {
+        "split": "heldout",
+        "routes": {"/": "index.html", "/pricing": "pricing.html", "/product/features": "features.html",
+                   "/changelog": "changelog.html", "/jobs": "careers.html",
+                   "/internal/pricing-draft": "internal/pricing-draft.html"},
+        "fail": {"/legal"},
+        "slow": set(),
+    },
+    "quillbase": {
+        "split": "heldout",
+        "routes": {"/": "index.html", "/pricing": "pricing.html", "/features": "features.html",
+                   "/releases": "changelog.html", "/careers": "careers.html"},
+        "fail": set(),
+        "slow": {"/status"},
+    },
+}
+
+
+class FixtureServer:
+    def __init__(self, slow_seconds: float = 8.0):
+        self.version = "before"
+        self.slow_seconds = slow_seconds
+        self.origins: dict[str, str] = {}
+        self._servers: list[ThreadingHTTPServer] = []
+
+    def _handler(self, site: str):
+        server = self
+        cfg = SITES[site]
+        root = FIXTURES / cfg["split"] / site
+
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a):  # keep test output quiet
+                pass
+
+            def _send(self, code: int, body: bytes, ctype: str = "text/html; charset=utf-8"):
+                self.send_response(code)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                try:
+                    self.wfile.write(body)
+                except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+                    pass  # expected for the slow route: the collector timed out and closed the socket
+
+            def do_GET(self):
+                path = self.path.split("?")[0].rstrip("/") or "/"
+                if path == "/robots.txt":
+                    return self._send(200, (root / "robots.txt").read_bytes(), "text/plain")
+                if path == "/sitemap.xml":
+                    xml = (root / "sitemap.xml").read_text("utf-8").replace("{origin}", server.origins[site])
+                    return self._send(200, xml.encode(), "application/xml")
+                if path in cfg["fail"]:
+                    return self._send(500, b"<h1>Internal Server Error</h1>")
+                if path in cfg["slow"]:
+                    time.sleep(server.slow_seconds)
+                    return self._send(200, b"<h1>Too late</h1>")
+                rel = cfg["routes"].get(path)
+                if rel is None:
+                    return self._send(404, b"<h1>Not found</h1>")
+                f = root / server.version / rel
+                if not f.exists():
+                    f = root / "before" / rel
+                return self._send(200, f.read_bytes())
+
+        return H
+
+    def __enter__(self) -> FixtureServer:
+        for site in SITES:
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), self._handler(site))
+            self.origins[site] = f"http://127.0.0.1:{httpd.server_address[1]}"
+            threading.Thread(target=httpd.serve_forever, daemon=True).start()
+            self._servers.append(httpd)
+        return self
+
+    def __exit__(self, *exc) -> None:
+        for s in self._servers:
+            s.shutdown()
+            s.server_close()
+
+    def url(self, site: str, path: str) -> str:
+        return self.origins[site] + path

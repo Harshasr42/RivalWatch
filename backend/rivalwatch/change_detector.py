@@ -1,0 +1,204 @@
+"""Intelligence layer: hybrid change detection between two profiles.
+
+Rule layer (deterministic):
+  * items equal if normalized value OR normalized evidence match -> no change (ordering is ignored)
+  * pricing tiers keyed by normalized name; numeric price/period/currency compared; old -> new with %
+  * unmatched items paired by token Jaccard >= 0.5 -> Modified, otherwise Removed / Added
+Semantic layer (hybrid mode, Gemini embeddings), applied to items the rule layer could not match:
+  * cosine >= reworded_threshold -> Reworded (same meaning; not a meaningful change)
+  * pair_threshold <= cosine < reworded_threshold -> Modified
+  * below pair_threshold -> Removed / Added
+If no item-level change is found the comparison yields a single "No meaningful change".
+"""
+from __future__ import annotations
+
+import math
+import re
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+
+from .errors import Err, Result
+from .schema import Profile
+from .validator import norm
+
+ADDED, REMOVED, MODIFIED, REWORDED, NO_CHANGE = "Added", "Removed", "Modified", "Reworded", "No meaningful change"
+MEANINGFUL = {ADDED, REMOVED, MODIFIED}
+
+Embedder = Callable[[list[str]], Result[list[list[float]]]]
+
+
+@dataclass
+class Change:
+    field: str
+    change_type: str
+    item_key: str
+    old_value: str | None = None
+    new_value: str | None = None
+    old_evidence: str | None = None
+    new_evidence: str | None = None
+    similarity: float | None = None
+    price_old: float | None = None
+    price_new: float | None = None
+    price_pct: float | None = None
+    detail: str | None = None
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+@dataclass
+class _Item:
+    key: str
+    value: str
+    evidence: str
+
+
+def tokens(s: str) -> set[str]:
+    return set(re.findall(r"[a-z0-9]+", s.lower()))
+
+
+def jaccard(a: str, b: str) -> float:
+    ta, tb = tokens(a), tokens(b)
+    return len(ta & tb) / len(ta | tb) if ta | tb else 1.0
+
+
+def cosine(a: list[float], b: list[float]) -> float:
+    dot = sum(x * y for x, y in zip(a, b, strict=False))
+    na, nb = math.sqrt(sum(x * x for x in a)), math.sqrt(sum(y * y for y in b))
+    return dot / (na * nb) if na and nb else 0.0
+
+
+def _same(a: _Item, b: _Item) -> bool:
+    return norm(a.value) == norm(b.value) or (bool(a.evidence) and norm(a.evidence) == norm(b.evidence))
+
+
+class ChangeDetector:
+    def __init__(self, mode: str = "hybrid", embed: Embedder | None = None,
+                 reworded_threshold: float = 0.88, pair_threshold: float = 0.70):
+        self.mode = mode if embed else "rule"
+        self.requested_mode = mode
+        self.embed = embed
+        self.rt = reworded_threshold
+        self.pt = pair_threshold
+        self._vecs: dict[str, list[float]] = {}
+        self.semantic_error: str | None = None
+
+    # -- semantic layer -------------------------------------------------------------------------
+    def _prepare(self, texts: list[str]) -> None:
+        todo = sorted({t for t in texts if t and t not in self._vecs})
+        if self.mode != "hybrid" or not todo:
+            return
+        res = self.embed(todo)
+        if isinstance(res, Err):
+            self.semantic_error = res.reason  # degrade to rule-only for this comparison, recorded
+            self.mode = "rule"
+            return
+        self._vecs.update(zip(todo, res.value, strict=True))
+
+    def _sim(self, a: str, b: str) -> float:
+        if self.mode == "hybrid" and a in self._vecs and b in self._vecs:
+            return round(cosine(self._vecs[a], self._vecs[b]), 4)
+        return round(jaccard(a, b), 4)
+
+    # -- diff primitives ------------------------------------------------------------------------
+    def _single(self, field: str, old, new) -> list[Change]:
+        if not old and not new:
+            return []
+        if old and not new:
+            return [Change(field, REMOVED, field, old.value, None, old.evidence, None)]
+        if new and not old:
+            return [Change(field, ADDED, field, None, new.value, None, new.evidence)]
+        o, n = _Item(field, old.value, old.evidence), _Item(field, new.value, new.evidence)
+        if _same(o, n):
+            return []
+        sim = self._sim(o.value, n.value)
+        kind = REWORDED if self.mode == "hybrid" and sim >= self.rt else MODIFIED
+        return [Change(field, kind, field, o.value, n.value, o.evidence, n.evidence, sim)]
+
+    def _items(self, field: str, olds: list[_Item], news: list[_Item], key_prefix: str = "") -> list[Change]:
+        olds, news = list(olds), list(news)
+        for o in list(olds):
+            match = next((n for n in news if _same(o, n)), None)
+            if match:
+                olds.remove(o)
+                news.remove(match)
+        pairs = sorted(((self._sim(o.value, n.value), i, j) for i, o in enumerate(olds)
+                        for j, n in enumerate(news)), reverse=True)
+        pair_min = self.pt if self.mode == "hybrid" else 0.5
+        used_o: set[int] = set()
+        used_n: set[int] = set()
+        out: list[Change] = []
+        for sim, i, j in pairs:
+            if sim < pair_min:
+                break
+            if i in used_o or j in used_n:
+                continue
+            used_o.add(i)
+            used_n.add(j)
+            o, n = olds[i], news[j]
+            kind = REWORDED if self.mode == "hybrid" and sim >= self.rt else MODIFIED
+            out.append(Change(field, kind, key_prefix + n.key, o.value, n.value, o.evidence, n.evidence, sim))
+        out += [Change(field, REMOVED, key_prefix + o.key, o.value, None, o.evidence, None)
+                for i, o in enumerate(olds) if i not in used_o]
+        out += [Change(field, ADDED, key_prefix + n.key, None, n.value, None, n.evidence)
+                for j, n in enumerate(news) if j not in used_n]
+        return out
+
+    def _tiers(self, old: Profile, new: Profile) -> list[Change]:
+        out: list[Change] = []
+        new_by = {norm(t.name): t for t in new.pricing_tiers}
+        old_by = {norm(t.name): t for t in old.pricing_tiers}
+        for k, o in old_by.items():
+            n = new_by.get(k)
+            if n is None:
+                out.append(Change("pricing_tiers", REMOVED, o.name, _tier_str(o), None, o.evidence, None))
+                continue
+            diffs = []
+            pct = None
+            if o.price != n.price:
+                if o.price and n.price is not None:
+                    pct = round((n.price - o.price) / o.price * 100, 1)
+                diffs.append(f"price {_fmt(o.price)} -> {_fmt(n.price)}" + (f" ({pct:+.1f}%)" if pct is not None else ""))
+            if norm(o.period or "") != norm(n.period or ""):
+                diffs.append(f"period {o.period} -> {n.period}")
+            if (o.currency or "") != (n.currency or ""):
+                diffs.append(f"currency {o.currency} -> {n.currency}")
+            if diffs:
+                out.append(Change("pricing_tiers", MODIFIED, n.name, _tier_str(o), _tier_str(n), o.evidence,
+                                  n.evidence, None, o.price, n.price, pct, "; ".join(diffs)))
+            out += self._items("pricing_tiers.included",
+                               [_Item(x, x, x) for x in o.included], [_Item(x, x, x) for x in n.included],
+                               key_prefix=f"{n.name}: ")
+        out += [Change("pricing_tiers", ADDED, n.name, None, _tier_str(n), None, n.evidence)
+                for k, n in new_by.items() if k not in old_by]
+        return out
+
+    # -- entry point ----------------------------------------------------------------------------
+    def detect(self, old: Profile, new: Profile) -> list[Change]:
+        self.mode = self.requested_mode if self.embed else "rule"
+        self.semantic_error = None
+        texts = [x.value for p in (old, new) for x in (p.value_proposition, p.target_market) if x]
+        texts += [f.value for p in (old, new) for f in p.features]
+        texts += [i for p in (old, new) for t in p.pricing_tiers for i in t.included]
+        texts += [r.title for p in (old, new) for r in p.open_roles]
+        self._prepare(texts)
+
+        changes = self._single("value_proposition", old.value_proposition, new.value_proposition)
+        changes += self._single("target_market", old.target_market, new.target_market)
+        changes += self._items("features", [_Item(f.value, f.value, f.evidence) for f in old.features],
+                               [_Item(f.value, f.value, f.evidence) for f in new.features])
+        changes += self._tiers(old, new)
+        changes += self._items("open_roles", [_Item(r.title, r.title, r.evidence) for r in old.open_roles],
+                               [_Item(r.title, r.title, r.evidence) for r in new.open_roles])
+        if not changes:
+            changes = [Change("*", NO_CHANGE, "*", detail="text changed (formatting/ordering) but no profile change")]
+        return changes
+
+
+def _fmt(p: float | None) -> str:
+    return "n/a" if p is None else (f"{p:g}")
+
+
+def _tier_str(t) -> str:
+    price = "custom" if t.price is None else f"{t.currency or ''} {_fmt(t.price)}/{t.period or '?'}".strip()
+    return f"{t.name}: {price}"
