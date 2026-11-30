@@ -1,0 +1,13 @@
+.env
+.venv/
+node_modules/
+.next/
+*.db
+*.db-journal
+data/screenshots/
+data/cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+next-env.d.ts
