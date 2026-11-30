@@ -119,6 +119,105 @@
         ],
         "createdAt": "2026-11-30T17:07:07.780Z",
         "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/tuning/ledgerly/after/changelog.html"
+        ],
+        "createdAt": "2026-11-30T17:42:14.846Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/heldout/stackpulse/after/index.html"
+        ],
+        "createdAt": "2026-11-30T17:42:15.051Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/heldout/stackpulse/before/index.html"
+        ],
+        "createdAt": "2026-11-30T17:42:15.436Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/heldout/stackpulse/before/pricing.html"
+        ],
+        "createdAt": "2026-11-30T17:42:15.581Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/tuning/ledgerly/after/careers.html"
+        ],
+        "createdAt": "2026-11-30T17:42:15.748Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/tuning/ledgerly/after/changelog.html"
+        ],
+        "createdAt": "2026-11-30T17:42:15.921Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/tuning/ledgerly/after/pricing.html"
+        ],
+        "createdAt": "2026-11-30T17:42:16.081Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/tuning/ledgerly/before/careers.html"
+        ],
+        "createdAt": "2026-11-30T17:42:16.275Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/tuning/ledgerly/before/changelog.html"
+        ],
+        "createdAt": "2026-11-30T17:42:16.418Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/tuning/ledgerly/before/pricing.html"
+        ],
+        "createdAt": "2026-11-30T17:42:16.576Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/tuning/ledgerly/after/changelog.html"
+        ],
+        "createdAt": "2026-11-30T17:42:16.749Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
       }
     ]
   }
