@@ -1,0 +1,125 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/heldout/quillbase/after/features.html"
+        ],
+        "createdAt": "2026-11-30T17:07:05.588Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/heldout/quillbase/after/pricing.html"
+        ],
+        "createdAt": "2026-11-30T17:07:05.741Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/heldout/quillbase/before/changelog.html"
+        ],
+        "createdAt": "2026-11-30T17:07:05.911Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/heldout/quillbase/before/features.html"
+        ],
+        "createdAt": "2026-11-30T17:07:06.058Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/heldout/quillbase/before/pricing.html"
+        ],
+        "createdAt": "2026-11-30T17:07:06.238Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/heldout/stackpulse/after/changelog.html"
+        ],
+        "createdAt": "2026-11-30T17:07:06.416Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/heldout/stackpulse/after/pricing.html"
+        ],
+        "createdAt": "2026-11-30T17:07:06.637Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/heldout/stackpulse/before/changelog.html"
+        ],
+        "createdAt": "2026-11-30T17:07:06.849Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/tuning/ledgerly/after/index.html"
+        ],
+        "createdAt": "2026-11-30T17:07:07.033Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/tuning/ledgerly/before/index.html"
+        ],
+        "createdAt": "2026-11-30T17:07:07.275Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/heldout/quillbase/after/careers.html"
+        ],
+        "createdAt": "2026-11-30T17:07:07.419Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "skipped-heading",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/heldout/quillbase/after/features.html"
+        ],
+        "createdAt": "2026-11-30T17:07:07.623Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      },
+      {
+        "rule": "skipped-heading",
+        "value": "*",
+        "files": [
+          "evaluation/fixtures/heldout/quillbase/before/features.html"
+        ],
+        "createdAt": "2026-11-30T17:07:07.780Z",
+        "reason": "agent decision: evaluation fixture HTML; bytes are tied to ground_truth.json and content hashes, not product UI"
+      }
+    ]
+  }
+}
