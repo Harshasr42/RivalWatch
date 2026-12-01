@@ -1,0 +1,59 @@
+{
+  "_readme": "Hand-written strategic-move ground truth for the BLIND split (frozen with MANIFEST.sha256). One entry per expected move per company, derived from the seeded before->after changes in ground_truth.json (split=blind) and, for funding/leadership, from the mock connector responses in connectors/. 'evidence' lists ground-truth change refs ('page-id|field|key') or connector item ids that justify the move. 'significance' is the label; 'significance_accept' the defensible alternatives. 'also_acceptable' = other move types that are NOT counted as false positives when predicted from the same evidence (overlapping definitions, e.g. regional hiring can be both market_expansion and hiring_signal). Matching rule MV1: a predicted move matches an expected move when the type is equal and at least one evidence ref overlaps. Type vocabulary: pricing_move, repositioning, product_launch, feature_removal, market_expansion, hiring_signal, funding_event, leadership_event.",
+  "version": 1,
+  "companies": {
+    "tallyforge": {
+      "expected": [
+        {"type": "repositioning", "significance": "high", "significance_accept": ["high"],
+         "evidence": ["tallyforge/home|value_proposition|value_proposition", "tallyforge/home|target_market|target_market"],
+         "note": "B2B SaaS usage billing -> metered billing for AI-native companies"},
+        {"type": "pricing_move", "significance": "medium", "significance_accept": ["medium", "high"],
+         "evidence": ["tallyforge/pricing|pricing_tiers|Growth", "tallyforge/pricing|pricing_tiers|Startup"],
+         "note": "Growth fee +20% and a new $99 Startup tier"},
+        {"type": "product_launch", "significance": "medium", "significance_accept": ["medium", "high"],
+         "evidence": ["tallyforge/platform|features|Token-level metering", "tallyforge/updates|features|Token-level metering",
+                      "tallyforge/home|features|Token-level metering", "tf-rss-2", "tf-hn-1"],
+         "note": "token-level metering for LLM APIs"},
+        {"type": "feature_removal", "significance": "medium", "significance_accept": ["low", "medium"],
+         "evidence": ["tallyforge/platform|features|Revenue recognition", "tallyforge/home|features|Revenue recognition"],
+         "note": "revenue recognition dropped from the platform and home pages"},
+        {"type": "hiring_signal", "significance": "medium", "significance_accept": ["low", "medium"],
+         "evidence": ["tallyforge/careers|open_roles|Machine Learning Engineer, Usage Forecasting",
+                      "tallyforge/careers|open_roles|Solutions Engineer, AI Companies",
+                      "tallyforge/careers|open_roles|Account Executive, AI Companies"],
+         "note": "new Go-to-market department selling to AI companies + ML hire"},
+        {"type": "funding_event", "significance": "high", "significance_accept": ["high", "medium"],
+         "evidence": ["tf-gdelt-1", "tf-gdelt-2", "tf-rss-1"], "note": "$18M Series A"},
+        {"type": "leadership_event", "significance": "medium", "significance_accept": ["medium", "low"],
+         "evidence": ["tf-gdelt-4"], "note": "new CFO"}
+      ],
+      "also_acceptable": ["market_expansion"]
+    },
+    "brightdock": {
+      "expected": [
+        {"type": "product_launch", "significance": "medium", "significance_accept": ["medium", "low"],
+         "evidence": ["brightdock/plans|pricing_tiers.included|Pro: AI reply suggestions",
+                      "brightdock/plans|pricing_tiers.included|Enterprise: AI reply suggestions"],
+         "note": "AI reply suggestions added to paid plans"},
+        {"type": "pricing_move", "significance": "low", "significance_accept": ["low", "medium"],
+         "evidence": ["brightdock/plans|pricing_tiers.included|Starter: Phone support"],
+         "note": "Starter plan loses phone support (packaging change, price unchanged)"},
+        {"type": "market_expansion", "significance": "medium", "significance_accept": ["medium", "high"],
+         "evidence": ["brightdock/careers|open_roles|Head of Partnerships, DACH", "brightdock/careers|open_roles|Account Executive, DACH",
+                      "brightdock/careers|open_roles|Customer Support Specialist (German speaking)",
+                      "bd-gdelt-1", "bd-gdelt-2", "bd-rss-1"],
+         "note": "expansion to DACH with a Berlin office"}
+      ],
+      "also_acceptable": ["hiring_signal"]
+    }
+  },
+  "must_not_detect": [
+    {"company": "brightdock", "reason": "reworded value proposition on home is not a repositioning", "type": "repositioning"},
+    {"company": "brightdock", "reason": "visual-only redesign of features is not a product move", "type": "product_launch",
+     "evidence": ["brightdock/features"]},
+    {"company": "tallyforge", "reason": "Tally Forge Ironworks / TallyForge Games stories are different entities", "type": "*",
+     "evidence": ["tf-gdelt-3", "tf-rss-3"]},
+    {"company": "brightdock", "reason": "BrightDock Logistics / Bright Dock marina are different entities", "type": "*",
+     "evidence": ["bd-gdelt-3", "bd-rss-2"]}
+  ]
+}

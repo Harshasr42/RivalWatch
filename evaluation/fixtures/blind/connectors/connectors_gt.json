@@ -1,0 +1,35 @@
+{
+  "_readme": "Hand-written ground truth for the BLIND mock connector responses (frozen with MANIFEST.sha256). Each company has a known official domain and a short context (industry keywords) that the system gets as input, the same way it would get them from the monitored profile. 'items' maps every mock item (by URL, or Wikidata id) to: label 'match' (about this company) or 'no_match' (different entity / irrelevant), and an optional duplicate 'cluster' id. Items in the same cluster are the same story reported by several sources. Matching rules: ER1 an item is predicted-match only when resolution status == matched; 'possible' is reported separately as an abstention (asked to a human). DD1 dedupe is scored pairwise over all match-labelled items: a pair is a true duplicate when both share a cluster id.",
+  "version": 1,
+  "companies": {
+    "tallyforge": {
+      "name": "Tallyforge", "domain": "tallyforge.io",
+      "context": "usage-based billing, metering, invoicing, pricing, SaaS, AI",
+      "items": [
+        {"id": "tf-gdelt-1", "source": "gdelt", "url": "https://techcrunch.com/2026/10/14/tallyforge-raises-18m-series-a-usage-based-billing-ai/", "label": "match", "cluster": "tf-A", "event": "funding"},
+        {"id": "tf-gdelt-2", "source": "gdelt", "url": "https://venturebeat.com/ai/usage-billing-startup-tallyforge-lands-18-million-series-a/", "label": "match", "cluster": "tf-A", "event": "funding"},
+        {"id": "tf-gdelt-3", "source": "gdelt", "url": "https://www.yorkshirepost.co.uk/business/tally-forge-ironworks-opens-new-foundry-in-sheffield-4410022", "label": "no_match", "note": "different entity (iron foundry)"},
+        {"id": "tf-gdelt-4", "source": "gdelt", "url": "https://www.businesswire.com/news/home/20261103005123/en/Tallyforge-Appoints-Former-Stripe-Executive-as-Chief-Financial-Officer", "label": "match", "event": "leadership"},
+        {"id": "tf-rss-1", "source": "gnews", "url": "https://news.google.com/rss/articles/CBMiTFRhbGx5Zm9yZ2UtcmFpc2VzLTE4bQ?oc=5", "label": "match", "cluster": "tf-A", "event": "funding"},
+        {"id": "tf-rss-2", "source": "gnews", "url": "https://tallyforge.io/blog/token-level-metering", "label": "match", "cluster": "tf-B", "event": "launch"},
+        {"id": "tf-rss-3", "source": "gnews", "url": "https://news.google.com/rss/articles/CBMiQlRhbGx5Rm9yZ2UtR2FtZXMtYm9hcmQ?oc=5", "label": "no_match", "note": "different entity (board-game publisher)"},
+        {"id": "tf-hn-1", "source": "hn", "url": "https://tallyforge.io/blog/token-level-metering", "label": "match", "cluster": "tf-B", "event": "launch"},
+        {"id": "tf-hn-2", "source": "hn", "url": "hn:45098812", "label": "no_match", "note": "question thread; mentions the company only in passing"},
+        {"id": "tf-wd-1", "source": "wikidata", "url": "wikidata:Q98765431", "label": "no_match", "note": "foundry with an alias match; official website differs"}
+      ]
+    },
+    "brightdock": {
+      "name": "Brightdock", "domain": "brightdock.com",
+      "context": "helpdesk, customer support, shared inbox, chat, e-commerce",
+      "items": [
+        {"id": "bd-gdelt-1", "source": "gdelt", "url": "https://sifted.eu/articles/brightdock-expands-germany-berlin-office", "label": "match", "cluster": "bd-C", "event": "expansion"},
+        {"id": "bd-gdelt-2", "source": "gdelt", "url": "https://techcrunch.com/2026/11/05/amsterdam-helpdesk-startup-brightdock-opens-berlin-office/", "label": "match", "cluster": "bd-C", "event": "expansion"},
+        {"id": "bd-gdelt-3", "source": "gdelt", "url": "https://www.tampabay.com/news/2026/10/28/bright-dock-marina-project-approved/", "label": "no_match", "note": "different entity (marina)"},
+        {"id": "bd-gdelt-4", "source": "gdelt", "url": "https://medium.com/support-leaders/brightdock-ceo-anna-de-vries-on-calm-customer-support-7c1e2a", "label": "match", "note": "low-reliability blog, but about this company"},
+        {"id": "bd-rss-1", "source": "gnews", "url": "https://news.google.com/rss/articles/CBMiOEJyaWdodGRvY2stYmVybGlu?oc=5", "label": "match", "cluster": "bd-C", "event": "expansion"},
+        {"id": "bd-rss-2", "source": "gnews", "url": "https://news.google.com/rss/articles/CBMiREJyaWdodERvY2stTG9naXN0aWNz?oc=5", "label": "no_match", "note": "different entity (logistics)"},
+        {"id": "bd-hn-1", "source": "hn", "url": "https://brightdock.com/join-us", "label": "match", "note": "official URL"}
+      ]
+    }
+  }
+}

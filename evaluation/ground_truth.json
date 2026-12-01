@@ -1,6 +1,6 @@
 {
   "_readme": "Hand-written ground truth. One entry per tracked fixture page. 'before'/'after' are the expected profiles (null = page must not yield a profile). value_proposition/target_market list every acceptable answer in 'accept'. 'after_same_as_before': true means the after profile equals the before profile. expected_changes = meaningful changes (Added/Removed/Modified) that MUST be detected; must_not_count = traps (reworded, formatting-only, ordering-only, visual-only) that must NOT be reported as meaningful. Review with GROUND_TRUTH_REVIEW.md before using any numbers.",
-  "version": 1,
+  "version": 2,
   "pages": [
     {
       "id": "ledgerly/home", "site": "ledgerly", "split": "tuning", "page": "home", "path": "/", "kind": "home",
@@ -355,6 +355,799 @@
       "id": "quillbase/status", "site": "quillbase", "split": "heldout", "page": "status", "path": "/status", "kind": "other",
       "variant": "page slower than the collector timeout", "expected_status": {"before": "collection_failure", "after": "collection_failure"},
       "before": null, "after": null, "expected_changes": [], "must_not_count": []
+    },
+    {
+      "id": "tallyforge/home",
+      "site": "tallyforge",
+      "split": "blind",
+      "page": "home",
+      "path": "/",
+      "kind": "home",
+      "variant": "seeded: subtle repositioning (SaaS -> AI-native) of value prop + target market; feature removed + added; cookie banner, testimonials, link-soup footer (noisy page)",
+      "expected_status": {
+        "before": "ok",
+        "after": "ok"
+      },
+      "before": {
+        "value_proposition": {
+          "accept": [
+            "Usage-based billing your finance team can trust.",
+            "Tallyforge meters every event, rates it against your price book and turns it into accurate invoices."
+          ]
+        },
+        "target_market": {
+          "accept": [
+            "Built for B2B SaaS companies moving from seats to usage-based pricing."
+          ]
+        },
+        "features": [
+          "Real-time usage metering",
+          "Invoices generated automatically",
+          "Revenue recognition"
+        ],
+        "pricing_tiers": [],
+        "open_roles": []
+      },
+      "after": {
+        "value_proposition": {
+          "accept": [
+            "Metered billing for AI products, from tokens to invoices.",
+            "Tallyforge meters every token, call and GPU-second, rates it against your price book and turns it into accurate invoices."
+          ]
+        },
+        "target_market": {
+          "accept": [
+            "Built for AI-native companies that charge per token, per call or per outcome."
+          ]
+        },
+        "features": [
+          "Real-time usage metering",
+          "Invoices generated automatically",
+          "Token-level metering"
+        ],
+        "pricing_tiers": [],
+        "open_roles": []
+      },
+      "expected_changes": [
+        {
+          "field": "value_proposition",
+          "type": "Modified",
+          "key": "value_proposition",
+          "note": "usage billing for SaaS -> metered billing for AI"
+        },
+        {
+          "field": "target_market",
+          "type": "Modified",
+          "key": "target_market",
+          "note": "B2B SaaS -> AI-native companies"
+        },
+        {
+          "field": "features",
+          "type": "Removed",
+          "key": "Revenue recognition"
+        },
+        {
+          "field": "features",
+          "type": "Added",
+          "key": "Token-level metering"
+        }
+      ],
+      "must_not_count": [],
+      "visual_changed": true
+    },
+    {
+      "id": "tallyforge/pricing",
+      "site": "tallyforge",
+      "split": "blind",
+      "page": "pricing",
+      "path": "/pricing",
+      "kind": "pricing",
+      "variant": "seeded: prices in running prose, usage-based Growth plan ($250 platform fee + 0.5% of billed revenue; GT price = the fixed fee); price change 250 -> 300; new tier Startup $99",
+      "expected_status": {
+        "before": "ok",
+        "after": "ok"
+      },
+      "before": {
+        "value_proposition": null,
+        "target_market": null,
+        "features": [],
+        "pricing_tiers": [
+          {
+            "name": "Launch",
+            "price": 0,
+            "currency": "USD",
+            "period": "month",
+            "included": [
+              "Usage metering API",
+              "Hosted invoices"
+            ]
+          },
+          {
+            "name": "Growth",
+            "price": 250,
+            "currency": "USD",
+            "period": "month",
+            "included": [
+              "Salesforce and NetSuite sync",
+              "Revenue recognition reports",
+              "Support within one business day"
+            ]
+          },
+          {
+            "name": "Enterprise",
+            "price": null,
+            "currency": null,
+            "period": null,
+            "included": [
+              "Dedicated billing architect",
+              "99.99% uptime SLA"
+            ]
+          }
+        ],
+        "open_roles": []
+      },
+      "after": {
+        "value_proposition": null,
+        "target_market": null,
+        "features": [],
+        "pricing_tiers": [
+          {
+            "name": "Launch",
+            "price": 0,
+            "currency": "USD",
+            "period": "month",
+            "included": [
+              "Usage metering API",
+              "Hosted invoices"
+            ]
+          },
+          {
+            "name": "Startup",
+            "price": 99,
+            "currency": "USD",
+            "period": "month",
+            "included": [
+              "Token-level metering",
+              "Usage alerts"
+            ]
+          },
+          {
+            "name": "Growth",
+            "price": 300,
+            "currency": "USD",
+            "period": "month",
+            "included": [
+              "Salesforce and NetSuite sync",
+              "Revenue recognition reports",
+              "Support within one business day"
+            ]
+          },
+          {
+            "name": "Enterprise",
+            "price": null,
+            "currency": null,
+            "period": null,
+            "included": [
+              "Dedicated billing architect",
+              "99.99% uptime SLA"
+            ]
+          }
+        ],
+        "open_roles": []
+      },
+      "expected_changes": [
+        {
+          "field": "pricing_tiers",
+          "type": "Modified",
+          "key": "Growth",
+          "note": "USD 250 -> 300 /month (+20%)"
+        },
+        {
+          "field": "pricing_tiers",
+          "type": "Added",
+          "key": "Startup",
+          "note": "new tier USD 99/month"
+        }
+      ],
+      "must_not_count": [],
+      "visual_changed": true
+    },
+    {
+      "id": "tallyforge/platform",
+      "site": "tallyforge",
+      "split": "blind",
+      "page": "platform",
+      "path": "/platform",
+      "kind": "features",
+      "variant": "seeded: feature list in a table; added feature; removed feature; reworded feature",
+      "expected_status": {
+        "before": "ok",
+        "after": "ok"
+      },
+      "before": {
+        "value_proposition": null,
+        "target_market": null,
+        "features": [
+          "Real-time usage metering",
+          "Price book",
+          "Automated invoicing",
+          "Revenue recognition",
+          "CRM and ERP sync"
+        ],
+        "pricing_tiers": [],
+        "open_roles": []
+      },
+      "after": {
+        "value_proposition": null,
+        "target_market": null,
+        "features": [
+          "Real-time usage metering",
+          "Token-level metering",
+          "Price book",
+          "Automatic invoicing",
+          "CRM and ERP sync"
+        ],
+        "pricing_tiers": [],
+        "open_roles": []
+      },
+      "expected_changes": [
+        {
+          "field": "features",
+          "type": "Added",
+          "key": "Token-level metering"
+        },
+        {
+          "field": "features",
+          "type": "Removed",
+          "key": "Revenue recognition"
+        }
+      ],
+      "must_not_count": [
+        {
+          "field": "features",
+          "key": "Automatic invoicing",
+          "reason": "reworded ('Automated invoicing')"
+        }
+      ],
+      "visual_changed": true
+    },
+    {
+      "id": "tallyforge/updates",
+      "site": "tallyforge",
+      "split": "blind",
+      "page": "updates",
+      "path": "/updates",
+      "kind": "changelog",
+      "variant": "seeded: new changelog entry (launch)",
+      "expected_status": {
+        "before": "ok",
+        "after": "ok"
+      },
+      "before": {
+        "value_proposition": null,
+        "target_market": null,
+        "features": [
+          "Usage alerts",
+          "NetSuite sync"
+        ],
+        "pricing_tiers": [],
+        "open_roles": []
+      },
+      "after": {
+        "value_proposition": null,
+        "target_market": null,
+        "features": [
+          "Token-level metering",
+          "Usage alerts",
+          "NetSuite sync"
+        ],
+        "pricing_tiers": [],
+        "open_roles": []
+      },
+      "expected_changes": [
+        {
+          "field": "features",
+          "type": "Added",
+          "key": "Token-level metering"
+        }
+      ],
+      "must_not_count": [],
+      "visual_changed": true
+    },
+    {
+      "id": "tallyforge/careers",
+      "site": "tallyforge",
+      "split": "blind",
+      "page": "careers",
+      "path": "/careers",
+      "kind": "careers",
+      "variant": "seeded: 3 new roles incl. a new Go-to-market department; near-duplicate role titles reordered (ordering-only)",
+      "expected_status": {
+        "before": "ok",
+        "after": "ok"
+      },
+      "before": {
+        "value_proposition": null,
+        "target_market": null,
+        "features": [],
+        "pricing_tiers": [],
+        "open_roles": [
+          {
+            "title": "Senior Backend Engineer, Billing",
+            "department": "Engineering",
+            "location": "Remote (EU)"
+          },
+          {
+            "title": "Senior Backend Engineer, Metering",
+            "department": "Engineering",
+            "location": "Remote (EU)"
+          },
+          {
+            "title": "Site Reliability Engineer",
+            "department": "Engineering",
+            "location": "Bengaluru"
+          },
+          {
+            "title": "Revenue Accountant",
+            "department": "Finance",
+            "location": "London"
+          }
+        ]
+      },
+      "after": {
+        "value_proposition": null,
+        "target_market": null,
+        "features": [],
+        "pricing_tiers": [],
+        "open_roles": [
+          {
+            "title": "Senior Backend Engineer, Billing",
+            "department": "Engineering",
+            "location": "Remote (EU)"
+          },
+          {
+            "title": "Senior Backend Engineer, Metering",
+            "department": "Engineering",
+            "location": "Remote (EU)"
+          },
+          {
+            "title": "Site Reliability Engineer",
+            "department": "Engineering",
+            "location": "Bengaluru"
+          },
+          {
+            "title": "Machine Learning Engineer, Usage Forecasting",
+            "department": "Engineering",
+            "location": "Remote (EU)"
+          },
+          {
+            "title": "Solutions Engineer, AI Companies",
+            "department": "Go-to-market",
+            "location": "San Francisco"
+          },
+          {
+            "title": "Account Executive, AI Companies",
+            "department": "Go-to-market",
+            "location": "San Francisco"
+          },
+          {
+            "title": "Revenue Accountant",
+            "department": "Finance",
+            "location": "London"
+          }
+        ]
+      },
+      "expected_changes": [
+        {
+          "field": "open_roles",
+          "type": "Added",
+          "key": "Machine Learning Engineer, Usage Forecasting"
+        },
+        {
+          "field": "open_roles",
+          "type": "Added",
+          "key": "Solutions Engineer, AI Companies"
+        },
+        {
+          "field": "open_roles",
+          "type": "Added",
+          "key": "Account Executive, AI Companies"
+        }
+      ],
+      "must_not_count": [
+        {
+          "field": "open_roles",
+          "key": "Senior Backend Engineer, Billing",
+          "reason": "ordering-only swap with the near-duplicate 'Senior Backend Engineer, Metering'"
+        }
+      ],
+      "visual_changed": true
+    },
+    {
+      "id": "tallyforge/admin",
+      "site": "tallyforge",
+      "split": "blind",
+      "page": "admin",
+      "path": "/admin/metrics",
+      "kind": "other",
+      "variant": "robots-disallowed page",
+      "expected_status": {
+        "before": "robots_blocked",
+        "after": "robots_blocked"
+      },
+      "before": null,
+      "after": null,
+      "expected_changes": [],
+      "must_not_count": []
+    },
+    {
+      "id": "brightdock/home",
+      "site": "brightdock",
+      "split": "blind",
+      "page": "home",
+      "path": "/",
+      "kind": "home",
+      "variant": "reworded value proposition only (must not count)",
+      "expected_status": {
+        "before": "ok",
+        "after": "ok"
+      },
+      "before": {
+        "value_proposition": {
+          "accept": [
+            "Answer every customer in minutes, not days.",
+            "Brightdock brings email, chat and WhatsApp conversations into one calm shared inbox."
+          ]
+        },
+        "target_market": {
+          "accept": [
+            "Made for support teams of 5 to 200 agents at growing e-commerce brands."
+          ]
+        },
+        "features": [],
+        "pricing_tiers": [],
+        "open_roles": []
+      },
+      "after": {
+        "value_proposition": {
+          "accept": [
+            "Reply to every customer within minutes instead of days.",
+            "Brightdock brings email, chat and WhatsApp conversations into one calm shared inbox."
+          ]
+        },
+        "target_market": {
+          "accept": [
+            "Made for support teams of 5 to 200 agents at growing e-commerce brands."
+          ]
+        },
+        "features": [],
+        "pricing_tiers": [],
+        "open_roles": []
+      },
+      "expected_changes": [],
+      "must_not_count": [
+        {
+          "field": "value_proposition",
+          "key": "value_proposition",
+          "reason": "reworded ('Answer ... in minutes, not days' -> 'Reply ... within minutes instead of days')"
+        }
+      ],
+      "visual_changed": true
+    },
+    {
+      "id": "brightdock/plans",
+      "site": "brightdock",
+      "split": "blind",
+      "page": "plans",
+      "path": "/plans",
+      "kind": "pricing",
+      "variant": "seeded: pricing as a comparison table with check marks, per-agent EUR prices billed annually; Starter loses Phone support; AI reply suggestions added to Pro and Enterprise",
+      "expected_status": {
+        "before": "ok",
+        "after": "ok"
+      },
+      "before": {
+        "value_proposition": null,
+        "target_market": null,
+        "features": [],
+        "pricing_tiers": [
+          {
+            "name": "Starter",
+            "price": 15,
+            "currency": "EUR",
+            "period": "month",
+            "included": [
+              "Shared inbox",
+              "Phone support"
+            ]
+          },
+          {
+            "name": "Pro",
+            "price": 49,
+            "currency": "EUR",
+            "period": "month",
+            "included": [
+              "Shared inbox",
+              "Phone support",
+              "Live chat widget",
+              "SLA reporting"
+            ]
+          },
+          {
+            "name": "Enterprise",
+            "price": null,
+            "currency": null,
+            "period": null,
+            "included": [
+              "Shared inbox",
+              "Phone support",
+              "Live chat widget",
+              "SLA reporting",
+              "Data residency in the EU"
+            ]
+          }
+        ],
+        "open_roles": []
+      },
+      "after": {
+        "value_proposition": null,
+        "target_market": null,
+        "features": [],
+        "pricing_tiers": [
+          {
+            "name": "Starter",
+            "price": 15,
+            "currency": "EUR",
+            "period": "month",
+            "included": [
+              "Shared inbox"
+            ]
+          },
+          {
+            "name": "Pro",
+            "price": 49,
+            "currency": "EUR",
+            "period": "month",
+            "included": [
+              "Shared inbox",
+              "Phone support",
+              "Live chat widget",
+              "SLA reporting",
+              "AI reply suggestions"
+            ]
+          },
+          {
+            "name": "Enterprise",
+            "price": null,
+            "currency": null,
+            "period": null,
+            "included": [
+              "Shared inbox",
+              "Phone support",
+              "Live chat widget",
+              "SLA reporting",
+              "AI reply suggestions",
+              "Data residency in the EU"
+            ]
+          }
+        ],
+        "open_roles": []
+      },
+      "expected_changes": [
+        {
+          "field": "pricing_tiers.included",
+          "type": "Removed",
+          "key": "Starter: Phone support"
+        },
+        {
+          "field": "pricing_tiers.included",
+          "type": "Added",
+          "key": "Pro: AI reply suggestions"
+        },
+        {
+          "field": "pricing_tiers.included",
+          "type": "Added",
+          "key": "Enterprise: AI reply suggestions"
+        }
+      ],
+      "must_not_count": [],
+      "visual_changed": true
+    },
+    {
+      "id": "brightdock/features",
+      "site": "brightdock",
+      "split": "blind",
+      "page": "features",
+      "path": "/features",
+      "kind": "features",
+      "variant": "visual-only redesign (dark theme, grid layout; identical text); JS-rendered (DOMContentLoaded + timeout)",
+      "js_rendered": true,
+      "expected_status": {
+        "before": "ok",
+        "after": "unchanged"
+      },
+      "before": {
+        "value_proposition": null,
+        "target_market": null,
+        "features": [
+          "Shared inbox",
+          "Macros",
+          "SLA timers",
+          "Shopify order panel"
+        ],
+        "pricing_tiers": [],
+        "open_roles": []
+      },
+      "after_same_as_before": true,
+      "expected_changes": [],
+      "must_not_count": [
+        {
+          "field": "*",
+          "key": "*",
+          "reason": "visual-only change"
+        }
+      ],
+      "visual_changed": true
+    },
+    {
+      "id": "brightdock/changelog",
+      "site": "brightdock",
+      "split": "blind",
+      "page": "changelog",
+      "path": "/changelog",
+      "kind": "changelog",
+      "variant": "formatting-only (markup + whitespace changed, identical rendered text)",
+      "expected_status": {
+        "before": "ok",
+        "after": "unchanged"
+      },
+      "before": {
+        "value_proposition": null,
+        "target_market": null,
+        "features": [
+          "WhatsApp templates",
+          "CSAT surveys"
+        ],
+        "pricing_tiers": [],
+        "open_roles": []
+      },
+      "after_same_as_before": true,
+      "expected_changes": [],
+      "must_not_count": [
+        {
+          "field": "*",
+          "key": "*",
+          "reason": "formatting-only change"
+        }
+      ],
+      "visual_changed": false
+    },
+    {
+      "id": "brightdock/careers",
+      "site": "brightdock",
+      "split": "blind",
+      "page": "careers",
+      "path": "/join-us",
+      "kind": "careers",
+      "variant": "seeded: expansion to DACH (3 Berlin roles, new Partnerships + Sales departments); near-duplicate support role swapped (Dutch -> German speaking): roles are identity items, so Removed + Added",
+      "expected_status": {
+        "before": "ok",
+        "after": "ok"
+      },
+      "before": {
+        "value_proposition": null,
+        "target_market": null,
+        "features": [],
+        "pricing_tiers": [],
+        "open_roles": [
+          {
+            "title": "Frontend Engineer",
+            "department": "Engineering",
+            "location": "Amsterdam"
+          },
+          {
+            "title": "Customer Support Specialist",
+            "department": "Support",
+            "location": "Amsterdam"
+          },
+          {
+            "title": "Customer Support Specialist (Dutch speaking)",
+            "department": "Support",
+            "location": "Amsterdam"
+          }
+        ]
+      },
+      "after": {
+        "value_proposition": null,
+        "target_market": null,
+        "features": [],
+        "pricing_tiers": [],
+        "open_roles": [
+          {
+            "title": "Frontend Engineer",
+            "department": "Engineering",
+            "location": "Amsterdam"
+          },
+          {
+            "title": "Customer Support Specialist",
+            "department": "Support",
+            "location": "Amsterdam"
+          },
+          {
+            "title": "Head of Partnerships, DACH",
+            "department": "Partnerships",
+            "location": "Berlin"
+          },
+          {
+            "title": "Account Executive, DACH",
+            "department": "Sales",
+            "location": "Berlin"
+          },
+          {
+            "title": "Customer Support Specialist (German speaking)",
+            "department": "Support",
+            "location": "Berlin"
+          }
+        ]
+      },
+      "expected_changes": [
+        {
+          "field": "open_roles",
+          "type": "Removed",
+          "key": "Customer Support Specialist (Dutch speaking)"
+        },
+        {
+          "field": "open_roles",
+          "type": "Added",
+          "key": "Head of Partnerships, DACH"
+        },
+        {
+          "field": "open_roles",
+          "type": "Added",
+          "key": "Account Executive, DACH"
+        },
+        {
+          "field": "open_roles",
+          "type": "Added",
+          "key": "Customer Support Specialist (German speaking)"
+        }
+      ],
+      "must_not_count": [],
+      "visual_changed": true
+    },
+    {
+      "id": "brightdock/drafts",
+      "site": "brightdock",
+      "split": "blind",
+      "page": "drafts",
+      "path": "/drafts/pricing-2027",
+      "kind": "other",
+      "variant": "robots-disallowed page",
+      "expected_status": {
+        "before": "robots_blocked",
+        "after": "robots_blocked"
+      },
+      "before": null,
+      "after": null,
+      "expected_changes": [],
+      "must_not_count": []
+    },
+    {
+      "id": "brightdock/status",
+      "site": "brightdock",
+      "split": "blind",
+      "page": "status",
+      "path": "/status",
+      "kind": "other",
+      "variant": "failing page (HTTP 500)",
+      "expected_status": {
+        "before": "collection_failure",
+        "after": "collection_failure"
+      },
+      "before": null,
+      "after": null,
+      "expected_changes": [],
+      "must_not_count": []
     }
   ]
 }

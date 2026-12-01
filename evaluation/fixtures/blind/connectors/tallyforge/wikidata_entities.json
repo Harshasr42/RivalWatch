@@ -1,0 +1,6 @@
+{"entities": {"Q98765431": {"id": "Q98765431", "labels": {"en": {"language": "en", "value": "Tally Forge Ironworks"}}, "descriptions": {"en": {"language": "en", "value": "iron foundry in Sheffield, England"}}, "claims": {
+  "P571": [{"mainsnak": {"datavalue": {"value": {"time": "+1887-00-00T00:00:00Z", "precision": 9}, "type": "time"}}}],
+  "P159": [{"mainsnak": {"datavalue": {"value": {"id": "Q42448"}, "type": "wikibase-entityid"}}}],
+  "P452": [{"mainsnak": {"datavalue": {"value": {"id": "Q190117"}, "type": "wikibase-entityid"}}}],
+  "P856": [{"mainsnak": {"datavalue": {"value": "https://www.tallyforgeironworks.co.uk", "type": "string"}}}]
+}}}}

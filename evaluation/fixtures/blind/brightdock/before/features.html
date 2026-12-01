@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Brightdock features</title><style>body{font-family:'Source Sans 3',system-ui;margin:0;color:#1b1b1b;background:#fff}header,footer{padding:14px 30px;background:#f4f7fb}main{max-width:960px;margin:auto;padding:40px}.f{border-left:3px solid #3a7bd5;padding:8px 14px;margin:14px 0}</style></head><body>
+<header><a href="/">Brightdock</a> | <a href="/features">Features</a> | <a href="/plans">Plans</a> | <a href="/changelog">Changelog</a> | <a href="/join-us">Join us</a></header>
+<main><h1>Everything your support team needs</h1><div id="list">Loading features…</div></main>
+<footer>Brightdock B.V. &middot; <a href="/privacy">Privacy</a></footer>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  setTimeout(function () {
+    var items = [
+      ['Shared inbox', 'Email, chat and WhatsApp in one queue.'],
+      ['Macros', 'Reply to common questions with one click.'],
+      ['SLA timers', 'See which conversations are about to breach.'],
+      ['Shopify order panel', 'Refund or reship without leaving the ticket.']
+    ];
+    document.getElementById('list').innerHTML = items.map(function (i) {
+      return '<div class="f"><h3>' + i[0] + '</h3><p>' + i[1] + '</p></div>';
+    }).join('');
+  }, 400);
+});
+</script>
+</body></html>

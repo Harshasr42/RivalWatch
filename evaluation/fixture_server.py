@@ -37,6 +37,21 @@ SITES: dict[str, dict] = {
         "fail": set(),
         "slow": {"/status"},
     },
+    # Blind held-out set (Sprint 2): frozen by blind/MANIFEST.sha256 before any Sprint 2 tuning.
+    "tallyforge": {
+        "split": "blind",
+        "routes": {"/": "index.html", "/pricing": "pricing.html", "/platform": "platform.html",
+                   "/updates": "updates.html", "/careers": "careers.html"},
+        "fail": set(),
+        "slow": set(),
+    },
+    "brightdock": {
+        "split": "blind",
+        "routes": {"/": "index.html", "/plans": "plans.html", "/features": "features.html",
+                   "/changelog": "changelog.html", "/join-us": "careers.html"},
+        "fail": {"/status"},
+        "slow": set(),
+    },
 }
 
 

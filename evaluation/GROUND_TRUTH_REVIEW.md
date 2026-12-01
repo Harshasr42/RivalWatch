@@ -36,12 +36,44 @@ How to check one entry:
 | quillbase/changelog | heldout | ☐ | n/a | n/a | ☐ | ☐ | ☐ | | |
 | quillbase/careers | heldout | ☐ | n/a | n/a | ☐ | ☐ | ☐ | | |
 | quillbase/status | heldout | n/a | n/a | n/a | n/a | n/a | ☐ | | |
+| tallyforge/home | **blind** | ☐ | ☐ | n/a | ☐ | ☐ | ☐ | | |
+| tallyforge/pricing | **blind** | ☐ | n/a | ☐ | ☐ | ☐ | ☐ | | |
+| tallyforge/platform | **blind** | ☐ | n/a | n/a | ☐ | ☐ | ☐ | | |
+| tallyforge/updates | **blind** | ☐ | n/a | n/a | ☐ | ☐ | ☐ | | |
+| tallyforge/careers | **blind** | ☐ | n/a | n/a | ☐ | ☐ | ☐ | | |
+| tallyforge/admin | **blind** | n/a | n/a | n/a | n/a | n/a | ☐ | | |
+| brightdock/home | **blind** | ☐ | ☐ | n/a | ☐ | ☐ | ☐ | | |
+| brightdock/plans | **blind** | ☐ | n/a | ☐ | ☐ | ☐ | ☐ | | |
+| brightdock/features | **blind** | ☐ | n/a | n/a | ☐ | ☐ | ☐ | | |
+| brightdock/changelog | **blind** | ☐ | n/a | n/a | ☐ | ☐ | ☐ | | |
+| brightdock/careers | **blind** | ☐ | n/a | n/a | ☐ | ☐ | ☐ | | |
+| brightdock/drafts | **blind** | n/a | n/a | n/a | n/a | n/a | ☐ | | |
+| brightdock/status | **blind** | n/a | n/a | n/a | n/a | n/a | ☐ | | |
+
+### Blind set (Sprint 2): extra files to review
+These files are frozen by `fixtures/blind/MANIFEST.sha256`. `python -m evaluation.freeze` checks them, and
+`evaluate.py --split blind` refuses to run if any of them changed.
+- `fixtures/blind/moves_gt.json`: for each expected strategic move, check the type, the significance (plus the accepted
+  alternatives) and the evidence refs. Check the `must_not_detect` traps.
+- `fixtures/blind/connectors/connectors_gt.json`: check the match / no_match label of every mock news, HN and Wikidata
+  item, and the duplicate clusters (same story, different sources).
+- If you change a blind entry after reviewing it, re-freeze (`python -m evaluation.freeze --write`) BEFORE any blind
+  run, and write down why. Never re-freeze after seeing blind results.
 
 ## Open judgement calls (agree on these as a team)
 - **Changelog pages:** release titles count as `features`. This is debatable, so the paper should say so.
 - **Reworded traps:** "Basic reconciliation" → "Simple bank reconciliation" and "Log search" → "Lightning-fast log search"
   are labelled *same meaning*. If you disagree, move them to `expected_changes` as Modified.
 - **Feature descriptions:** the short descriptions under feature names are *not* separate features.
+- **Usage-based price (blind, tallyforge/pricing):** Growth is "$250 per month platform fee plus 0.5% of billed revenue".
+  The GT price is the fixed fee (250 → 300); the percentage isn't captured by the schema.
+- **Annual-billed per-agent prices (blind, brightdock/plans):** "€49 per agent / month, billed annually" → price 49,
+  EUR, month (the same convention as cal.com in Sprint 1).
+- **Home-page feature bullets (blind, tallyforge/home):** the three "Why teams switch" bullets count as features.
+- **Near-duplicate roles (blind):** "Customer Support Specialist (Dutch speaking)" → "(German speaking)" counts as a
+  Removed plus an Added role, because roles are identity items (Sprint 1 decision 1).
+- **Moves:** regional hiring (Brightdock DACH) is labelled `market_expansion`. A predicted `hiring_signal` from the same
+  evidence is accepted, not counted as a false positive (`also_acceptable`).
 
 ## Sign-off
 - [ ] Gunashreya S Budihal — date:
