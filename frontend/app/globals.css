@@ -113,6 +113,8 @@
   --rw-reworded: #a9bcdc;
   --rw-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -12px rgb(0 0 0 / 0.6);
   --rw-grid: rgb(227 226 218 / 0.035);
+  /* chart categorical order (dataviz validator: dark, surface #1f2725 — all hard checks pass) */
+  --rw-viz-1: #59b47d; --rw-viz-2: #c48d25; --rw-viz-3: #5182c1; --rw-viz-4: #d36854; --rw-viz-5: #9e4573;
 }
 
 [data-theme="light"] {
@@ -137,6 +139,8 @@
   --rw-reworded: #3d5378;
   --rw-shadow: 0 1px 0 rgb(255 255 255 / 0.7) inset, 0 10px 28px -14px rgb(60 44 20 / 0.22);
   --rw-grid: rgb(60 44 20 / 0.05);
+  /* chart categorical order (dataviz validator: light, surface #fbf7ee — all hard checks pass) */
+  --rw-viz-1: #006e3b; --rw-viz-2: #c48d25; --rw-viz-3: #3464a0; --rw-viz-4: #bf5542; --rw-viz-5: #87305f;
 }
 
 @layer base {
@@ -209,6 +213,61 @@
 @keyframes rw-ticker { to { transform: translateX(-50%); } }
 .rw-ticker-track { animation: rw-ticker 40s linear infinite; }
 .rw-ticker:hover .rw-ticker-track { animation-play-state: paused; }
+
+/* ---- interaction primitives (tokens: DESIGN.md §6) ---- */
+.rw-press:active:not(:disabled) { transform: scale(0.97); }
+
+@keyframes rw-shimmer { from { opacity: 0.55; } 50% { opacity: 1; } to { opacity: 0.55; } }
+.rw-skeleton { animation: rw-shimmer 1.4s var(--ease-in-out) infinite; }
+
+.rw-tab-ind { transition: transform 240ms var(--ease-instrument), width 240ms var(--ease-instrument); }
+
+.rw-dialog::backdrop { background: rgb(10 12 11 / 0.55); }
+[data-theme="light"] .rw-dialog::backdrop { background: rgb(40 32 20 / 0.28); }
+@keyframes rw-fade-in { from { opacity: 0; } }
+@keyframes rw-modal-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes rw-drawer-in { from { transform: translateX(100%); } }
+@keyframes rw-palette-in { from { opacity: 0; transform: translateY(-6px) scale(0.985); } }
+.rw-dialog[open]::backdrop { animation: rw-fade-in 200ms var(--ease-out); }
+.rw-modal[open] { animation: rw-modal-in 240ms var(--ease-instrument); }
+.rw-drawer[open] { animation: rw-drawer-in 280ms var(--ease-instrument); }
+.rw-palette[open] { animation: rw-palette-in 180ms var(--ease-instrument); }
+.rw-modal[data-closing] { opacity: 0; transform: translateY(4px) scale(0.985); transition: opacity 160ms var(--ease-in-out), transform 160ms var(--ease-in-out); }
+.rw-drawer[data-closing] { transform: translateX(100%); transition: transform 160ms var(--ease-in-out); }
+
+@keyframes rw-toast-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
+.rw-toast { animation: rw-toast-in 240ms var(--ease-instrument); }
+
+/* range input (timeline scrub, before/after) */
+.rw-range { -webkit-appearance: none; appearance: none; height: 20px; background: transparent; cursor: pointer; }
+.rw-range::-webkit-slider-runnable-track { height: 2px; background: var(--rw-line-strong); border-radius: 2px; }
+.rw-range::-moz-range-track { height: 2px; background: var(--rw-line-strong); border-radius: 2px; }
+.rw-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -7px; border-radius: 50%; background: var(--rw-signal); border: 3px solid var(--rw-surface); box-shadow: 0 0 0 1px var(--rw-signal); }
+.rw-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--rw-signal); border: 3px solid var(--rw-surface); }
+
+/* diff expand: grid-rows 0fr → 1fr */
+.rw-expand { grid-template-rows: 0fr; transition: grid-template-rows 240ms var(--ease-instrument); }
+.rw-expand[data-open] { grid-template-rows: 1fr; }
+
+/* live run: the active step breathes */
+@keyframes rw-breathe { 50% { opacity: 0.55; } }
+.rw-cell-active { animation: rw-breathe 1s var(--ease-in-out) infinite; }
+
+/* link underline draws */
+.rw-underline { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 240ms var(--ease-out), color 120ms; }
+.rw-underline:hover { background-size: 100% 1px; }
+
+/* landing nav gains a ground once scrolled (class set by JS) */
+.rw-nav { transition: background-color 240ms, border-color 240ms; }
+.rw-nav[data-scrolled] { background: color-mix(in oklab, var(--rw-bg) 88%, transparent); border-color: var(--rw-line); backdrop-filter: blur(6px); }
+
+/* Ask: thinking */
+@keyframes rw-dots { 0% { opacity: 0.3; } 50% { opacity: 1; } 100% { opacity: 0.3; } }
+.rw-thinking span { animation: rw-dots 1.2s infinite; }
+
+/* signal arrival: new items ping in */
+@keyframes rw-arrive { from { opacity: 0; transform: scale(0.96); } }
+.rw-arrive { animation: rw-arrive 260ms var(--ease-out) both; }
 
 @keyframes rw-sweep { to { transform: rotate(360deg); } }
 @keyframes rw-ping {

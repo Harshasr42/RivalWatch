@@ -29,8 +29,12 @@ const CHANGE: Record<ChangeType, { label: string; glyph: string; cls: string }> 
   no_meaningful_change: { label: "No meaningful change", glyph: "=", cls: "text-ink-faint border-line-strong" },
 };
 
-export function ChangeTag({ type, className }: { type: ChangeType; className?: string }) {
-  const c = CHANGE[type] ?? CHANGE.modified;
+const API_TYPE: Record<string, ChangeType> = {
+  Added: "added", Removed: "removed", Modified: "modified", Reworded: "reworded", "No meaningful change": "no_meaningful_change",
+};
+
+export function ChangeTag({ type, className }: { type: ChangeType | string; className?: string }) {
+  const c = CHANGE[(API_TYPE[type] ?? type) as ChangeType] ?? CHANGE.modified;
   return (
     <span className={cn("inline-flex items-center gap-1.5 rounded-sm border px-1.5 py-px font-mono text-2xs uppercase tracking-[0.06em]", c.cls, className)}>
       <span aria-hidden className="font-semibold">{c.glyph}</span>

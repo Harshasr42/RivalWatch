@@ -146,6 +146,33 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
             raise HTTPException(409, str(e)) from None
         return get_workspace()
 
+    @app.get("/preview")
+    def preview():
+        """Read-only sample from the DEMO workspace for the landing page, whichever workspace is active."""
+        if not spaces.demo_available():
+            return {"available": False, "hint": r"Build the demo: backend\.venv\Scripts\python -m rivalwatch.demo.seed"}
+        with spaces._demo_parts()[0]() as s:
+            names = {c.id: c.name for c in s.scalars(select(store.Company))}
+            mv = list(s.scalars(select(store.Move).where(store.Move.gate_passed.is_(True))
+                                .order_by(store.Move.occurred_at.desc()).limit(40)))
+            rank = {"high": 0, "medium": 1, "low": 2}
+            mv.sort(key=lambda m: (rank.get(m.significance, 3), -(m.occurred_at.timestamp() if m.occurred_at else 0)))
+            prices = s.execute(select(store.Change, store.Page).join(store.Page, store.Change.page_id == store.Page.id)
+                               .where(store.Change.price_old.is_not(None), store.Change.price_new.is_not(None))
+                               .order_by(store.Change.id.desc()).limit(8)).all()
+            brief = s.scalars(select(store.Briefing).order_by(store.Briefing.period_end.desc()).limit(1)).first()
+            sections = ((brief.content or {}).get("sections", {}) if brief else {})
+            return {
+                "available": True,
+                "moves": [moves.move_dict(s, m) | {"company": names.get(m.company_id)} for m in mv[:4]],
+                "price_moves": [{"company": names.get(p.company_id), "item_key": c.item_key, "price_old": c.price_old,
+                                 "price_new": c.price_new, "price_pct": c.price_pct} for c, p in prices],
+                "briefing": None if brief is None else {"period_end": brief.period_end.isoformat(),
+                                                        "summary": sections.get("summary", [])[:3],
+                                                        "actions": sections.get("actions", [])[:2]},
+                "counts": {"companies": len(names), "moves": len(mv)},
+            }
+
     # -- health / settings ---------------------------------------------------------------------
     @app.get("/health")
     def health():

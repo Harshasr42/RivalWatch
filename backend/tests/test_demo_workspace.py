@@ -80,3 +80,17 @@ def test_switch_never_mixes_and_everything_answers(demo_root, server):
     assert {x["status"] for x in refreshed["coverage"]} <= {"ok", "offline", "needs_key"}
     c.put("/workspace", json={"name": "real"})
     assert [x["name"] for x in c.get("/companies").json()] == ["RealCo"]
+
+
+def test_preview_reads_demo_from_any_workspace(demo_root):
+    """Landing-page preview (Sprint 3): demo sample while REAL is active, read-only, ranked by significance."""
+    _, base, _ = demo_root
+    c = TestClient(create_app(base, start_scheduler=False, use_env_llm=False))
+    assert c.get("/workspace").json()["active"] == "real"
+    p = c.get("/preview").json()
+    assert p["available"] and p["counts"]["companies"] == 5
+    sig = [m["significance"] for m in p["moves"]]
+    assert sig and sig == sorted(sig, key=["high", "medium", "low"].index) and all(m["company"] for m in p["moves"])
+    assert p["price_moves"] and all(x["price_old"] != x["price_new"] for x in p["price_moves"])
+    assert p["briefing"]["summary"]
+    assert c.get("/workspace").json()["active"] == "real"  # preview never switches the workspace
