@@ -19,3 +19,6 @@ data/eval/
 data/*.png
 *.db-wal
 *.db-shm
+data/demo/
+data/realcheck/
+data/workspace.json

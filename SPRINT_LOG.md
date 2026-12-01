@@ -147,3 +147,29 @@ were suppressed per file.
 
 **Left (team)**
 - Sign off GROUND_TRUTH_REVIEW.md before any number goes into the paper.
+
+## Sprint 2 — Tier 2, external intelligence, demo workspace (2026-12-01)
+
+**Commits**: 510cc80 blind set frozen · a5d714b variance controls/R5/harness · dc03cc9 Tier 2 + external · demo + eval commit · blind results commit.
+
+**Done**
+- Blind set (tallyforge, brightdock; 13 GT pages, moves GT, connector mocks) frozen by `fixtures/blind/MANIFEST.sha256` BEFORE any Sprint 2 tuning; `evaluate --split blind` refuses to run if it changed. Run once, last.
+- Variance controls: temperature 0, seed 42 (accepted by gemini-3.5-flash-lite), draw index in every cache key, k=3 draws reported as mean (min–max). Validator R5 (plan items in features; one excerpt reused across field groups). Prompt p2.
+- Re-tune on tuning split (with 2 new hard pages): thresholds 0.84/0.70; weights evidence .1 / match .1 / retry .3 / self .5 (grid now keeps every weight >= 0.1).
+- Features 9–17 and 18 (modules, routes, tests), workspace switch, demo workspace (Rotaly + 4 fictional competitors, 13 weeks, offline), eval for moves/hiring/visual/ER/dedupe.
+- Tests: 77 passing (unit + e2e + offline demo with network blocked).
+
+**Decisions**: grounding stays off (needs billing; capped at 300 calls/month, tested on mocks); real baseline = Rallly as a labelled stand-in; dev-set tuning wasn't touched after the blind run.
+
+**Findings (not fixed)**
+- F-a: the cleaner keeps source line breaks inside a paragraph, so the blind formatting-only changelog (brightdock) hashes differently (hash stability 8/9) and costs one model call. Known before the freeze; left as a finding.
+- F-b: with temperature 0 + seed 42 the 3 draws were identical, so the range measures serving nondeterminism only (zero here), not robustness.
+- F-c: unconstrained weight tuning collapsed to retry = 1.0; constrained grid used.
+- F-d: gemini-3.8-flash still 503 on 2026-12-01.
+- F-e: the same author wrote ER rules and the blind connector mocks, so blind ER 1.0 is weak evidence.
+- F-f: LLM+gate moves recall 0.80 (blind) / 0.78 (dev) vs rule engine 1.0: the LLM skips some hiring/removal moves. Rules fallback is the stronger proposer on these fixtures.
+- F-g: real run: Wikidata 403 (needs a contact in USER_AGENT — owner's choice), GDELT 429 (rate limit; retried later).
+
+**Connectors**: gnews, hn, github active (github works without a token); gdelt active but rate-limited; wikidata needs a contact in USER_AGENT; reddit needs REDDIT_CLIENT_ID/SECRET; grounding needs billing + GROUNDING_ENABLED.
+
+**Skills invoked (Sprint 2)**: none (backend-only sprint). The impeccable design hook ran automatically.
