@@ -179,3 +179,18 @@ were suppressed per file.
 2. `CONTACT_EMAIL` (in .env, never committed) is appended to the User-Agent for *.wikidata.org / *.wikipedia.org ONLY (unit-tested: not sent to any other host). Live Wikidata re-test: OK (Cal.com entity + official website). GDELT 429 is a rate limit, retried by cache/backoff.
 3. Discussion in RESULTS.md now carries F6 zero range, F7 weak entity-resolution evidence, F8 rules beat LLM on moves, F9 constrained weights, F10 cleaner limitation. They live in `evaluation/report.py`, so regenerating keeps them.
 Sprint 3 (art direction, full UI, motion) starts in a new session.
+
+## Sprint 3 — Art direction, full UI, motion (2026-12-02)
+
+### Part A — Art direction (checkpoint: waiting for user OK)
+**Done**
+- Concept **"Signal Room"**: an intelligence console with moves shown as signals (radar, signal strength) and evidence as highlighted dossier clippings. See `DESIGN.md`.
+- taste-skill dealt palette `green-black-bone` + pairing Schibsted Grotesk / JetBrains Mono. IBM Plex Sans was added for dense UI. Light theme derived. Every text pair was checked AA by script.
+- designlang:extract on posthog.com, for density only (type ladder, 4px rhythm, mono for data). No brand, colour or copy reused.
+- Tokens in `frontend/app/globals.css` (Tailwind 4 `@theme`, `data-theme` dark/light, shadcn bridge, motion tokens, reduced-motion kill switch).
+- Fonts self-hosted (OFL, `frontend/app/fonts/`). Original logo (`public/brand/`, wordmark outlined to paths; simplified favicon ≤32px), `app/icon.svg`, `app/opengraph-image.png`.
+- Signature components in `components/rw/`: Radar, SignalStrength, EvidenceClipping, ChangeTag (glyph + colour), Confidence, PriceDelta, Coverage, ThemeToggle.
+- `/design-board` route + screenshots (dark, light, mobile-dark). Checked with playwright-cli: no horizontal overflow at 390 (logo and ticker overflow fixed) and 0 console errors.
+- Known: 2 lint errors remain in the temporary Sprint-1 console `app/page.tsx`, which Part B replaces.
+
+**Skills invoked (so far)**: taste-skill (design-taste-frontend), designlang:extract, playwright-cli.

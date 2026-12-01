@@ -22,3 +22,4 @@ data/*.png
 data/demo/
 data/realcheck/
 data/workspace.json
+.taste-skill/

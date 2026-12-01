@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="64" height="64" role="img" aria-label="RivalWatch" color="#e3e2da">
+  <g fill="none" stroke-linecap="round">
+    <path d="M7 25 L7 5" stroke="currentColor" stroke-width="2" opacity=".35"/>
+    <path d="M7 25 L27 25" stroke="currentColor" stroke-width="2" opacity=".35"/>
+    <path d="M7 17 A8 8 0 0 1 15 25" stroke="var(--rw-signal,#9fc7b8)" stroke-width="2.2"/>
+    <path d="M7 11 A14 14 0 0 1 21 25" stroke="var(--rw-signal,#9fc7b8)" stroke-width="2.2" opacity=".75"/>
+    <path d="M7 5 A20 20 0 0 1 27 25" stroke="var(--rw-signal,#9fc7b8)" stroke-width="2.2" opacity=".45"/>
+    <path d="M7 25 L20.5 10.6" stroke="var(--rw-signal,#9fc7b8)" stroke-width="2.2"/>
+    <circle cx="20.5" cy="10.6" r="3" fill="var(--rw-evidence,#e8c26a)" stroke="none"/>
+  </g>
+</svg>
