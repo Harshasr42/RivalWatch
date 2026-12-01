@@ -130,7 +130,7 @@ class Pipeline:
                 q = q.where(store.Page.id.in_(page_ids)) if page_ids else \
                     q.where(store.Page.company_id == run.company_id, store.Page.tracked.is_(True))
                 ids = list(s.scalars(q.order_by(store.Page.id)))
-            self.log(run_id, f"run started: {len(ids)} page(s)", total=len(ids))
+            self.log(run_id, f"run started: {len(ids)} page(s)", step="run", total=len(ids), page_ids=ids)
             with self.collector_factory(params.screenshots) as collector:
                 for i, pid in enumerate(ids, 1):
                     out = self.process_page(collector, pid, run_id, params)
@@ -140,7 +140,7 @@ class Pipeline:
                     stats["model_calls_saved"] += int(out.status == PageStatus.UNCHANGED)
                     stats["page_ms"].append(out.elapsed_ms)
                     stats["changes"] += len(out.changes)
-                    self.log(run_id, f"page {i}/{len(ids)}: {out.status}", page_id=pid, status=out.status,
+                    self.log(run_id, f"page {i}/{len(ids)}: {out.status}", page_id=pid, step="persist", status=out.status,
                              progress=i / max(1, len(ids)), snapshot_id=out.snapshot_id)
             with self.sessions() as s:
                 stats["meaningful_changes"] = len(list(s.scalars(select(store.Change.id).join(
@@ -155,11 +155,12 @@ class Pipeline:
             s.commit()
         for hook in self.post_run if status == "done" else []:
             try:
-                self.log(run_id, "post-run intelligence", result=hook(run_id))
+                self.log(run_id, "post-run intelligence", step="intelligence", result=hook(run_id))
             except Exception as e:  # Tier 2 failures are logged, never fail the run
                 self.log(run_id, f"post-run step failed: {type(e).__name__}: {e}", level="warn",
                          trace=traceback.format_exc())
-        self.log(run_id, f"run {status}", level="info" if status == "done" else "error", stats=stats)
+        self.log(run_id, f"run {status}", level="info" if status == "done" else "error", step="run", status=status,
+                 stats=stats)
         self.bus.finish(run_id)
         return stats
 
@@ -177,18 +178,22 @@ class Pipeline:
                 s.add(snap)
                 s.commit()
                 out.snapshot_id = snap.id
+            self.log(run_id, f"snapshot #{snap.id} saved ({snap.status})", page_id=page_id, step="snapshot",
+                     status=snap.status, snapshot_id=snap.id)
             return out
 
         base = dict(page_id=page_id, run_id=run_id, url=url, prompt_version=PROMPT_VERSION,
                     schema_version=SCHEMA_VERSION)
         try:
-            self.log(run_id, f"collecting {url}", page_id=page_id)
+            self.log(run_id, f"collecting {url}", page_id=page_id, step="collect", kind=kind)
             raw = collector.collect(url)
             if isinstance(raw, Err):
-                self.log(run_id, f"{raw.kind}: {raw.reason}", level="warn", page_id=page_id)
+                self.log(run_id, f"{raw.kind}: {raw.reason}", level="warn", page_id=page_id, step="collect", status=str(raw.kind))
                 return done(store.Snapshot(**base, status=str(raw.kind), reason=raw.reason),
                             PageOutcome(page_id, str(raw.kind)))
             page_clean = clean(raw.value.html)
+            self.log(run_id, f"cleaned: {len(page_clean.text)} chars", page_id=page_id, step="clean",
+                     chars=len(page_clean.text))
             if not page_clean.text.strip():
                 return done(store.Snapshot(**base, status=PageStatus.COLLECTION_FAILURE,
                                            reason="page rendered but no text after cleaning",
@@ -200,8 +205,12 @@ class Pipeline:
 
             with self.sessions() as s:
                 prev = store.latest_profile_snapshot(s, page_id)
-            if prev and prev.content_hash == page_clean.content_hash:
-                self.log(run_id, "unchanged (hash match) - model call skipped", page_id=page_id)
+            same = bool(prev and prev.content_hash == page_clean.content_hash)
+            self.log(run_id, f"sha256 {page_clean.content_hash[:12]}… {'same as' if same else 'differs from'} previous",
+                     page_id=page_id, step="hash", hash=page_clean.content_hash, same=same)
+            if same:
+                self.log(run_id, "unchanged (hash match) - model call skipped", page_id=page_id, step="hash",
+                         status=PageStatus.UNCHANGED, skip=True)
                 return done(store.Snapshot(**common, status=PageStatus.UNCHANGED, profile=prev.profile,
                                            confidence=prev.confidence, model_id=prev.model_id,
                                            previous_snapshot_id=prev.id),
@@ -212,10 +221,15 @@ class Pipeline:
                                            reason="GEMINI_API_KEY not set - add it to .env to enable extraction"),
                             PageOutcome(page_id, PageStatus.EXTRACTION_FAILURE))
 
+            self.log(run_id, f"extracting with {self.llm.model_id}", page_id=page_id, step="extract",
+                     model_id=self.llm.model_id)
             ex = extract(page_clean.text, url, kind, self.llm, params.retry_limit)
             if ex.rejections:
                 self.log(run_id, f"validator rejected {len(ex.rejections)} output(s)", level="warn",
-                         page_id=page_id, rejections=ex.rejections)
+                         page_id=page_id, step="validate", rejections=ex.rejections)
+            self.log(run_id, f"validated after {ex.attempts} attempt(s)" if ex.profile is not None else
+                     f"extraction failed after {ex.attempts} attempt(s)", page_id=page_id, step="validate",
+                     attempts=ex.attempts, ok=ex.profile is not None)
             if ex.profile is None:
                 return done(store.Snapshot(**common, status=PageStatus.EXTRACTION_FAILURE, reason=ex.error,
                                            model_id=ex.model_id, attempts=ex.attempts, rejections=ex.rejections,
@@ -233,6 +247,9 @@ class Pipeline:
             out = done(snap, PageOutcome(page_id, PageStatus.OK, model_called=True))
             if prev:
                 out.changes = self._persist_changes(run_id, page_id, prev, snap, ex.profile, conf, params)
+            else:
+                self.log(run_id, "first snapshot of this page: baseline stored, nothing to compare", page_id=page_id,
+                         step="compare", meaningful=0, total=0)
             return out
         except Exception as e:  # recorded as a failure for this page; the run continues
             self.log(run_id, f"internal error: {type(e).__name__}: {e}", level="error", page_id=page_id,
@@ -251,7 +268,7 @@ class Pipeline:
         changes = det.detect(Profile.model_validate(prev.profile), new_profile)
         if det.semantic_error:
             self.log(run_id, f"semantic layer unavailable, rule-only used: {det.semantic_error}", level="warn",
-                     page_id=page_id)
+                     page_id=page_id, step="compare")
         conf_by = {(c["field"], c["key"]): c["score"] for c in conf}
         ids = []
         with self.sessions() as s:
@@ -272,5 +289,6 @@ class Pipeline:
         meaningful = sum(1 for c in changes if c.change_type in MEANINGFUL)
         low = sum(1 for c in changes if review_routing(c.field, c.change_type) == ("pending", "low"))
         self.log(run_id, f"{meaningful} meaningful change(s), {low} low-priority for review, "
-                         f"{len(changes) - meaningful - low} other", page_id=page_id)
+                         f"{len(changes) - meaningful - low} other", page_id=page_id, step="compare",
+                 meaningful=meaningful, total=len(changes))
         return ids
