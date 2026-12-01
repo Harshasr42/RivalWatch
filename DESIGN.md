@@ -25,20 +25,20 @@ highlighter) and from instruments (radar, gauges, grids). There are no purple gr
 ## 3. Colour (hex) — dark is primary
 | Token | Dark | Light | Use |
 |---|---|---|---|
-| `--rw-bg` ground | #161C1A | #F0EEE6 | page |
-| `--rw-surface` | #1F2725 | #FAF9F4 | panels, cards |
-| `--rw-raised` | #273130 | #E6E3D8 | hover, popovers (no faint text on it) |
-| `--rw-line` / `-strong` | #2F3A37 / #43504C | #DCD8CB / #BFBAAA | hairlines, inputs |
-| `--rw-fg` ink | #E3E2DA | #161C1A | text |
-| `--rw-muted` | #A3ACA7 | #4E5853 | secondary text |
-| `--rw-faint` | #919B96 | #5C6560 | meta, codes |
-| `--rw-signal` | #9FC7B8 | #2C6A57 | primary action, focus ring, added |
-| `--rw-evidence` | #E8C26A | #7A5300 | evidence, high significance |
+| `--rw-bg` ground | #161C1A | #F3ECDD | page |
+| `--rw-surface` | #1F2725 | #FBF7EE | panels, cards |
+| `--rw-raised` | #273130 | #EBE2CF | hover, popovers (no faint text on it) |
+| `--rw-line` / `-strong` | #2F3A37 / #43504C | #E0D5BF / #C4B597 | hairlines, inputs |
+| `--rw-fg` ink | #E3E2DA | #1D1A15 | text |
+| `--rw-muted` | #A3ACA7 | #574E41 | secondary text |
+| `--rw-faint` | #919B96 | #62594B | meta, codes |
+| `--rw-signal` | #9FC7B8 | #2F6650 | primary action, focus ring, added |
+| `--rw-evidence` | #E8C26A | #7A4F00 | evidence, high significance |
 | `--rw-highlight` | amber 28% | amber 42% | `<mark>` on excerpts |
-| added / removed / modified / reworded | #9FC7B8 / #EC9A88 / #E8C26A / #A9BCDC | #2C6A57 / #A63D2B / #855A00 / #3B5683 | change types |
+| added / removed / modified / reworded | #9FC7B8 / #EC9A88 / #E8C26A / #A9BCDC | #2F6650 / #A23A26 / #7F5500 / #3D5378 | change types |
 
 Contrast was checked with a WCAG script: every text token is ≥4.5:1 on ground and surface in both themes. Ink on highlight is 10.2:1 dark
-and 12.9:1 light. Signal button text is 9.3:1 dark and 6.0:1 light.
+and 12.5:1 light. Signal button text is 9.3:1 dark and 6.3:1 light.
 Theme switching: `<html data-theme>`, set before paint from localStorage → OS preference → dark. `dark:`/`light:` Tailwind variants exist.
 The shadcn variables are bridged to these tokens, so primitives inherit them.
 

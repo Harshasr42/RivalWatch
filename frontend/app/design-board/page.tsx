@@ -13,7 +13,7 @@ const SWATCHES = [
 ] as const;
 const HEX = {
   dark: { bg: "#161C1A", surface: "#1F2725", raised: "#273130", line: "#2F3A37", "line-strong": "#43504C", fg: "#E3E2DA", muted: "#A3ACA7", faint: "#919B96", signal: "#9FC7B8", evidence: "#E8C26A", added: "#9FC7B8", removed: "#EC9A88", modified: "#E8C26A", reworded: "#A9BCDC" },
-  light: { bg: "#F0EEE6", surface: "#FAF9F4", raised: "#E6E3D8", line: "#DCD8CB", "line-strong": "#BFBAAA", fg: "#161C1A", muted: "#4E5853", faint: "#5C6560", signal: "#2C6A57", evidence: "#7A5300", added: "#2C6A57", removed: "#A63D2B", modified: "#855A00", reworded: "#3B5683" },
+  light: { bg: "#F3ECDD", surface: "#FBF7EE", raised: "#EBE2CF", line: "#E0D5BF", "line-strong": "#C4B597", fg: "#1D1A15", muted: "#574E41", faint: "#62594B", signal: "#2F6650", evidence: "#7A4F00", added: "#2F6650", removed: "#A23A26", modified: "#7F5500", reworded: "#3D5378" },
 } as const;
 
 function Section({ code, title, children }: { code: string; title: string; children: React.ReactNode }) {
@@ -107,7 +107,7 @@ export default function DesignBoard() {
 
         <Section code="02" title="Palette">
           <div className="grid gap-4"><Palette theme="dark" /><Palette theme="light" /></div>
-          <p className="mt-3 text-sm text-ink-muted">All text pairs meet WCAG AA (≥4.5:1) on ground and surface. Ink on the evidence highlight: 10.2:1 dark, 12.9:1 light. Change colours are also never the only cue: each tag carries a glyph (+ − Δ ≈ =).</p>
+          <p className="mt-3 text-sm text-ink-muted">All text pairs meet WCAG AA (≥4.5:1) on ground and surface. Ink on the evidence highlight: 10.2:1 dark, 12.5:1 light. Change colours are also never the only cue: each tag carries a glyph (+ − Δ ≈ =).</p>
         </Section>
 
         <Section code="03" title="Type">

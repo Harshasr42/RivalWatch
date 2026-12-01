@@ -185,7 +185,7 @@ Sprint 3 (art direction, full UI, motion) starts in a new session.
 ### Part A — Art direction (checkpoint: waiting for user OK)
 **Done**
 - Concept **"Signal Room"**: an intelligence console with moves shown as signals (radar, signal strength) and evidence as highlighted dossier clippings. See `DESIGN.md`.
-- taste-skill dealt palette `green-black-bone` + pairing Schibsted Grotesk / JetBrains Mono. IBM Plex Sans was added for dense UI. Light theme derived. Every text pair was checked AA by script.
+- taste-skill dealt palette `green-black-bone` + pairing Schibsted Grotesk / JetBrains Mono. IBM Plex Sans was added for dense UI. Light theme derived, then warmed (cream/sand neutrals, warm near-black ink) on user request. Every text pair was checked AA by script.
 - designlang:extract on posthog.com, for density only (type ladder, 4px rhythm, mono for data). No brand, colour or copy reused.
 - Tokens in `frontend/app/globals.css` (Tailwind 4 `@theme`, `data-theme` dark/light, shadcn bridge, motion tokens, reduced-motion kill switch).
 - Fonts self-hosted (OFL, `frontend/app/fonts/`). Original logo (`public/brand/`, wordmark outlined to paths; simplified favicon ≤32px), `app/icon.svg`, `app/opengraph-image.png`.
