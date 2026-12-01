@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     reddit_client_id: str = ""
     reddit_client_secret: str = ""
     github_token: str = ""
+    contact_email: str = ""  # sent ONLY to Wikimedia APIs, which require a contact in the User-Agent
 
     # Change detection / confidence (overridable via tuned_params.json or /settings)
     reworded_threshold: float = 0.88

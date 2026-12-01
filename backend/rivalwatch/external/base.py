@@ -70,6 +70,15 @@ class Http:
         self.max_attempts = max_attempts
         self.stats = {"requests": 0, "cache_hits": 0, "errors": 0}
 
+    def _headers(self, url: str, headers: dict | None) -> dict | None:
+        """Wikimedia policy: a descriptive User-Agent WITH contact info. The contact goes to *.wikidata.org /
+        *.wikipedia.org only, never to any other service."""
+        host = urlsplit(url).netloc
+        if self.settings.contact_email and host.endswith(("wikidata.org", "wikipedia.org")):
+            return {**(headers or {}), "User-Agent": f"{self.settings.user_agent.split(' (')[0]} "
+                                                     f"(research project; contact: {self.settings.contact_email})"}
+        return headers
+
     def _limit(self, url: str) -> None:
         host = urlsplit(url).netloc
         self.limiters.setdefault(host, RateLimiter(RATES.get(host, 20))).acquire()
@@ -84,7 +93,7 @@ class Http:
             self._limit(url)
             self.stats["requests"] += 1
             try:
-                r = self.client.get(url, params=params, headers=headers)
+                r = self.client.get(url, params=params, headers=self._headers(url, headers))
             except httpx.HTTPError as e:
                 if attempt == self.max_attempts - 1:
                     self.stats["errors"] += 1

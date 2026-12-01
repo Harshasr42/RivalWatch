@@ -168,8 +168,14 @@ were suppressed per file.
 - F-d: gemini-3.8-flash still 503 on 2026-12-01.
 - F-e: the same author wrote ER rules and the blind connector mocks, so blind ER 1.0 is weak evidence.
 - F-f: LLM+gate moves recall 0.80 (blind) / 0.78 (dev) vs rule engine 1.0: the LLM skips some hiring/removal moves. Rules fallback is the stronger proposer on these fixtures.
-- F-g: real run: Wikidata 403 (needs a contact in USER_AGENT — owner's choice), GDELT 429 (rate limit; retried later).
+- F-g: real run: Wikidata 403 and GDELT 429 (rate limit). Wikidata fixed after approval, see below.
 
-**Connectors**: gnews, hn, github active (github works without a token); gdelt active but rate-limited; wikidata needs a contact in USER_AGENT; reddit needs REDDIT_CLIENT_ID/SECRET; grounding needs billing + GROUNDING_ENABLED.
+**Connectors**: gnews, hn, github active (github works without a token); gdelt active but rate-limited; wikidata active once CONTACT_EMAIL is set (live re-test OK); reddit needs REDDIT_CLIENT_ID/SECRET; grounding needs billing + GROUNDING_ENABLED.
 
 **Skills invoked (Sprint 2)**: none (backend-only sprint). The impeccable design hook ran automatically.
+
+### Sprint 2 checkpoint approved (2026-12-02) - follow-ups applied
+1. Blind freeze kept as is (`evaluation.freeze` verifies; results.json untouched). The cleaner line-break limitation is documented in RESULTS.md (F10).
+2. `CONTACT_EMAIL` (in .env, never committed) is appended to the User-Agent for *.wikidata.org / *.wikipedia.org ONLY (unit-tested: not sent to any other host). Live Wikidata re-test: OK (Cal.com entity + official website). GDELT 429 is a rate limit, retried by cache/backoff.
+3. Discussion in RESULTS.md now carries F6 zero range, F7 weak entity-resolution evidence, F8 rules beat LLM on moves, F9 constrained weights, F10 cleaner limitation. They live in `evaluation/report.py`, so regenerating keeps them.
+Sprint 3 (art direction, full UI, motion) starts in a new session.

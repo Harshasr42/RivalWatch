@@ -134,3 +134,17 @@ def test_external_api_review_and_connectors(world):
     assert r["review_status"] == "rejected"
     assert c.get(f"/companies/{ids['ledgerly']}/360").json()["possible_matches"] == []
     assert c.get(f"/companies/{ids['ledgerly']}/timeline").status_code == 200
+
+
+def test_contact_goes_only_to_wikimedia(settings, tmp_path):
+    seen = {}
+
+    def handler(req: httpx.Request):
+        seen[req.url.host] = req.headers["user-agent"]
+        return httpx.Response(200, text="{}")
+
+    st = settings.model_copy(update={"contact_email": "me@example.org"})
+    http = Http(st, cache_dir=tmp_path, transport=httpx.MockTransport(handler))
+    http.get("https://www.wikidata.org/w/api.php", "wd")
+    http.get("https://hn.algolia.com/api/v1/search", "hn")
+    assert "me@example.org" in seen["www.wikidata.org"] and "me@example.org" not in seen["hn.algolia.com"]

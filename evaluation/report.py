@@ -27,10 +27,28 @@ DISCUSSION = [
     "copied into features and one excerpt reused across field groups. It also fixes the seed and sets temperature 0, and "
     "reports k >= 3 independent draws (draw index in the cache key) as mean (min-max).",
     "",
-    "**F6 - A fixed seed makes the draws (near-)identical.** With temperature 0 and seed 42, the three independent draws "
-    "on the tuning split returned identical outputs (zero range), although every draw made fresh API calls. The reported "
-    "range therefore measures residual serving nondeterminism, not sampling variance. It is reproducible, but it is not "
-    "evidence of robustness to prompt or sampling changes.",
+    "**F6 - Zero range across draws (fixed seed).** With temperature 0 and seed 42 the three independent draws (each a "
+    "fresh API call) returned identical outputs, so every reported range is zero. The range measures residual serving "
+    "nondeterminism only; it is not evidence of robustness to prompt or sampling changes.",
+    "",
+    "**F7 - Entity-resolution evidence is weak.** The same author wrote the entity-resolution rules and the blind "
+    "connector mocks, so the 1.0 accuracy on the blind mocks shows the rules agree with their author's idea of ambiguity, "
+    "not that they generalise. Real feeds are needed for an independent estimate.",
+    "",
+    "**F8 - Rules beat the LLM on move detection here.** The deterministic rule engine scored F1 1.0 on both sets; the LLM "
+    "proposer with the evidence gate scored 0.889 (blind) and 0.875 (dev), missing hiring and feature-removal moves that "
+    "the rules catch. The gate never produced a false positive, but the LLM adds recall risk, not accuracy, on these "
+    "fixtures. The rule engine remains the fallback and a strong baseline.",
+    "",
+    "**F9 - Confidence weights were constrained.** Unconstrained Brier tuning on the tuning split collapsed onto a single "
+    "signal (retry = 1.0, driven by 8 wrong items). The grid now requires every weight >= 0.1, giving evidence 0.1, "
+    "match 0.1, retry 0.3, self 0.5. This is a design choice, not the unconstrained optimum.",
+    "",
+    "**F10 - Known limitation: the cleaner keeps source line breaks inside a paragraph.** A formatting-only change that "
+    "re-wraps text within a paragraph therefore changes the content hash. On the blind set, brightdock/changelog (markup "
+    "and whitespace changed, same rendered text) hashed differently (hash stability 8/9) and cost one extra model call. "
+    "This was known before the blind set was frozen and is deliberately left unfixed so the blind numbers stay valid; "
+    "normalising whitespace inside paragraphs is future work.",
 ]
 
 
