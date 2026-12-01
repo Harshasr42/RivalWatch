@@ -1,134 +1,163 @@
-"""Render results.json as RESULTS.md (paper-ready tables). Only called for real-Gemini runs."""
+"""Render RESULTS.md from results.json (blind held-out set = paper numbers) and results.dev.json (development set,
+not blind). Every LLM-dependent number is shown as mean (min-max) over the independent draws."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 DISCUSSION = [
-    "**F1 - Hybrid vs rule-only is a precision/recall trade-off, not a free win.** The semantic layer removes false alarms "
-    "from rewording (rule-only flags every paraphrase as Modified). But embedding similarity is high for any two "
-    "sentences about the same product, so a real repositioning can score above the 'Reworded' threshold and be masked. "
-    "In the live run, Stackpulse's value-proposition shift ('Observability for platform teams' -> 'AI incident response for "
-    "SREs') scored 0.88 cosine similarity. **Design response:** strategic fields (value proposition, target market) are never "
-    "auto-hidden; a Reworded verdict on them goes to human review at low priority with the similarity shown. That keeps the "
-    "system assistive rather than autonomous.",
+    "**F1 - Hybrid vs rule-only is a precision/recall trade-off, not a free win.** The semantic layer removes false "
+    "alarms caused by rewording; rule-only flags every paraphrase as Modified. But embedding similarity is high for any "
+    "two sentences about the same product, so a real repositioning can score above the 'Reworded' threshold and be "
+    "masked (Stackpulse's value-proposition shift scored 0.88 in Sprint 1). **Design response:** strategic fields are "
+    "never auto-hidden. A Reworded verdict on them goes to human review at low priority, with the similarity shown.",
     "",
     "**F2 - Identity items must not be paired semantically.** Job titles embed close together ('Developer Advocate' vs "
-    "'Machine Learning Engineer': 0.75), so pairing them produced a bogus 'Modified' role. "
-    "Open roles are now Added/Removed only.",
+    "'Machine Learning Engineer': 0.75), which produced a bogus 'Modified' role. Open roles are now Added/Removed only.",
     "",
-    "**F3 - The development set is no longer blind.** F1 and F2 were decided after inspecting held-out results, so that set "
-    "is relabelled 'development set (not blind)'. Final paper numbers come only from a fresh blind set built in Sprint 2.",
+    "**F3 - The development set is not blind.** F1 and F2 were decided after inspecting its results. Paper numbers come "
+    "only from the blind set, which was frozen (SHA-256 manifest) before any Sprint 2 tuning.",
     "",
-    "**F4 - The fixtures were too easy to measure calibration.** Every extracted item was correct, so confidence weights "
-    "could not be tuned (one label class) and ECE = 0 is degenerate. Harder tuning pages are planned for Sprint 2.",
+    "**F4 - Calibration needs wrong answers.** The Sprint 1 fixtures were too easy (every item correct). Sprint 2 added "
+    "hard tuning pages (a plan comparison table and a noisy solutions page), giving the first measurable ECE/Brier. "
+    "Unconstrained weight tuning then collapsed onto one signal (retry = 1.0), so the grid now keeps every weight >= 0.1.",
     "",
-    "**F5 - Run-to-run variance of the LLM dominates end-to-end numbers.** Three independent extraction draws on this "
-    "development set (2026-11-30, gemini-3.5-flash-lite, temperature 0) gave hybrid end-to-end change detection of "
-    "10/2/1 (detected/missed/false alarms; F1 0.870, before the F1-F2 detector changes), 12/0/10 (F1 0.706) and "
-    "12/0/0 (F1 1.000). The bad draw copied every pricing-plan item on one page into `features` as well, causing 10 "
-    "extraction false positives and 10 'Added feature' false alarms. The table above is the latest draw, frozen in the "
-    "disk cache so re-runs are reproducible (0 model calls). It is NOT a mean. Sprint 2 will report k repeated draws as "
-    "mean +/- range on the blind set.",
+    "**F5 - Run-to-run variance and the R5 rule.** In Sprint 1, one draw copied every pricing-plan item into `features` "
+    "(hybrid F1 0.71 vs 1.00 in another draw). Sprint 2 adds validator rule R5, which rejects and retries plan items "
+    "copied into features and one excerpt reused across field groups. It also fixes the seed and sets temperature 0, and "
+    "reports k >= 3 independent draws (draw index in the cache key) as mean (min-max).",
+    "",
+    "**F6 - A fixed seed makes the draws (near-)identical.** With temperature 0 and seed 42, the three independent draws "
+    "on the tuning split returned identical outputs (zero range), although every draw made fresh API calls. The reported "
+    "range therefore measures residual serving nondeterminism, not sampling variance. It is reproducible, but it is not "
+    "evidence of robustness to prompt or sampling changes.",
 ]
 
 
 def _f(x) -> str:
-    return "—" if x is None else (f"{x:.3f}" if isinstance(x, float) else str(x))
+    if x is None:
+        return "—"
+    return f"{x:.3f}" if isinstance(x, float) else str(x)
 
 
-def write_markdown(r: dict, path: Path) -> None:
-    m, e = r["module_level"], r["end_to_end"]
-    p = r["params"]
-    L = [
-        "# RivalWatch — Evaluation results",
-        "",
-        f"Generated **{r['generated_at']}** · provider **{r['provider']}** · model `{r['model_id']}` · "
-        f"embeddings `{r['embed_model_id']}` · prompt/schema `{r['prompt_version']}/{r['schema_version']}`",
-        f"Split: **{r.get('split_label', r['split'])}** ({r['fixture_pages']} tracked fixture pages × before/after). "
-        f"Params source: {p['source']} — reworded threshold {p['reworded_threshold']}, pair threshold "
-        f"{p['pair_threshold']}, confidence weights {p['weights']}.",
-        f"LLM usage: {r['llm_stats']}. Wall time {r['wall_time_s']} s.",
-        "",
-        "> Ground truth must be signed off in `GROUND_TRUTH_REVIEW.md` before these numbers are quoted.",
-        *([f"> **{r['split_label'].upper()}.** {r['split_note']}"] if r.get("split_note") else []),
-        f"> **Model choice.** {r['model_note']}" if r.get("model_note") else "",
-        "> Matching rules M1–M6 are documented in `evaluation/gt.py`.",
-        "",
-        "## 1. Module-level (each component in isolation)",
-        "",
-        "| Metric | Value |",
-        "|---|---|",
-        f"| Validator: malformed outputs rejected | {m['validator']['malformed_rejected']}/{m['validator']['malformed_cases']} |",
-        f"| Validator: valid outputs falsely rejected | "
-        f"{m['validator']['valid_falsely_rejected']}/{m['validator']['valid_cases']} |",
-        f"| Cleaner hash stability (formatting/visual-only same hash, seeded changes different) | "
-        f"{m['hash_stability']['correct']}/{m['hash_stability']['pages']} |",
-        f"| Page discovery P / R / F1 | {_f(m['discovery']['precision'])} / {_f(m['discovery']['recall'])} / "
-        f"{_f(m['discovery']['f1'])} |",
-        "",
-        "### Change detection on ground-truth profiles (detector alone)",
-        "",
-        "| Mode | Detected | Missed | False alarms | Precision | Recall | F1 |",
-        "|---|---|---|---|---|---|---|",
-    ]
-    cd = m["change_detection_on_ground_truth_profiles"]
+def _a(agg: dict, path: str, digits: int = 3) -> str:
+    x = agg.get(path)
+    if x is None:
+        return "—"
+    if x["min"] == x["max"]:
+        return f"{x['mean']:.{digits}f}" if isinstance(x["mean"], float) and not float(x["mean"]).is_integer() \
+            else f"{x['mean']:g}"
+    return f"{x['mean']:.{digits}f} ({x['min']:g}–{x['max']:g})"
+
+
+def _section(r: dict, title: str) -> list[str]:
+    a, m = r["aggregate"], r["module_level"]
+    L = [f"## {title}", "",
+         f"Generated **{r['generated_at']}** · provider **{r['provider']}** · model `{r['model_id']}` · embeddings "
+         f"`{r['embed_model_id']}` · prompt/schema `{r['prompt_version']}/{r['schema_version']}` · **{r['draws']} "
+         f"independent draws** · sampling {r['sampling']}",
+         f"Split: **{r['split_label']}** ({r['fixture_pages']} tracked fixture pages × before/after). Params: "
+         f"{r['params']['source']}. Reworded threshold {r['params']['reworded_threshold']}, pair threshold "
+         f"{r['params']['pair_threshold']}, confidence weights {r['params']['weights']}.",
+         *([f"> {r['split_note']}"] if r.get("split_note") else []), "",
+         "LLM-dependent values: **mean (min–max) over draws**. A single number means every draw gave the same value.", "",
+         "### Module level", "", "| Metric | Value |", "|---|---|",
+         f"| Validator: malformed outputs rejected | {m['validator']['malformed_rejected']}/"
+         f"{m['validator']['malformed_cases']} |",
+         f"| Validator: valid outputs falsely rejected | {m['validator']['valid_falsely_rejected']}/"
+         f"{m['validator']['valid_cases']} |",
+         f"| Cleaner hash stability | {m['hash_stability']['correct']}/{m['hash_stability']['pages']} |",
+         f"| Page discovery P / R / F1 | {_f(m['discovery']['precision'])} / {_f(m['discovery']['recall'])} / "
+         f"{_f(m['discovery']['f1'])} |", ""]
+    L += ["Change detection on ground-truth profiles (detector alone):", "",
+          "| Mode | Detected | Missed | False alarms | Precision | Recall | F1 |", "|---|---|---|---|---|---|---|"]
     for mode in ("rule", "hybrid"):
-        x = cd[mode]
-        L.append(f"| {mode} | {x['tp']} | {x['fn']} | {x['fp']} | {_f(x['precision'])} | {_f(x['recall'])} | {_f(x['f1'])} |")
-    c = e["collection"]
-    L += [
-        "",
-        "## 2. End-to-end (fixture server → collector → cleaner → hash → Gemini → validator → detector)",
-        "",
-        "| Metric | Value |",
-        "|---|---|",
-        f"| Pages rendered / attempted | {c['rendered']}/{c['page_fetches_attempted']} |",
-        f"| Page status correct (ok / unchanged / robots_blocked / collection_failure) | "
-        f"{c['status_correct']}/{c['page_fetches_attempted']} |",
-        f"| JS-rendered pages with content | {c['js_pages_rendered_with_content']}/{c['js_pages']} |",
-        f"| Validator rejections of real model outputs | {e['extraction']['validator_rejections_of_model_outputs']} "
-        f"(of {e['extraction']['model_attempts']} attempts) |",
-        f"| Model calls saved by hashing | {e['hashing']['total_saved']}/{e['hashing']['total_without_hashing']} "
-        f"({_f(e['hashing']['saved_pct'])}%) |",
-        f"| Mean time per page — with model call | {_f(e['time_per_page']['with_model_call']['mean_ms'])} ms |",
-        f"| Mean time per page — unchanged (hash skip) | {_f(e['time_per_page']['unchanged_hash_skip']['mean_ms'])} ms |",
-        "",
-        "### Extraction per field",
-        "",
-        "| Field | TP | FP | FN | Precision | Recall | F1 |",
-        "|---|---|---|---|---|---|---|",
-    ]
-    for f, x in e["extraction"]["per_field"].items():
-        L.append(f"| {f} | {x['tp']} | {x['fp']} | {x['fn']} | {_f(x['precision'])} | {_f(x['recall'])} | {_f(x['f1'])} |")
-    mi, tv = e["extraction"]["micro"], e["extraction"]["tier_values"]
-    L += [
-        f"| **micro** | {mi['tp']} | {mi['fp']} | {mi['fn']} | {_f(mi['precision'])} | {_f(mi['recall'])} | {_f(mi['f1'])} |",
-        "",
-        f"Matched pricing tiers: {tv['matched']} — price accuracy {_f(tv['price_accuracy'])}, period accuracy "
-        f"{_f(tv['period_accuracy'])}, currency accuracy {_f(tv['currency_accuracy'])}.",
-        "",
-        "### Change detection end-to-end: rule-only vs hybrid (same extractions)",
-        "",
-        "| Mode | Detected | Missed | False alarms | Precision | Recall | F1 |",
-        "|---|---|---|---|---|---|---|",
-    ]
+        p = f"change_detection_on_ground_truth_profiles.{mode}"
+        L.append(f"| {mode} | {_a(a, p + '.tp')} | {_a(a, p + '.fn')} | {_a(a, p + '.fp')} | {_a(a, p + '.precision')} "
+                 f"| {_a(a, p + '.recall')} | {_a(a, p + '.f1')} |")
+    t2 = r.get("tier2") or {}
+    con = t2.get("connectors") or {}
+    if con.get("available"):
+        er, dd, evt = con["entity_resolution"], con["dedupe_pairwise"], con["event_type_accuracy"]
+        L += ["", "External intelligence on recorded connector responses (deterministic, rules ER-a..f / DD-1..3):", "",
+              "| Metric | Value |", "|---|---|",
+              f"| Entity resolution accuracy | {_f(er['accuracy'])} ({con['items']} items; TP {er['tp']}, FP {er['fp']}, "
+              f"FN {er['fn']}, TN {er['tn']}) |",
+              f"| Entity resolution P / R / F1 | {_f(er['precision'])} / {_f(er['recall'])} / {_f(er['f1'])} |",
+              f"| 'Possible match - confirm?' abstentions | {er['possible_on_match']} on true matches, "
+              f"{er['possible_on_no_match']} on non-matches |",
+              f"| Duplicate-story removal (pairwise) P / R / F1 | {_f(dd['precision'])} / {_f(dd['recall'])} / {_f(dd['f1'])} |",
+              f"| Event-type accuracy (matched items) | {_f(evt['accuracy'])} ({evt['correct']}/{evt['n']}) |"]
+    mr = t2.get("moves_rules")
+    if mr:
+        ml = (t2.get("moves_llm_gate") or {}).get("aggregate", {})
+        L += ["", "Strategic-move classification (GT profiles → detector → moves; MV1 = same type + shared evidence):", "",
+              "| Mode | TP | FP | FN | Precision | Recall | F1 | Significance in accepted set | Exact | Trap violations |",
+              "|---|---|---|---|---|---|---|---|---|---|",
+              f"| rules only | {mr['tp']} | {mr['fp']} | {mr['fn']} | {_f(mr['precision'])} | {_f(mr['recall'])} | "
+              f"{_f(mr['f1'])} | {_f(mr['significance_within_accepted'])} | {_f(mr['significance_exact'])} | "
+              f"{mr['must_not_detect_violations']} |"]
+        if ml:
+            L.append(f"| LLM + gate | {_a(ml, 'tp')} | {_a(ml, 'fp')} | {_a(ml, 'fn')} | {_a(ml, 'precision')} | "
+                     f"{_a(ml, 'recall')} | {_a(ml, 'f1')} | {_a(ml, 'significance_within_accepted')} | "
+                     f"{_a(ml, 'significance_exact')} | {_a(ml, 'must_not_detect_violations')} |")
+            L.append(f"\nLLM + gate: proposals hidden by the gate {_a(ml, 'hidden_by_gate')}; move-confidence calibration "
+                     f"ECE {_a(ml, 'calibration.ece')}, Brier {_a(ml, 'calibration.brier')} over "
+                     f"{_a(ml, 'calibration.items')} shown moves. (Rules-only ECE {_f((mr['calibration'] or {}).get('ece'))}.)")
+    L += ["", "### End to end (fixture server → collector → cleaner → hash → Gemini → validator → detector)", "",
+          "| Metric | Value |", "|---|---|",
+          f"| Pages rendered / attempted | {_a(a, 'end_to_end.collection.rendered')}/"
+          f"{_a(a, 'end_to_end.collection.page_fetches_attempted')} |",
+          f"| Page status correct | {_a(a, 'end_to_end.collection.status_correct')}/"
+          f"{_a(a, 'end_to_end.collection.page_fetches_attempted')} |",
+          f"| JS-rendered pages with content | {_a(a, 'end_to_end.collection.js_pages_rendered_with_content')}/"
+          f"{_a(a, 'end_to_end.collection.js_pages')} |",
+          f"| Validator rejections of real model outputs | {_a(a, 'end_to_end.extraction.validator_rejections_of_model_outputs')}"
+          f" (of {_a(a, 'end_to_end.extraction.model_attempts')} attempts) |",
+          f"| Extraction micro P / R / F1 | {_a(a, 'end_to_end.extraction.micro.precision')} / "
+          f"{_a(a, 'end_to_end.extraction.micro.recall')} / {_a(a, 'end_to_end.extraction.micro.f1')} |",
+          f"| Price / period / currency accuracy | {_a(a, 'end_to_end.extraction.tier_values.price_accuracy')} / "
+          f"{_a(a, 'end_to_end.extraction.tier_values.period_accuracy')} / "
+          f"{_a(a, 'end_to_end.extraction.tier_values.currency_accuracy')} |",
+          f"| Model calls saved by hashing | {_a(a, 'end_to_end.hashing.total_saved')}/"
+          f"{_a(a, 'end_to_end.hashing.total_without_hashing')} |",
+          f"| Confidence calibration ECE / Brier | {_a(a, 'end_to_end.confidence_calibration.ece')} / "
+          f"{_a(a, 'end_to_end.confidence_calibration.brier')} ({_a(a, 'end_to_end.confidence_calibration.items')} items, "
+          f"{_a(a, 'end_to_end.confidence_calibration.wrong_total')} wrong) |",
+          f"| Hiring: open-role totals correct | {_a(a, 'end_to_end.hiring.total_correct')}/"
+          f"{_a(a, 'end_to_end.hiring.careers_snapshots')}; department counts exact "
+          f"{_a(a, 'end_to_end.hiring.departments_exact')}; trend label {_a(a, 'end_to_end.hiring.trend_label_correct')}/"
+          f"{_a(a, 'end_to_end.hiring.pages')} |",
+          f"| Visual change (per page) P / R / F1 | {_a(a, 'end_to_end.visual_change.precision')} / "
+          f"{_a(a, 'end_to_end.visual_change.recall')} / {_a(a, 'end_to_end.visual_change.f1')} (threshold "
+          f"{r['per_draw'][0]['end_to_end']['visual_change']['threshold_pct']}% of page area) |", "",
+          "Change detection end to end (same extractions):", "",
+          "| Mode | Detected | Missed | False alarms | Precision | Recall | F1 |", "|---|---|---|---|---|---|---|"]
     for mode in ("rule", "hybrid"):
-        x = e["change_detection"][mode]
-        L.append(f"| {mode} | {x['tp']} | {x['fn']} | {x['fp']} | {_f(x['precision'])} | {_f(x['recall'])} | {_f(x['f1'])} |")
-    h = e["change_detection"]["hybrid"]
-    L += ["", f"Hybrid also routed {h.get('low_priority_review_items', 0)} strategic-field 'Reworded' item(s) to the review "
-              f"queue at low priority; {h.get('missed_but_in_low_priority_queue', 0)} missed change(s) were among them, "
-              f"so recall counting the low-priority queue is {_f(h.get('recall_including_low_priority_queue'))}."]
-    cal = e["confidence_calibration"]
-    L += ["", "### Confidence calibration", ""]
-    if cal.get("items"):
-        L += [f"{cal['items']} extracted items, accuracy {_f(cal['accuracy'])}, ECE {_f(cal['ece'])}, "
-              f"Brier {_f(cal['brier'])}. Flagged low (<{cal['low_conf_threshold']}): {cal['flagged']} "
-              f"({cal['flagged_that_were_wrong']} of them wrong; {cal['wrong_total']} wrong items in total).", "",
-              "| Confidence bin | n | Mean confidence | Accuracy |", "|---|---|---|---|"]
-        L += [f"| {b['range']} | {b['n']} | {_f(b['mean_conf'])} | {_f(b['accuracy'])} |" for b in cal["bins"]]
-    else:
-        L.append("No extracted items.")
-    L += ["", "## Findings for the Discussion section", "", *DISCUSSION]
-    L += ["", "## Not measured in Sprint 1", ""] + [f"- {x}" for x in r["not_measured_in_sprint_1"]]
-    path.write_text("\n".join(L) + "\n", "utf-8")
+        p = f"end_to_end.change_detection.{mode}"
+        L.append(f"| {mode} | {_a(a, p + '.tp')} | {_a(a, p + '.fn')} | {_a(a, p + '.fp')} | {_a(a, p + '.precision')} "
+                 f"| {_a(a, p + '.recall')} | {_a(a, p + '.f1')} |")
+    L += ["", f"Mean time per page: {_a(a, 'end_to_end.time_per_page.with_model_call.mean_ms', 0)} ms with a model call. "
+              f"LLM usage: {r['llm_stats']}. Wall time {r['wall_time_s']} s.", ""]
+    return L
+
+
+def write_markdown(eval_dir: Path) -> None:
+    L = ["# RivalWatch — Evaluation results", "",
+         "> Ground truth must be signed off in `GROUND_TRUTH_REVIEW.md` before any number is quoted. Matching rules: "
+         "M1–M6 (`gt.py`), ER1/DD1 (connector GT files), MV1 (moves GT files).", ""]
+    blind, dev = eval_dir / "results.json", eval_dir / "results.dev.json"
+    for path, title in ((blind, "1. Blind held-out set — numbers for the paper"),
+                        (dev, "2. Development set (not blind) — for reference only")):
+        if path.exists():
+            r = json.loads(path.read_text("utf-8"))
+            if r.get("not_for_paper") or "aggregate" not in r:  # smoke run or a pre-Sprint-2 file
+                L += [f"## {title}", "", "Not run yet with the Sprint 2 harness.", ""]
+                continue
+            L += _section(r, title)
+            if r.get("model_note"):
+                L += [f"> **Model choice.** {r['model_note']}", ""]
+        else:
+            L += [f"## {title}", "", "Not run yet.", ""]
+    L += ["## Findings for the Discussion section", "", *DISCUSSION, ""]
+    (eval_dir / "RESULTS.md").write_text("\n".join(L) + "\n", "utf-8")

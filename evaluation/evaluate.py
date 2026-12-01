@@ -36,6 +36,7 @@ from rivalwatch.schema import PROMPT_VERSION, SCHEMA_VERSION, Profile
 from rivalwatch.validator import validate
 
 from . import gt
+from .eval_tier2 import hiring_metrics, visual_metrics
 from .fixture_server import FIXTURES, SITES, FixtureServer
 
 EVAL_DIR = Path(__file__).parent
@@ -52,10 +53,10 @@ SPLIT_NOTES = {
               "Sprint 2 tuning; never used for tuning or design decisions. Caveat: written by the same team/agent that "
               "built the system, so it is blind to tuning, not independent of the authors."),
 }
-MODEL_NOTE = ("Extraction used gemini-3.5-flash-lite and embeddings gemini-embedding-2 because gemini-2.5-flash was retired "
-              "for new keys (404) and every full flash model (3.5-3.8) returned 503 'high demand' during the 2026-11-30 "
-              "session. Re-run on another model with: backend/.venv/Scripts/python -m evaluation.evaluate "
-              "--model <id> --embed-model <id>")
+MODEL_NOTE = ("Extraction used gemini-3.5-flash-lite and embeddings gemini-embedding-2: gemini-2.5-flash is retired for "
+              "new keys (404), and every full flash model (3.5-3.8) returned 503 'high demand' on 2026-11-30; "
+              "gemini-3.8-flash was probed again on 2026-12-01 and still returned 503. Re-run on another model with: "
+              "backend/.venv/Scripts/python -m evaluation.evaluate --model <id> --embed-model <id>")
 TUNED = EVAL_DIR / "tuned_params.json"
 FIELDS = ["value_proposition", "target_market", "features", "pricing_tiers", "pricing_tiers.included", "open_roles"]
 EXPECTED_DISCOVERY = {
@@ -485,6 +486,8 @@ def one_draw(entries, server, settings, llm, params, draw: int):
                                        "depends_on_llm": True},
             "time_per_page": timing(entries, e2e),
             "hashing": hashing(e2e),
+            "hiring": hiring_metrics(entries, e2e),
+            "visual_change": visual_metrics(entries, e2e),
             "eval_db": e2e["db"],
         },
         "llm_calls": {k: llm.stats[k] - before.get(k, 0) for k in llm.stats},

@@ -193,10 +193,11 @@ def annotate_locations(pool: list[Ev], prior_locations: set[str]) -> None:
 
 
 # ---- persistence ------------------------------------------------------------------------------------------------
-def detect(s: Session, llm: LLM | None, company_id: int, since: datetime | None = None) -> dict:
+def detect(s: Session, llm: LLM | None, company_id: int, since: datetime | None = None,
+           until: datetime | None = None) -> dict:
     """Propose + gate + persist moves for one company. Never raises for LLM problems (falls back to rules)."""
     c = s.get(store.Company, company_id)
-    pool = change_evidence(s, company_id, since) + external_evidence(s, company_id, since)
+    pool = change_evidence(s, company_id, since, until) + external_evidence(s, company_id, since, until)
     annotate_locations(pool, prior_role_locations(s, company_id, pool))
     meta: dict = {"evidence_items": len(pool)}
     if not pool:

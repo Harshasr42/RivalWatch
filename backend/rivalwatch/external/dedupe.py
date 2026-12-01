@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass
+from datetime import UTC
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from .entity_resolution import STOP, compact, words
@@ -35,6 +36,11 @@ class Story:
     source: str
 
 
+def _utc(ts):
+    """SQLite returns naive datetimes (stored as UTC); freshly fetched items are aware."""
+    return ts if ts.tzinfo else ts.replace(tzinfo=UTC)
+
+
 def _salient(title: str, cname: str) -> set[str]:
     return {w for w in words(title) if w not in STOP and w != cname and len(w) > 2}
 
@@ -45,7 +51,7 @@ def same_story(a: Story, b: Story, cname: str) -> str | None:
     ta, tb = set(words(a.title)), set(words(b.title))
     if ta and tb and len(ta & tb) / len(ta | tb) >= TITLE_JACCARD:
         return "DD-2 near-identical titles"
-    if a.event and a.event == b.event and a.ts and b.ts and abs((a.ts - b.ts).days) <= DAYS:
+    if a.event and a.event == b.event and a.ts and b.ts and abs((_utc(a.ts) - _utc(b.ts)).days) <= DAYS:
         ma, mb = amount(a.title), amount(b.title)
         if ma and ma == mb:
             return "DD-3 same event + same amount"

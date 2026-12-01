@@ -92,6 +92,8 @@ def compare_snapshots(s: Session, old: store.Snapshot, new: store.Snapshot, out_
         return Ok(existing)
     if not (old.screenshot_path and new.screenshot_path):
         return Err("no_screenshot", "both snapshots need a screenshot")
+    if old.screenshot_path == new.screenshot_path:
+        return Err("identical", "same screenshot file (page version unchanged)")
     a, b = _load(old.screenshot_path), _load(new.screenshot_path)
     if isinstance(a, Err):
         return a
@@ -119,7 +121,11 @@ def compute_for_page(s: Session, page_id: int, out_dir: Path) -> dict:
     made, errors = [], []
     for old, new in zip(snaps, snaps[1:], strict=False):
         r = compare_snapshots(s, old, new, out_dir)
-        (errors.append(r.reason) if isinstance(r, Err) else made.append(r.value.id))
+        if isinstance(r, Err):
+            if r.kind != "identical":
+                errors.append(r.reason)
+        else:
+            made.append(r.value.id)
     return {"visual_changes": made, "errors": errors}
 
 

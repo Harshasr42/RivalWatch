@@ -1,0 +1,5206 @@
+{
+  "generated_at": "2026-12-01T14:49:15+00:00",
+  "provider": "gemini",
+  "model_id": "gemini-3.5-flash-lite",
+  "embed_model_id": "gemini-embedding-2",
+  "prompt_version": "p2",
+  "schema_version": "s1",
+  "sampling": {
+    "temperature": 0.0,
+    "seed": 42,
+    "seed_supported": true,
+    "draw": [
+      0,
+      1,
+      2
+    ]
+  },
+  "draws": 3,
+  "not_for_paper": false,
+  "split": "heldout",
+  "split_label": "development set (not blind)",
+  "split_note": "Detector design decisions (roles never paired; strategic fields never auto-hidden; tuned params loaded at startup) were made on 2026-11-30 AFTER inspecting results on this set, so it is no longer blind. Paper numbers come only from the blind held-out set.",
+  "model_note": "Extraction used gemini-3.5-flash-lite and embeddings gemini-embedding-2: gemini-2.5-flash is retired for new keys (404), and every full flash model (3.5-3.8) returned 503 'high demand' on 2026-11-30; gemini-3.8-flash was probed again on 2026-12-01 and still returned 503. Re-run on another model with: backend/.venv/Scripts/python -m evaluation.evaluate --model <id> --embed-model <id>",
+  "fixture_pages": 13,
+  "params": {
+    "reworded_threshold": 0.84,
+    "pair_threshold": 0.7,
+    "weights": {
+      "evidence": 0.1,
+      "match": 0.1,
+      "retry": 0.3,
+      "self": 0.5
+    },
+    "source": "tuned_params.json",
+    "tuned_at": "2026-12-01T14:19:19+00:00",
+    "tuned_provider": "gemini"
+  },
+  "settings": {
+    "retry_limit": 2,
+    "timeout_s": 5.0,
+    "max_rpm": 10
+  },
+  "llm_stats": {
+    "api_calls": 87,
+    "cache_hits": 485,
+    "retries_429_503": 0
+  },
+  "wall_time_s": 555.3,
+  "environment": {
+    "python": "3.13.3",
+    "os": "Windows-11-10.0.26300-SP0"
+  },
+  "module_level": {
+    "validator": {
+      "malformed_cases": 13,
+      "malformed_rejected": 13,
+      "valid_cases": 3,
+      "valid_falsely_rejected": 0,
+      "detail": {
+        "invalid JSON": "R1_invalid_json",
+        "truncated JSON": "R1_invalid_json",
+        "top-level array": "R2_schema",
+        "price is a word": "R2_schema",
+        "negative price": "R2_schema",
+        "currency not ISO": "R2_schema",
+        "missing evidence key": "R2_schema",
+        "empty evidence": "R2_schema",
+        "features as string": "R2_schema",
+        "self_confidence > 1": "R2_schema",
+        "hallucinated evidence": "R4_hallucinated_evidence",
+        "R5a plan items copied into features": "R5_plan_items_in_features",
+        "R5b evidence reused across fields": "R5_evidence_reused_across_fields",
+        "[valid] correct profile": "accepted",
+        "[valid] empty profile (all absent)": "accepted",
+        "[valid] slightly paraphrased excerpt": "accepted"
+      }
+    },
+    "hash_stability": {
+      "pages": 8,
+      "correct": 8,
+      "detail": [
+        {
+          "page": "stackpulse/home",
+          "variant": "seeded: repositioned value prop + target market; added feature; removed claim",
+          "expected_same_hash": false,
+          "same_hash": false,
+          "correct": true
+        },
+        {
+          "page": "stackpulse/pricing",
+          "variant": "seeded: price change + added included item; reworded included item",
+          "expected_same_hash": false,
+          "same_hash": false,
+          "correct": true
+        },
+        {
+          "page": "stackpulse/changelog",
+          "variant": "formatting-only (markup, classes, indentation, inline tags; identical text)",
+          "expected_same_hash": true,
+          "same_hash": true,
+          "correct": true
+        },
+        {
+          "page": "stackpulse/careers",
+          "variant": "seeded: new roles + removed role",
+          "expected_same_hash": false,
+          "same_hash": false,
+          "correct": true
+        },
+        {
+          "page": "quillbase/pricing",
+          "variant": "seeded: new tier; ordering-only reshuffle of tiers; reworded included item",
+          "expected_same_hash": false,
+          "same_hash": false,
+          "correct": true
+        },
+        {
+          "page": "quillbase/features",
+          "variant": "seeded: added feature; reworded feature",
+          "expected_same_hash": false,
+          "same_hash": false,
+          "correct": true
+        },
+        {
+          "page": "quillbase/changelog",
+          "variant": "unchanged",
+          "expected_same_hash": true,
+          "same_hash": true,
+          "correct": true
+        },
+        {
+          "page": "quillbase/careers",
+          "variant": "visual-only (CSS restyle, identical text)",
+          "expected_same_hash": true,
+          "same_hash": true,
+          "correct": true
+        }
+      ]
+    },
+    "discovery": {
+      "tp": 10,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "detail": {
+        "stackpulse": {
+          "found": {
+            "home": "/",
+            "pricing": "/pricing",
+            "features": "/product/features",
+            "changelog": "/changelog",
+            "careers": "/jobs"
+          },
+          "expected": {
+            "home": "/",
+            "pricing": "/pricing",
+            "features": "/product/features",
+            "changelog": "/changelog",
+            "careers": "/jobs"
+          }
+        },
+        "quillbase": {
+          "found": {
+            "home": "/",
+            "pricing": "/pricing",
+            "features": "/features",
+            "changelog": "/releases",
+            "careers": "/careers"
+          },
+          "expected": {
+            "home": "/",
+            "pricing": "/pricing",
+            "features": "/features",
+            "changelog": "/releases",
+            "careers": "/careers"
+          }
+        }
+      }
+    },
+    "deterministic": true
+  },
+  "per_draw": [
+    {
+      "draw": 0,
+      "change_detection_on_ground_truth_profiles": {
+        "note": "detector alone, fed hand-written GT profiles (isolates detection from extraction)",
+        "rule": {
+          "tp": 12,
+          "fp": 4,
+          "fn": 0,
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571,
+          "per_page": {
+            "stackpulse/home": {
+              "tp": 4,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "stackpulse/pricing": {
+              "tp": 2,
+              "fn": 0,
+              "fp": 1,
+              "missed": [],
+              "false_alarms": [
+                {
+                  "field": "pricing_tiers.included",
+                  "change_type": "Modified",
+                  "item_key": "Free: 5 GB of logs each month",
+                  "old_value": "5 GB logs per month",
+                  "new_value": "5 GB of logs each month",
+                  "similarity": 0.5714
+                }
+              ],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "stackpulse/features": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 1,
+              "missed": [],
+              "false_alarms": [
+                {
+                  "field": "features",
+                  "change_type": "Modified",
+                  "item_key": "Lightning-fast log search",
+                  "old_value": "Log search",
+                  "new_value": "Lightning-fast log search",
+                  "similarity": 0.5
+                }
+              ],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "stackpulse/careers": {
+              "tp": 3,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "quillbase/pricing": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 1,
+              "missed": [],
+              "false_alarms": [
+                {
+                  "field": "pricing_tiers.included",
+                  "change_type": "Modified",
+                  "item_key": "Plus: Full version history",
+                  "old_value": "Version history",
+                  "new_value": "Full version history",
+                  "similarity": 0.6667
+                }
+              ],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "quillbase/features": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 1,
+              "missed": [],
+              "false_alarms": [
+                {
+                  "field": "features",
+                  "change_type": "Modified",
+                  "item_key": "Ready-made page templates",
+                  "old_value": "Page templates",
+                  "new_value": "Ready-made page templates",
+                  "similarity": 0.5
+                }
+              ],
+              "reworded": [],
+              "semantic_error": null
+            }
+          }
+        },
+        "hybrid": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.9167,
+          "f1": 0.9565,
+          "per_page": {
+            "stackpulse/home": {
+              "tp": 3,
+              "fn": 1,
+              "fp": 0,
+              "missed": [
+                {
+                  "field": "target_market",
+                  "type": "Modified",
+                  "key": "target_market",
+                  "note": "platform teams -> SRE/on-call teams"
+                }
+              ],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "target_market",
+                  "similarity": 0.871
+                }
+              ],
+              "semantic_error": null
+            },
+            "stackpulse/pricing": {
+              "tp": 2,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "Free: 5 GB of logs each month",
+                  "similarity": 0.9751
+                }
+              ],
+              "semantic_error": null
+            },
+            "stackpulse/features": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "Lightning-fast log search",
+                  "similarity": 0.8494
+                }
+              ],
+              "semantic_error": null
+            },
+            "stackpulse/careers": {
+              "tp": 3,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "quillbase/pricing": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "Plus: Full version history",
+                  "similarity": 0.9135
+                }
+              ],
+              "semantic_error": null
+            },
+            "quillbase/features": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "Ready-made page templates",
+                  "similarity": 0.9052
+                }
+              ],
+              "semantic_error": null
+            }
+          }
+        },
+        "depends_on_llm": true
+      },
+      "end_to_end": {
+        "collection": {
+          "page_fetches_attempted": 26,
+          "rendered": 20,
+          "status_correct": 26,
+          "js_pages_rendered_with_content": 4,
+          "js_pages": 4,
+          "detail": [
+            {
+              "page": "stackpulse/home",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/home",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/pricing",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/pricing",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/features",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/features",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/changelog",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/changelog",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/careers",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/careers",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/internal",
+              "run": "before",
+              "expected": "robots_blocked",
+              "actual": "robots_blocked",
+              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+            },
+            {
+              "page": "stackpulse/internal",
+              "run": "after",
+              "expected": "robots_blocked",
+              "actual": "robots_blocked",
+              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+            },
+            {
+              "page": "stackpulse/legal",
+              "run": "before",
+              "expected": "collection_failure",
+              "actual": "collection_failure",
+              "reason": "HTTP 500"
+            },
+            {
+              "page": "stackpulse/legal",
+              "run": "after",
+              "expected": "collection_failure",
+              "actual": "collection_failure",
+              "reason": "HTTP 500"
+            },
+            {
+              "page": "quillbase/home",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/home",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            },
+            {
+              "page": "quillbase/pricing",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/pricing",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/features",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/features",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/changelog",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/changelog",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            },
+            {
+              "page": "quillbase/careers",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/careers",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            },
+            {
+              "page": "quillbase/status",
+              "run": "before",
+              "expected": "collection_failure",
+              "actual": "collection_failure",
+              "reason": "timeout after 5s"
+            },
+            {
+              "page": "quillbase/status",
+              "run": "after",
+              "expected": "collection_failure",
+              "actual": "collection_failure",
+              "reason": "timeout after 5s"
+            }
+          ]
+        },
+        "extraction": {
+          "pages_extracted": 16,
+          "per_field": {
+            "value_proposition": {
+              "tp": 3,
+              "fp": 2,
+              "fn": 0,
+              "precision": 0.6,
+              "recall": 1.0,
+              "f1": 0.75
+            },
+            "target_market": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "features": {
+              "tp": 30,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.9677,
+              "recall": 0.9677,
+              "f1": 0.9677
+            },
+            "pricing_tiers": {
+              "tp": 13,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "pricing_tiers.included": {
+              "tp": 33,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "open_roles": {
+              "tp": 9,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            }
+          },
+          "micro": {
+            "tp": 91,
+            "fp": 3,
+            "fn": 1,
+            "precision": 0.9681,
+            "recall": 0.9891,
+            "f1": 0.9785
+          },
+          "tier_values": {
+            "matched": 13,
+            "price_correct": 13,
+            "period_correct": 13,
+            "currency_correct": 10,
+            "currency_n": 10,
+            "price_accuracy": 1.0,
+            "period_accuracy": 1.0,
+            "currency_accuracy": 1.0
+          },
+          "validator_rejections_of_model_outputs": 0,
+          "model_attempts": 16,
+          "depends_on_llm": true
+        },
+        "change_detection": {
+          "rule": {
+            "tp": 12,
+            "fp": 8,
+            "fn": 0,
+            "precision": 0.6,
+            "recall": 1.0,
+            "f1": 0.75,
+            "per_page": {
+              "stackpulse/home": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 4,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "stackpulse/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 0,
+                "fp": 2,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Modified",
+                    "item_key": "Free: 5 GB of logs each month",
+                    "old_value": "5 GB logs per month",
+                    "new_value": "5 GB of logs each month",
+                    "similarity": 0.5714
+                  },
+                  {
+                    "field": "pricing_tiers",
+                    "change_type": "Modified",
+                    "item_key": "Enterprise",
+                    "old_value": "Enterprise: custom",
+                    "new_value": "Enterprise: custom",
+                    "similarity": null
+                  }
+                ]
+              },
+              "stackpulse/features": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 4,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "value_proposition",
+                    "change_type": "Modified",
+                    "item_key": "value_proposition",
+                    "old_value": "Follow every request across services.",
+                    "new_value": "Distributed tracing",
+                    "similarity": 0.0
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Modified",
+                    "item_key": "Lightning-fast log search",
+                    "old_value": "Log search",
+                    "new_value": "Lightning-fast log search",
+                    "similarity": 0.5
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Removed",
+                    "item_key": "Distributed tracing",
+                    "old_value": "Distributed tracing",
+                    "new_value": null,
+                    "similarity": null
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Added",
+                    "item_key": "Follow every request across services.",
+                    "old_value": null,
+                    "new_value": "Follow every request across services.",
+                    "similarity": null
+                  }
+                ]
+              },
+              "stackpulse/changelog": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "stackpulse/careers": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 3,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/home": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 1,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Modified",
+                    "item_key": "Plus: Full version history",
+                    "old_value": "Version history",
+                    "new_value": "Full version history",
+                    "similarity": 0.6667
+                  }
+                ]
+              },
+              "quillbase/features": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 1,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "features",
+                    "change_type": "Modified",
+                    "item_key": "Ready-made page templates",
+                    "old_value": "Page templates",
+                    "new_value": "Ready-made page templates",
+                    "similarity": 0.5
+                  }
+                ]
+              },
+              "quillbase/changelog": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/careers": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              }
+            },
+            "low_priority_review_items": 0,
+            "missed_but_in_low_priority_queue": 0,
+            "recall_including_low_priority_queue": 1.0
+          },
+          "hybrid": {
+            "tp": 12,
+            "fp": 3,
+            "fn": 0,
+            "precision": 0.8,
+            "recall": 1.0,
+            "f1": 0.8889,
+            "per_page": {
+              "stackpulse/home": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 4,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "stackpulse/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 0,
+                "fp": 1,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers",
+                    "change_type": "Modified",
+                    "item_key": "Enterprise",
+                    "old_value": "Enterprise: custom",
+                    "new_value": "Enterprise: custom",
+                    "similarity": null
+                  }
+                ]
+              },
+              "stackpulse/features": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 2,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "value_proposition",
+                    "change_type": "Modified",
+                    "item_key": "value_proposition",
+                    "old_value": "Follow every request across services.",
+                    "new_value": "Distributed tracing",
+                    "similarity": 0.8066
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Modified",
+                    "item_key": "Follow every request across services.",
+                    "old_value": "Distributed tracing",
+                    "new_value": "Follow every request across services.",
+                    "similarity": 0.8066
+                  }
+                ]
+              },
+              "stackpulse/changelog": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "stackpulse/careers": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 3,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/home": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/features": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/changelog": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/careers": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              }
+            },
+            "low_priority_review_items": 0,
+            "missed_but_in_low_priority_queue": 0,
+            "recall_including_low_priority_queue": 1.0
+          },
+          "depends_on_llm": true
+        },
+        "confidence_calibration": {
+          "items": 61,
+          "accuracy": 0.9508,
+          "bins": [
+            {
+              "range": "0.8-1.0",
+              "n": 61,
+              "mean_conf": 0.9963,
+              "accuracy": 0.9508
+            }
+          ],
+          "ece": 0.0455,
+          "brier": 0.0485,
+          "low_conf_threshold": 0.6,
+          "flagged": 0,
+          "flagged_that_were_wrong": 0,
+          "wrong_total": 3,
+          "depends_on_llm": true
+        },
+        "time_per_page": {
+          "with_model_call": {
+            "n": 16,
+            "mean_ms": 6620,
+            "median_ms": 3217
+          },
+          "unchanged_hash_skip": {
+            "n": 14,
+            "mean_ms": 1354,
+            "median_ms": 1282
+          },
+          "failed_or_blocked": {
+            "n": 9,
+            "mean_ms": 2103,
+            "median_ms": 1165
+          },
+          "all": {
+            "n": 39,
+            "mean_ms": 3687,
+            "median_ms": 1660
+          }
+        },
+        "hashing": {
+          "per_run": {
+            "before": {
+              "pages_collected": 10,
+              "model_calls_without_hashing": 10,
+              "pages_sent_to_model": 10,
+              "model_calls_saved": 0
+            },
+            "after": {
+              "pages_collected": 10,
+              "model_calls_without_hashing": 10,
+              "pages_sent_to_model": 6,
+              "model_calls_saved": 4
+            },
+            "after_repeat": {
+              "pages_collected": 10,
+              "model_calls_without_hashing": 10,
+              "pages_sent_to_model": 0,
+              "model_calls_saved": 10
+            }
+          },
+          "total_saved": 14,
+          "total_without_hashing": 30,
+          "saved_pct": 46.7
+        },
+        "hiring": {
+          "careers_snapshots": 4,
+          "total_correct": 4,
+          "departments_exact": 4,
+          "total_accuracy": 1.0,
+          "department_accuracy": 1.0,
+          "trend_label_correct": 2,
+          "pages": 2,
+          "detail": [
+            {
+              "page": "stackpulse/careers",
+              "side": "before",
+              "gt_total": 3,
+              "total": 3,
+              "gt_departments": {
+                "Engineering": 1,
+                "Marketing": 1,
+                "Sales": 1
+              },
+              "departments": {
+                "Engineering": 1,
+                "Marketing": 1,
+                "Sales": 1
+              }
+            },
+            {
+              "page": "stackpulse/careers",
+              "side": "after",
+              "gt_total": 4,
+              "total": 4,
+              "gt_departments": {
+                "AI": 2,
+                "Engineering": 1,
+                "Sales": 1
+              },
+              "departments": {
+                "AI": 2,
+                "Engineering": 1,
+                "Sales": 1
+              }
+            },
+            {
+              "page": "quillbase/careers",
+              "side": "before",
+              "gt_total": 2,
+              "total": 2,
+              "gt_departments": {
+                "Engineering": 1,
+                "Support": 1
+              },
+              "departments": {
+                "Engineering": 1,
+                "Support": 1
+              }
+            },
+            {
+              "page": "quillbase/careers",
+              "side": "after",
+              "gt_total": 2,
+              "total": 2,
+              "gt_departments": {
+                "Engineering": 1,
+                "Support": 1
+              },
+              "departments": {
+                "Engineering": 1,
+                "Support": 1
+              }
+            }
+          ],
+          "depends_on_llm": true
+        },
+        "visual_change": {
+          "tp": 7,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.875,
+          "recall": 1.0,
+          "f1": 0.9333,
+          "tn": 2,
+          "threshold_pct": 0.5,
+          "detail": [
+            {
+              "page": "stackpulse/home",
+              "truth": true,
+              "changed_pct": 4.61,
+              "regions": 3
+            },
+            {
+              "page": "stackpulse/pricing",
+              "truth": true,
+              "changed_pct": 7.158,
+              "regions": 6
+            },
+            {
+              "page": "stackpulse/features",
+              "truth": true,
+              "changed_pct": 16.808,
+              "regions": 3
+            },
+            {
+              "page": "stackpulse/changelog",
+              "truth": false,
+              "changed_pct": 1.816,
+              "regions": 4
+            },
+            {
+              "page": "stackpulse/careers",
+              "truth": true,
+              "changed_pct": 3.468,
+              "regions": 3
+            },
+            {
+              "page": "quillbase/home",
+              "truth": false,
+              "changed_pct": 0.0,
+              "regions": 0
+            },
+            {
+              "page": "quillbase/pricing",
+              "truth": true,
+              "changed_pct": 4.419,
+              "regions": 14
+            },
+            {
+              "page": "quillbase/features",
+              "truth": true,
+              "changed_pct": 2.366,
+              "regions": 4
+            },
+            {
+              "page": "quillbase/changelog",
+              "truth": false,
+              "changed_pct": 0.0,
+              "regions": 0
+            },
+            {
+              "page": "quillbase/careers",
+              "truth": true,
+              "changed_pct": 100.0,
+              "regions": 1
+            }
+          ],
+          "deterministic": true,
+          "note": "per page: significant pixel change between the before and after screenshots"
+        },
+        "eval_db": "data\\eval\\eval-1796136007-d0.db"
+      },
+      "llm_calls": {
+        "api_calls": 24,
+        "cache_hits": 93,
+        "retries_429_503": 0
+      },
+      "wall_time_s": 162.4
+    },
+    {
+      "draw": 1,
+      "change_detection_on_ground_truth_profiles": {
+        "note": "detector alone, fed hand-written GT profiles (isolates detection from extraction)",
+        "rule": {
+          "tp": 12,
+          "fp": 4,
+          "fn": 0,
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571,
+          "per_page": {
+            "stackpulse/home": {
+              "tp": 4,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "stackpulse/pricing": {
+              "tp": 2,
+              "fn": 0,
+              "fp": 1,
+              "missed": [],
+              "false_alarms": [
+                {
+                  "field": "pricing_tiers.included",
+                  "change_type": "Modified",
+                  "item_key": "Free: 5 GB of logs each month",
+                  "old_value": "5 GB logs per month",
+                  "new_value": "5 GB of logs each month",
+                  "similarity": 0.5714
+                }
+              ],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "stackpulse/features": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 1,
+              "missed": [],
+              "false_alarms": [
+                {
+                  "field": "features",
+                  "change_type": "Modified",
+                  "item_key": "Lightning-fast log search",
+                  "old_value": "Log search",
+                  "new_value": "Lightning-fast log search",
+                  "similarity": 0.5
+                }
+              ],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "stackpulse/careers": {
+              "tp": 3,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "quillbase/pricing": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 1,
+              "missed": [],
+              "false_alarms": [
+                {
+                  "field": "pricing_tiers.included",
+                  "change_type": "Modified",
+                  "item_key": "Plus: Full version history",
+                  "old_value": "Version history",
+                  "new_value": "Full version history",
+                  "similarity": 0.6667
+                }
+              ],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "quillbase/features": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 1,
+              "missed": [],
+              "false_alarms": [
+                {
+                  "field": "features",
+                  "change_type": "Modified",
+                  "item_key": "Ready-made page templates",
+                  "old_value": "Page templates",
+                  "new_value": "Ready-made page templates",
+                  "similarity": 0.5
+                }
+              ],
+              "reworded": [],
+              "semantic_error": null
+            }
+          }
+        },
+        "hybrid": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.9167,
+          "f1": 0.9565,
+          "per_page": {
+            "stackpulse/home": {
+              "tp": 3,
+              "fn": 1,
+              "fp": 0,
+              "missed": [
+                {
+                  "field": "target_market",
+                  "type": "Modified",
+                  "key": "target_market",
+                  "note": "platform teams -> SRE/on-call teams"
+                }
+              ],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "target_market",
+                  "similarity": 0.871
+                }
+              ],
+              "semantic_error": null
+            },
+            "stackpulse/pricing": {
+              "tp": 2,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "Free: 5 GB of logs each month",
+                  "similarity": 0.9751
+                }
+              ],
+              "semantic_error": null
+            },
+            "stackpulse/features": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "Lightning-fast log search",
+                  "similarity": 0.8494
+                }
+              ],
+              "semantic_error": null
+            },
+            "stackpulse/careers": {
+              "tp": 3,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "quillbase/pricing": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "Plus: Full version history",
+                  "similarity": 0.9135
+                }
+              ],
+              "semantic_error": null
+            },
+            "quillbase/features": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "Ready-made page templates",
+                  "similarity": 0.9052
+                }
+              ],
+              "semantic_error": null
+            }
+          }
+        },
+        "depends_on_llm": true
+      },
+      "end_to_end": {
+        "collection": {
+          "page_fetches_attempted": 26,
+          "rendered": 20,
+          "status_correct": 26,
+          "js_pages_rendered_with_content": 4,
+          "js_pages": 4,
+          "detail": [
+            {
+              "page": "stackpulse/home",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/home",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/pricing",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/pricing",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/features",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/features",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/changelog",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/changelog",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/careers",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/careers",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/internal",
+              "run": "before",
+              "expected": "robots_blocked",
+              "actual": "robots_blocked",
+              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+            },
+            {
+              "page": "stackpulse/internal",
+              "run": "after",
+              "expected": "robots_blocked",
+              "actual": "robots_blocked",
+              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+            },
+            {
+              "page": "stackpulse/legal",
+              "run": "before",
+              "expected": "collection_failure",
+              "actual": "collection_failure",
+              "reason": "HTTP 500"
+            },
+            {
+              "page": "stackpulse/legal",
+              "run": "after",
+              "expected": "collection_failure",
+              "actual": "collection_failure",
+              "reason": "HTTP 500"
+            },
+            {
+              "page": "quillbase/home",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/home",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            },
+            {
+              "page": "quillbase/pricing",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/pricing",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/features",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/features",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/changelog",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/changelog",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            },
+            {
+              "page": "quillbase/careers",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/careers",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            },
+            {
+              "page": "quillbase/status",
+              "run": "before",
+              "expected": "collection_failure",
+              "actual": "collection_failure",
+              "reason": "timeout after 5s"
+            },
+            {
+              "page": "quillbase/status",
+              "run": "after",
+              "expected": "collection_failure",
+              "actual": "collection_failure",
+              "reason": "timeout after 5s"
+            }
+          ]
+        },
+        "extraction": {
+          "pages_extracted": 16,
+          "per_field": {
+            "value_proposition": {
+              "tp": 3,
+              "fp": 2,
+              "fn": 0,
+              "precision": 0.6,
+              "recall": 1.0,
+              "f1": 0.75
+            },
+            "target_market": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "features": {
+              "tp": 30,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.9677,
+              "recall": 0.9677,
+              "f1": 0.9677
+            },
+            "pricing_tiers": {
+              "tp": 13,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "pricing_tiers.included": {
+              "tp": 33,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "open_roles": {
+              "tp": 9,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            }
+          },
+          "micro": {
+            "tp": 91,
+            "fp": 3,
+            "fn": 1,
+            "precision": 0.9681,
+            "recall": 0.9891,
+            "f1": 0.9785
+          },
+          "tier_values": {
+            "matched": 13,
+            "price_correct": 13,
+            "period_correct": 13,
+            "currency_correct": 10,
+            "currency_n": 10,
+            "price_accuracy": 1.0,
+            "period_accuracy": 1.0,
+            "currency_accuracy": 1.0
+          },
+          "validator_rejections_of_model_outputs": 0,
+          "model_attempts": 16,
+          "depends_on_llm": true
+        },
+        "change_detection": {
+          "rule": {
+            "tp": 12,
+            "fp": 8,
+            "fn": 0,
+            "precision": 0.6,
+            "recall": 1.0,
+            "f1": 0.75,
+            "per_page": {
+              "stackpulse/home": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 4,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "stackpulse/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 0,
+                "fp": 2,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Modified",
+                    "item_key": "Free: 5 GB of logs each month",
+                    "old_value": "5 GB logs per month",
+                    "new_value": "5 GB of logs each month",
+                    "similarity": 0.5714
+                  },
+                  {
+                    "field": "pricing_tiers",
+                    "change_type": "Modified",
+                    "item_key": "Enterprise",
+                    "old_value": "Enterprise: custom",
+                    "new_value": "Enterprise: custom",
+                    "similarity": null
+                  }
+                ]
+              },
+              "stackpulse/features": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 4,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "value_proposition",
+                    "change_type": "Modified",
+                    "item_key": "value_proposition",
+                    "old_value": "Follow every request across services.",
+                    "new_value": "Distributed tracing",
+                    "similarity": 0.0
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Modified",
+                    "item_key": "Lightning-fast log search",
+                    "old_value": "Log search",
+                    "new_value": "Lightning-fast log search",
+                    "similarity": 0.5
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Removed",
+                    "item_key": "Distributed tracing",
+                    "old_value": "Distributed tracing",
+                    "new_value": null,
+                    "similarity": null
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Added",
+                    "item_key": "Follow every request across services.",
+                    "old_value": null,
+                    "new_value": "Follow every request across services.",
+                    "similarity": null
+                  }
+                ]
+              },
+              "stackpulse/changelog": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "stackpulse/careers": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 3,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/home": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 1,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Modified",
+                    "item_key": "Plus: Full version history",
+                    "old_value": "Version history",
+                    "new_value": "Full version history",
+                    "similarity": 0.6667
+                  }
+                ]
+              },
+              "quillbase/features": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 1,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "features",
+                    "change_type": "Modified",
+                    "item_key": "Ready-made page templates",
+                    "old_value": "Page templates",
+                    "new_value": "Ready-made page templates",
+                    "similarity": 0.5
+                  }
+                ]
+              },
+              "quillbase/changelog": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/careers": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              }
+            },
+            "low_priority_review_items": 0,
+            "missed_but_in_low_priority_queue": 0,
+            "recall_including_low_priority_queue": 1.0
+          },
+          "hybrid": {
+            "tp": 12,
+            "fp": 3,
+            "fn": 0,
+            "precision": 0.8,
+            "recall": 1.0,
+            "f1": 0.8889,
+            "per_page": {
+              "stackpulse/home": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 4,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "stackpulse/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 0,
+                "fp": 1,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers",
+                    "change_type": "Modified",
+                    "item_key": "Enterprise",
+                    "old_value": "Enterprise: custom",
+                    "new_value": "Enterprise: custom",
+                    "similarity": null
+                  }
+                ]
+              },
+              "stackpulse/features": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 2,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "value_proposition",
+                    "change_type": "Modified",
+                    "item_key": "value_proposition",
+                    "old_value": "Follow every request across services.",
+                    "new_value": "Distributed tracing",
+                    "similarity": 0.8066
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Modified",
+                    "item_key": "Follow every request across services.",
+                    "old_value": "Distributed tracing",
+                    "new_value": "Follow every request across services.",
+                    "similarity": 0.8066
+                  }
+                ]
+              },
+              "stackpulse/changelog": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "stackpulse/careers": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 3,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/home": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/features": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/changelog": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/careers": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              }
+            },
+            "low_priority_review_items": 0,
+            "missed_but_in_low_priority_queue": 0,
+            "recall_including_low_priority_queue": 1.0
+          },
+          "depends_on_llm": true
+        },
+        "confidence_calibration": {
+          "items": 61,
+          "accuracy": 0.9508,
+          "bins": [
+            {
+              "range": "0.8-1.0",
+              "n": 61,
+              "mean_conf": 0.9963,
+              "accuracy": 0.9508
+            }
+          ],
+          "ece": 0.0455,
+          "brier": 0.0485,
+          "low_conf_threshold": 0.6,
+          "flagged": 0,
+          "flagged_that_were_wrong": 0,
+          "wrong_total": 3,
+          "depends_on_llm": true
+        },
+        "time_per_page": {
+          "with_model_call": {
+            "n": 16,
+            "mean_ms": 6728,
+            "median_ms": 2900
+          },
+          "unchanged_hash_skip": {
+            "n": 14,
+            "mean_ms": 1306,
+            "median_ms": 1232
+          },
+          "failed_or_blocked": {
+            "n": 9,
+            "mean_ms": 2088,
+            "median_ms": 1136
+          },
+          "all": {
+            "n": 39,
+            "mean_ms": 3711,
+            "median_ms": 1698
+          }
+        },
+        "hashing": {
+          "per_run": {
+            "before": {
+              "pages_collected": 10,
+              "model_calls_without_hashing": 10,
+              "pages_sent_to_model": 10,
+              "model_calls_saved": 0
+            },
+            "after": {
+              "pages_collected": 10,
+              "model_calls_without_hashing": 10,
+              "pages_sent_to_model": 6,
+              "model_calls_saved": 4
+            },
+            "after_repeat": {
+              "pages_collected": 10,
+              "model_calls_without_hashing": 10,
+              "pages_sent_to_model": 0,
+              "model_calls_saved": 10
+            }
+          },
+          "total_saved": 14,
+          "total_without_hashing": 30,
+          "saved_pct": 46.7
+        },
+        "hiring": {
+          "careers_snapshots": 4,
+          "total_correct": 4,
+          "departments_exact": 4,
+          "total_accuracy": 1.0,
+          "department_accuracy": 1.0,
+          "trend_label_correct": 2,
+          "pages": 2,
+          "detail": [
+            {
+              "page": "stackpulse/careers",
+              "side": "before",
+              "gt_total": 3,
+              "total": 3,
+              "gt_departments": {
+                "Engineering": 1,
+                "Marketing": 1,
+                "Sales": 1
+              },
+              "departments": {
+                "Engineering": 1,
+                "Marketing": 1,
+                "Sales": 1
+              }
+            },
+            {
+              "page": "stackpulse/careers",
+              "side": "after",
+              "gt_total": 4,
+              "total": 4,
+              "gt_departments": {
+                "AI": 2,
+                "Engineering": 1,
+                "Sales": 1
+              },
+              "departments": {
+                "AI": 2,
+                "Engineering": 1,
+                "Sales": 1
+              }
+            },
+            {
+              "page": "quillbase/careers",
+              "side": "before",
+              "gt_total": 2,
+              "total": 2,
+              "gt_departments": {
+                "Engineering": 1,
+                "Support": 1
+              },
+              "departments": {
+                "Engineering": 1,
+                "Support": 1
+              }
+            },
+            {
+              "page": "quillbase/careers",
+              "side": "after",
+              "gt_total": 2,
+              "total": 2,
+              "gt_departments": {
+                "Engineering": 1,
+                "Support": 1
+              },
+              "departments": {
+                "Engineering": 1,
+                "Support": 1
+              }
+            }
+          ],
+          "depends_on_llm": true
+        },
+        "visual_change": {
+          "tp": 7,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.875,
+          "recall": 1.0,
+          "f1": 0.9333,
+          "tn": 2,
+          "threshold_pct": 0.5,
+          "detail": [
+            {
+              "page": "stackpulse/home",
+              "truth": true,
+              "changed_pct": 4.61,
+              "regions": 3
+            },
+            {
+              "page": "stackpulse/pricing",
+              "truth": true,
+              "changed_pct": 7.158,
+              "regions": 6
+            },
+            {
+              "page": "stackpulse/features",
+              "truth": true,
+              "changed_pct": 16.808,
+              "regions": 3
+            },
+            {
+              "page": "stackpulse/changelog",
+              "truth": false,
+              "changed_pct": 1.816,
+              "regions": 4
+            },
+            {
+              "page": "stackpulse/careers",
+              "truth": true,
+              "changed_pct": 3.468,
+              "regions": 3
+            },
+            {
+              "page": "quillbase/home",
+              "truth": false,
+              "changed_pct": 0.0,
+              "regions": 0
+            },
+            {
+              "page": "quillbase/pricing",
+              "truth": true,
+              "changed_pct": 4.419,
+              "regions": 14
+            },
+            {
+              "page": "quillbase/features",
+              "truth": true,
+              "changed_pct": 2.366,
+              "regions": 4
+            },
+            {
+              "page": "quillbase/changelog",
+              "truth": false,
+              "changed_pct": 0.0,
+              "regions": 0
+            },
+            {
+              "page": "quillbase/careers",
+              "truth": true,
+              "changed_pct": 100.0,
+              "regions": 1
+            }
+          ],
+          "deterministic": true,
+          "note": "per page: significant pixel change between the before and after screenshots"
+        },
+        "eval_db": "data\\eval\\eval-1796136169-d1.db"
+      },
+      "llm_calls": {
+        "api_calls": 24,
+        "cache_hits": 93,
+        "retries_429_503": 0
+      },
+      "wall_time_s": 159.5
+    },
+    {
+      "draw": 2,
+      "change_detection_on_ground_truth_profiles": {
+        "note": "detector alone, fed hand-written GT profiles (isolates detection from extraction)",
+        "rule": {
+          "tp": 12,
+          "fp": 4,
+          "fn": 0,
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571,
+          "per_page": {
+            "stackpulse/home": {
+              "tp": 4,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "stackpulse/pricing": {
+              "tp": 2,
+              "fn": 0,
+              "fp": 1,
+              "missed": [],
+              "false_alarms": [
+                {
+                  "field": "pricing_tiers.included",
+                  "change_type": "Modified",
+                  "item_key": "Free: 5 GB of logs each month",
+                  "old_value": "5 GB logs per month",
+                  "new_value": "5 GB of logs each month",
+                  "similarity": 0.5714
+                }
+              ],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "stackpulse/features": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 1,
+              "missed": [],
+              "false_alarms": [
+                {
+                  "field": "features",
+                  "change_type": "Modified",
+                  "item_key": "Lightning-fast log search",
+                  "old_value": "Log search",
+                  "new_value": "Lightning-fast log search",
+                  "similarity": 0.5
+                }
+              ],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "stackpulse/careers": {
+              "tp": 3,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "quillbase/pricing": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 1,
+              "missed": [],
+              "false_alarms": [
+                {
+                  "field": "pricing_tiers.included",
+                  "change_type": "Modified",
+                  "item_key": "Plus: Full version history",
+                  "old_value": "Version history",
+                  "new_value": "Full version history",
+                  "similarity": 0.6667
+                }
+              ],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "quillbase/features": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 1,
+              "missed": [],
+              "false_alarms": [
+                {
+                  "field": "features",
+                  "change_type": "Modified",
+                  "item_key": "Ready-made page templates",
+                  "old_value": "Page templates",
+                  "new_value": "Ready-made page templates",
+                  "similarity": 0.5
+                }
+              ],
+              "reworded": [],
+              "semantic_error": null
+            }
+          }
+        },
+        "hybrid": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.9167,
+          "f1": 0.9565,
+          "per_page": {
+            "stackpulse/home": {
+              "tp": 3,
+              "fn": 1,
+              "fp": 0,
+              "missed": [
+                {
+                  "field": "target_market",
+                  "type": "Modified",
+                  "key": "target_market",
+                  "note": "platform teams -> SRE/on-call teams"
+                }
+              ],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "target_market",
+                  "similarity": 0.871
+                }
+              ],
+              "semantic_error": null
+            },
+            "stackpulse/pricing": {
+              "tp": 2,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "Free: 5 GB of logs each month",
+                  "similarity": 0.9751
+                }
+              ],
+              "semantic_error": null
+            },
+            "stackpulse/features": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "Lightning-fast log search",
+                  "similarity": 0.8494
+                }
+              ],
+              "semantic_error": null
+            },
+            "stackpulse/careers": {
+              "tp": 3,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "quillbase/pricing": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "Plus: Full version history",
+                  "similarity": 0.9135
+                }
+              ],
+              "semantic_error": null
+            },
+            "quillbase/features": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "Ready-made page templates",
+                  "similarity": 0.9052
+                }
+              ],
+              "semantic_error": null
+            }
+          }
+        },
+        "depends_on_llm": true
+      },
+      "end_to_end": {
+        "collection": {
+          "page_fetches_attempted": 26,
+          "rendered": 20,
+          "status_correct": 26,
+          "js_pages_rendered_with_content": 4,
+          "js_pages": 4,
+          "detail": [
+            {
+              "page": "stackpulse/home",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/home",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/pricing",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/pricing",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/features",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/features",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/changelog",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/changelog",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/careers",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/careers",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "stackpulse/internal",
+              "run": "before",
+              "expected": "robots_blocked",
+              "actual": "robots_blocked",
+              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+            },
+            {
+              "page": "stackpulse/internal",
+              "run": "after",
+              "expected": "robots_blocked",
+              "actual": "robots_blocked",
+              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+            },
+            {
+              "page": "stackpulse/legal",
+              "run": "before",
+              "expected": "collection_failure",
+              "actual": "collection_failure",
+              "reason": "HTTP 500"
+            },
+            {
+              "page": "stackpulse/legal",
+              "run": "after",
+              "expected": "collection_failure",
+              "actual": "collection_failure",
+              "reason": "HTTP 500"
+            },
+            {
+              "page": "quillbase/home",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/home",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            },
+            {
+              "page": "quillbase/pricing",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/pricing",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/features",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/features",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/changelog",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/changelog",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            },
+            {
+              "page": "quillbase/careers",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "quillbase/careers",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            },
+            {
+              "page": "quillbase/status",
+              "run": "before",
+              "expected": "collection_failure",
+              "actual": "collection_failure",
+              "reason": "timeout after 5s"
+            },
+            {
+              "page": "quillbase/status",
+              "run": "after",
+              "expected": "collection_failure",
+              "actual": "collection_failure",
+              "reason": "timeout after 5s"
+            }
+          ]
+        },
+        "extraction": {
+          "pages_extracted": 16,
+          "per_field": {
+            "value_proposition": {
+              "tp": 3,
+              "fp": 2,
+              "fn": 0,
+              "precision": 0.6,
+              "recall": 1.0,
+              "f1": 0.75
+            },
+            "target_market": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "features": {
+              "tp": 30,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.9677,
+              "recall": 0.9677,
+              "f1": 0.9677
+            },
+            "pricing_tiers": {
+              "tp": 13,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "pricing_tiers.included": {
+              "tp": 33,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "open_roles": {
+              "tp": 9,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            }
+          },
+          "micro": {
+            "tp": 91,
+            "fp": 3,
+            "fn": 1,
+            "precision": 0.9681,
+            "recall": 0.9891,
+            "f1": 0.9785
+          },
+          "tier_values": {
+            "matched": 13,
+            "price_correct": 13,
+            "period_correct": 13,
+            "currency_correct": 10,
+            "currency_n": 10,
+            "price_accuracy": 1.0,
+            "period_accuracy": 1.0,
+            "currency_accuracy": 1.0
+          },
+          "validator_rejections_of_model_outputs": 0,
+          "model_attempts": 16,
+          "depends_on_llm": true
+        },
+        "change_detection": {
+          "rule": {
+            "tp": 12,
+            "fp": 8,
+            "fn": 0,
+            "precision": 0.6,
+            "recall": 1.0,
+            "f1": 0.75,
+            "per_page": {
+              "stackpulse/home": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 4,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "stackpulse/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 0,
+                "fp": 2,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Modified",
+                    "item_key": "Free: 5 GB of logs each month",
+                    "old_value": "5 GB logs per month",
+                    "new_value": "5 GB of logs each month",
+                    "similarity": 0.5714
+                  },
+                  {
+                    "field": "pricing_tiers",
+                    "change_type": "Modified",
+                    "item_key": "Enterprise",
+                    "old_value": "Enterprise: custom",
+                    "new_value": "Enterprise: custom",
+                    "similarity": null
+                  }
+                ]
+              },
+              "stackpulse/features": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 4,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "value_proposition",
+                    "change_type": "Modified",
+                    "item_key": "value_proposition",
+                    "old_value": "Follow every request across services.",
+                    "new_value": "Distributed tracing",
+                    "similarity": 0.0
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Modified",
+                    "item_key": "Lightning-fast log search",
+                    "old_value": "Log search",
+                    "new_value": "Lightning-fast log search",
+                    "similarity": 0.5
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Removed",
+                    "item_key": "Distributed tracing",
+                    "old_value": "Distributed tracing",
+                    "new_value": null,
+                    "similarity": null
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Added",
+                    "item_key": "Follow every request across services.",
+                    "old_value": null,
+                    "new_value": "Follow every request across services.",
+                    "similarity": null
+                  }
+                ]
+              },
+              "stackpulse/changelog": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "stackpulse/careers": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 3,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/home": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 1,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Modified",
+                    "item_key": "Plus: Full version history",
+                    "old_value": "Version history",
+                    "new_value": "Full version history",
+                    "similarity": 0.6667
+                  }
+                ]
+              },
+              "quillbase/features": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 1,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "features",
+                    "change_type": "Modified",
+                    "item_key": "Ready-made page templates",
+                    "old_value": "Page templates",
+                    "new_value": "Ready-made page templates",
+                    "similarity": 0.5
+                  }
+                ]
+              },
+              "quillbase/changelog": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/careers": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              }
+            },
+            "low_priority_review_items": 0,
+            "missed_but_in_low_priority_queue": 0,
+            "recall_including_low_priority_queue": 1.0
+          },
+          "hybrid": {
+            "tp": 12,
+            "fp": 3,
+            "fn": 0,
+            "precision": 0.8,
+            "recall": 1.0,
+            "f1": 0.8889,
+            "per_page": {
+              "stackpulse/home": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 4,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "stackpulse/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 0,
+                "fp": 1,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers",
+                    "change_type": "Modified",
+                    "item_key": "Enterprise",
+                    "old_value": "Enterprise: custom",
+                    "new_value": "Enterprise: custom",
+                    "similarity": null
+                  }
+                ]
+              },
+              "stackpulse/features": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 2,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "value_proposition",
+                    "change_type": "Modified",
+                    "item_key": "value_proposition",
+                    "old_value": "Follow every request across services.",
+                    "new_value": "Distributed tracing",
+                    "similarity": 0.8066
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Modified",
+                    "item_key": "Follow every request across services.",
+                    "old_value": "Distributed tracing",
+                    "new_value": "Follow every request across services.",
+                    "similarity": 0.8066
+                  }
+                ]
+              },
+              "stackpulse/changelog": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "stackpulse/careers": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 3,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/home": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/features": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/changelog": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "quillbase/careers": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              }
+            },
+            "low_priority_review_items": 0,
+            "missed_but_in_low_priority_queue": 0,
+            "recall_including_low_priority_queue": 1.0
+          },
+          "depends_on_llm": true
+        },
+        "confidence_calibration": {
+          "items": 61,
+          "accuracy": 0.9508,
+          "bins": [
+            {
+              "range": "0.8-1.0",
+              "n": 61,
+              "mean_conf": 0.9963,
+              "accuracy": 0.9508
+            }
+          ],
+          "ece": 0.0455,
+          "brier": 0.0485,
+          "low_conf_threshold": 0.6,
+          "flagged": 0,
+          "flagged_that_were_wrong": 0,
+          "wrong_total": 3,
+          "depends_on_llm": true
+        },
+        "time_per_page": {
+          "with_model_call": {
+            "n": 16,
+            "mean_ms": 6809,
+            "median_ms": 3262
+          },
+          "unchanged_hash_skip": {
+            "n": 14,
+            "mean_ms": 1316,
+            "median_ms": 1264
+          },
+          "failed_or_blocked": {
+            "n": 9,
+            "mean_ms": 2097,
+            "median_ms": 1168
+          },
+          "all": {
+            "n": 39,
+            "mean_ms": 3750,
+            "median_ms": 1600
+          }
+        },
+        "hashing": {
+          "per_run": {
+            "before": {
+              "pages_collected": 10,
+              "model_calls_without_hashing": 10,
+              "pages_sent_to_model": 10,
+              "model_calls_saved": 0
+            },
+            "after": {
+              "pages_collected": 10,
+              "model_calls_without_hashing": 10,
+              "pages_sent_to_model": 6,
+              "model_calls_saved": 4
+            },
+            "after_repeat": {
+              "pages_collected": 10,
+              "model_calls_without_hashing": 10,
+              "pages_sent_to_model": 0,
+              "model_calls_saved": 10
+            }
+          },
+          "total_saved": 14,
+          "total_without_hashing": 30,
+          "saved_pct": 46.7
+        },
+        "hiring": {
+          "careers_snapshots": 4,
+          "total_correct": 4,
+          "departments_exact": 4,
+          "total_accuracy": 1.0,
+          "department_accuracy": 1.0,
+          "trend_label_correct": 2,
+          "pages": 2,
+          "detail": [
+            {
+              "page": "stackpulse/careers",
+              "side": "before",
+              "gt_total": 3,
+              "total": 3,
+              "gt_departments": {
+                "Engineering": 1,
+                "Marketing": 1,
+                "Sales": 1
+              },
+              "departments": {
+                "Engineering": 1,
+                "Marketing": 1,
+                "Sales": 1
+              }
+            },
+            {
+              "page": "stackpulse/careers",
+              "side": "after",
+              "gt_total": 4,
+              "total": 4,
+              "gt_departments": {
+                "AI": 2,
+                "Engineering": 1,
+                "Sales": 1
+              },
+              "departments": {
+                "AI": 2,
+                "Engineering": 1,
+                "Sales": 1
+              }
+            },
+            {
+              "page": "quillbase/careers",
+              "side": "before",
+              "gt_total": 2,
+              "total": 2,
+              "gt_departments": {
+                "Engineering": 1,
+                "Support": 1
+              },
+              "departments": {
+                "Engineering": 1,
+                "Support": 1
+              }
+            },
+            {
+              "page": "quillbase/careers",
+              "side": "after",
+              "gt_total": 2,
+              "total": 2,
+              "gt_departments": {
+                "Engineering": 1,
+                "Support": 1
+              },
+              "departments": {
+                "Engineering": 1,
+                "Support": 1
+              }
+            }
+          ],
+          "depends_on_llm": true
+        },
+        "visual_change": {
+          "tp": 7,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.875,
+          "recall": 1.0,
+          "f1": 0.9333,
+          "tn": 2,
+          "threshold_pct": 0.5,
+          "detail": [
+            {
+              "page": "stackpulse/home",
+              "truth": true,
+              "changed_pct": 4.61,
+              "regions": 3
+            },
+            {
+              "page": "stackpulse/pricing",
+              "truth": true,
+              "changed_pct": 7.158,
+              "regions": 6
+            },
+            {
+              "page": "stackpulse/features",
+              "truth": true,
+              "changed_pct": 16.808,
+              "regions": 3
+            },
+            {
+              "page": "stackpulse/changelog",
+              "truth": false,
+              "changed_pct": 1.816,
+              "regions": 4
+            },
+            {
+              "page": "stackpulse/careers",
+              "truth": true,
+              "changed_pct": 3.468,
+              "regions": 3
+            },
+            {
+              "page": "quillbase/home",
+              "truth": false,
+              "changed_pct": 0.0,
+              "regions": 0
+            },
+            {
+              "page": "quillbase/pricing",
+              "truth": true,
+              "changed_pct": 4.419,
+              "regions": 14
+            },
+            {
+              "page": "quillbase/features",
+              "truth": true,
+              "changed_pct": 2.366,
+              "regions": 4
+            },
+            {
+              "page": "quillbase/changelog",
+              "truth": false,
+              "changed_pct": 0.0,
+              "regions": 0
+            },
+            {
+              "page": "quillbase/careers",
+              "truth": true,
+              "changed_pct": 100.0,
+              "regions": 1
+            }
+          ],
+          "deterministic": true,
+          "note": "per page: significant pixel change between the before and after screenshots"
+        },
+        "eval_db": "data\\eval\\eval-1796136329-d2.db"
+      },
+      "llm_calls": {
+        "api_calls": 24,
+        "cache_hits": 93,
+        "retries_429_503": 0
+      },
+      "wall_time_s": 161.7
+    }
+  ],
+  "aggregate": {
+    "draw": {
+      "mean": 1,
+      "min": 0,
+      "max": 2,
+      "values": [
+        0,
+        1,
+        2
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.rule.tp": {
+      "mean": 12,
+      "min": 12,
+      "max": 12,
+      "values": [
+        12,
+        12,
+        12
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.rule.fp": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.rule.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.rule.precision": {
+      "mean": 0.75,
+      "min": 0.75,
+      "max": 0.75,
+      "values": [
+        0.75,
+        0.75,
+        0.75
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.rule.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.rule.f1": {
+      "mean": 0.8571,
+      "min": 0.8571,
+      "max": 0.8571,
+      "values": [
+        0.8571,
+        0.8571,
+        0.8571
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.hybrid.tp": {
+      "mean": 11,
+      "min": 11,
+      "max": 11,
+      "values": [
+        11,
+        11,
+        11
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.hybrid.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.hybrid.fn": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.hybrid.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.hybrid.recall": {
+      "mean": 0.9167,
+      "min": 0.9167,
+      "max": 0.9167,
+      "values": [
+        0.9167,
+        0.9167,
+        0.9167
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.hybrid.f1": {
+      "mean": 0.9565,
+      "min": 0.9565,
+      "max": 0.9565,
+      "values": [
+        0.9565,
+        0.9565,
+        0.9565
+      ],
+      "n": 3
+    },
+    "end_to_end.collection.page_fetches_attempted": {
+      "mean": 26,
+      "min": 26,
+      "max": 26,
+      "values": [
+        26,
+        26,
+        26
+      ],
+      "n": 3
+    },
+    "end_to_end.collection.rendered": {
+      "mean": 20,
+      "min": 20,
+      "max": 20,
+      "values": [
+        20,
+        20,
+        20
+      ],
+      "n": 3
+    },
+    "end_to_end.collection.status_correct": {
+      "mean": 26,
+      "min": 26,
+      "max": 26,
+      "values": [
+        26,
+        26,
+        26
+      ],
+      "n": 3
+    },
+    "end_to_end.collection.js_pages_rendered_with_content": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "end_to_end.collection.js_pages": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.pages_extracted": {
+      "mean": 16,
+      "min": 16,
+      "max": 16,
+      "values": [
+        16,
+        16,
+        16
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.tp": {
+      "mean": 3,
+      "min": 3,
+      "max": 3,
+      "values": [
+        3,
+        3,
+        3
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.fp": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.precision": {
+      "mean": 0.6,
+      "min": 0.6,
+      "max": 0.6,
+      "values": [
+        0.6,
+        0.6,
+        0.6
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.f1": {
+      "mean": 0.75,
+      "min": 0.75,
+      "max": 0.75,
+      "values": [
+        0.75,
+        0.75,
+        0.75
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.tp": {
+      "mean": 3,
+      "min": 3,
+      "max": 3,
+      "values": [
+        3,
+        3,
+        3
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.tp": {
+      "mean": 30,
+      "min": 30,
+      "max": 30,
+      "values": [
+        30,
+        30,
+        30
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.fp": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.fn": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.precision": {
+      "mean": 0.9677,
+      "min": 0.9677,
+      "max": 0.9677,
+      "values": [
+        0.9677,
+        0.9677,
+        0.9677
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.recall": {
+      "mean": 0.9677,
+      "min": 0.9677,
+      "max": 0.9677,
+      "values": [
+        0.9677,
+        0.9677,
+        0.9677
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.f1": {
+      "mean": 0.9677,
+      "min": 0.9677,
+      "max": 0.9677,
+      "values": [
+        0.9677,
+        0.9677,
+        0.9677
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.tp": {
+      "mean": 13,
+      "min": 13,
+      "max": 13,
+      "values": [
+        13,
+        13,
+        13
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.tp": {
+      "mean": 33,
+      "min": 33,
+      "max": 33,
+      "values": [
+        33,
+        33,
+        33
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.tp": {
+      "mean": 9,
+      "min": 9,
+      "max": 9,
+      "values": [
+        9,
+        9,
+        9
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.tp": {
+      "mean": 91,
+      "min": 91,
+      "max": 91,
+      "values": [
+        91,
+        91,
+        91
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.fp": {
+      "mean": 3,
+      "min": 3,
+      "max": 3,
+      "values": [
+        3,
+        3,
+        3
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.fn": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.precision": {
+      "mean": 0.9681,
+      "min": 0.9681,
+      "max": 0.9681,
+      "values": [
+        0.9681,
+        0.9681,
+        0.9681
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.recall": {
+      "mean": 0.9891,
+      "min": 0.9891,
+      "max": 0.9891,
+      "values": [
+        0.9891,
+        0.9891,
+        0.9891
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.f1": {
+      "mean": 0.9785,
+      "min": 0.9785,
+      "max": 0.9785,
+      "values": [
+        0.9785,
+        0.9785,
+        0.9785
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.matched": {
+      "mean": 13,
+      "min": 13,
+      "max": 13,
+      "values": [
+        13,
+        13,
+        13
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.price_correct": {
+      "mean": 13,
+      "min": 13,
+      "max": 13,
+      "values": [
+        13,
+        13,
+        13
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.period_correct": {
+      "mean": 13,
+      "min": 13,
+      "max": 13,
+      "values": [
+        13,
+        13,
+        13
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.currency_correct": {
+      "mean": 10,
+      "min": 10,
+      "max": 10,
+      "values": [
+        10,
+        10,
+        10
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.currency_n": {
+      "mean": 10,
+      "min": 10,
+      "max": 10,
+      "values": [
+        10,
+        10,
+        10
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.price_accuracy": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.period_accuracy": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.currency_accuracy": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.validator_rejections_of_model_outputs": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.model_attempts": {
+      "mean": 16,
+      "min": 16,
+      "max": 16,
+      "values": [
+        16,
+        16,
+        16
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.tp": {
+      "mean": 12,
+      "min": 12,
+      "max": 12,
+      "values": [
+        12,
+        12,
+        12
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.fp": {
+      "mean": 8,
+      "min": 8,
+      "max": 8,
+      "values": [
+        8,
+        8,
+        8
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.precision": {
+      "mean": 0.6,
+      "min": 0.6,
+      "max": 0.6,
+      "values": [
+        0.6,
+        0.6,
+        0.6
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.f1": {
+      "mean": 0.75,
+      "min": 0.75,
+      "max": 0.75,
+      "values": [
+        0.75,
+        0.75,
+        0.75
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.low_priority_review_items": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.missed_but_in_low_priority_queue": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.recall_including_low_priority_queue": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.tp": {
+      "mean": 12,
+      "min": 12,
+      "max": 12,
+      "values": [
+        12,
+        12,
+        12
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.fp": {
+      "mean": 3,
+      "min": 3,
+      "max": 3,
+      "values": [
+        3,
+        3,
+        3
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.precision": {
+      "mean": 0.8,
+      "min": 0.8,
+      "max": 0.8,
+      "values": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.f1": {
+      "mean": 0.8889,
+      "min": 0.8889,
+      "max": 0.8889,
+      "values": [
+        0.8889,
+        0.8889,
+        0.8889
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.low_priority_review_items": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.missed_but_in_low_priority_queue": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.recall_including_low_priority_queue": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.items": {
+      "mean": 61,
+      "min": 61,
+      "max": 61,
+      "values": [
+        61,
+        61,
+        61
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.accuracy": {
+      "mean": 0.9508,
+      "min": 0.9508,
+      "max": 0.9508,
+      "values": [
+        0.9508,
+        0.9508,
+        0.9508
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.ece": {
+      "mean": 0.0455,
+      "min": 0.0455,
+      "max": 0.0455,
+      "values": [
+        0.0455,
+        0.0455,
+        0.0455
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.brier": {
+      "mean": 0.0485,
+      "min": 0.0485,
+      "max": 0.0485,
+      "values": [
+        0.0485,
+        0.0485,
+        0.0485
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.low_conf_threshold": {
+      "mean": 0.6,
+      "min": 0.6,
+      "max": 0.6,
+      "values": [
+        0.6,
+        0.6,
+        0.6
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.flagged": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.flagged_that_were_wrong": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.wrong_total": {
+      "mean": 3,
+      "min": 3,
+      "max": 3,
+      "values": [
+        3,
+        3,
+        3
+      ],
+      "n": 3
+    },
+    "end_to_end.hashing.total_saved": {
+      "mean": 14,
+      "min": 14,
+      "max": 14,
+      "values": [
+        14,
+        14,
+        14
+      ],
+      "n": 3
+    },
+    "end_to_end.hashing.total_without_hashing": {
+      "mean": 30,
+      "min": 30,
+      "max": 30,
+      "values": [
+        30,
+        30,
+        30
+      ],
+      "n": 3
+    },
+    "end_to_end.hashing.saved_pct": {
+      "mean": 46.7,
+      "min": 46.7,
+      "max": 46.7,
+      "values": [
+        46.7,
+        46.7,
+        46.7
+      ],
+      "n": 3
+    },
+    "end_to_end.hiring.careers_snapshots": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "end_to_end.hiring.total_correct": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "end_to_end.hiring.departments_exact": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "end_to_end.hiring.total_accuracy": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.hiring.department_accuracy": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.hiring.trend_label_correct": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.hiring.pages": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.tp": {
+      "mean": 7,
+      "min": 7,
+      "max": 7,
+      "values": [
+        7,
+        7,
+        7
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.fp": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.precision": {
+      "mean": 0.875,
+      "min": 0.875,
+      "max": 0.875,
+      "values": [
+        0.875,
+        0.875,
+        0.875
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.f1": {
+      "mean": 0.9333,
+      "min": 0.9333,
+      "max": 0.9333,
+      "values": [
+        0.9333,
+        0.9333,
+        0.9333
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.tn": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.threshold_pct": {
+      "mean": 0.5,
+      "min": 0.5,
+      "max": 0.5,
+      "values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "n": 3
+    },
+    "llm_calls.api_calls": {
+      "mean": 24,
+      "min": 24,
+      "max": 24,
+      "values": [
+        24,
+        24,
+        24
+      ],
+      "n": 3
+    },
+    "llm_calls.cache_hits": {
+      "mean": 93,
+      "min": 93,
+      "max": 93,
+      "values": [
+        93,
+        93,
+        93
+      ],
+      "n": 3
+    },
+    "llm_calls.retries_429_503": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "wall_time_s": {
+      "mean": 161.2,
+      "min": 159.5,
+      "max": 162.4,
+      "values": [
+        162.4,
+        159.5,
+        161.7
+      ],
+      "n": 3
+    }
+  },
+  "tier2": {
+    "connectors": {
+      "available": true,
+      "deterministic": true,
+      "items": 5,
+      "entity_resolution": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tn": 1,
+        "accuracy": 1.0,
+        "possible_on_match": 0,
+        "possible_on_no_match": 0,
+        "rule": "ER1: predicted match only when status == matched; 'possible' = abstention"
+      },
+      "dedupe_pairwise": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "rule": "DD1 pairwise over match-labelled stories"
+      },
+      "event_type_accuracy": {
+        "correct": 3,
+        "n": 3,
+        "accuracy": 1.0
+      },
+      "detail": [
+        {
+          "company": "stackpulse",
+          "id": "sp-gdelt-1",
+          "label": "match",
+          "status": "matched",
+          "score": 1.0,
+          "reasons": [
+            "ER-b exact name in title",
+            "ER-c distinctive name",
+            "ER-d news verb after name ('raises')",
+            "ER-f context ['incident', 'response']"
+          ],
+          "tier": "major_news",
+          "reliability": 0.8,
+          "event": "funding",
+          "gt_event": "funding"
+        },
+        {
+          "company": "stackpulse",
+          "id": "sp-gdelt-2",
+          "label": "no_match",
+          "status": "discarded",
+          "score": 0.2,
+          "reasons": [
+            "ER-b split name variant in title (ambiguous)"
+          ],
+          "tier": "news",
+          "reliability": 0.65,
+          "event": null,
+          "gt_event": null
+        },
+        {
+          "company": "stackpulse",
+          "id": "sp-rss-1",
+          "label": "match",
+          "status": "matched",
+          "score": 1.0,
+          "reasons": [
+            "ER-b exact name in title",
+            "ER-c distinctive name",
+            "ER-d news verb after name ('lands')",
+            "ER-f context ['observability', 'platform', 'tracing']"
+          ],
+          "tier": "major_news",
+          "reliability": 0.8,
+          "event": "funding",
+          "gt_event": "funding"
+        },
+        {
+          "company": "stackpulse",
+          "id": "sp-rss-2",
+          "label": "match",
+          "status": "matched",
+          "score": 1.0,
+          "reasons": [
+            "ER-a item is on the official domain",
+            "ER-b exact name in title",
+            "ER-c distinctive name",
+            "ER-d news verb after name ('hires')",
+            "ER-f context ['observability', 'platform']"
+          ],
+          "tier": "official",
+          "reliability": 1.0,
+          "event": "leadership",
+          "gt_event": "leadership"
+        },
+        {
+          "company": "stackpulse",
+          "id": "sp-hn-1",
+          "label": "match",
+          "status": "matched",
+          "score": 1.0,
+          "reasons": [
+            "ER-b exact name in title",
+            "ER-c distinctive name",
+            "ER-f context ['alerts', 'log']"
+          ],
+          "tier": "social",
+          "reliability": 0.4,
+          "event": null,
+          "gt_event": null
+        }
+      ],
+      "ungraded_items": []
+    },
+    "moves_rules": {
+      "tp": 9,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "significance_within_accepted": 0.8889,
+      "significance_exact": 0.7778,
+      "must_not_detect_violations": 0,
+      "violations": [],
+      "calibration": {
+        "items": 9,
+        "ece": 0.2357,
+        "brier": 0.0621,
+        "accuracy": 1.0
+      },
+      "detail": {
+        "stackpulse": {
+          "expected": [
+            {
+              "expected": "repositioning",
+              "hit": 1,
+              "significance": "medium",
+              "gt_significance": "high"
+            },
+            {
+              "expected": "product_launch",
+              "hit": 3,
+              "significance": "medium",
+              "gt_significance": "medium"
+            },
+            {
+              "expected": "feature_removal",
+              "hit": 2,
+              "significance": "medium",
+              "gt_significance": "medium"
+            },
+            {
+              "expected": "pricing_move",
+              "hit": 4,
+              "significance": "medium",
+              "gt_significance": "medium"
+            },
+            {
+              "expected": "hiring_signal",
+              "hit": 5,
+              "significance": "low",
+              "gt_significance": "medium"
+            },
+            {
+              "expected": "funding_event",
+              "hit": 6,
+              "significance": "high",
+              "gt_significance": "high"
+            },
+            {
+              "expected": "leadership_event",
+              "hit": 7,
+              "significance": "medium",
+              "gt_significance": "medium"
+            }
+          ],
+          "unmatched_predictions": []
+        },
+        "quillbase": {
+          "expected": [
+            {
+              "expected": "pricing_move",
+              "hit": 8,
+              "significance": "medium",
+              "gt_significance": "medium"
+            },
+            {
+              "expected": "product_launch",
+              "hit": 9,
+              "significance": "medium",
+              "gt_significance": "medium"
+            }
+          ],
+          "unmatched_predictions": []
+        }
+      },
+      "eval_db": "data\\eval\\tier2-heldout-rules-1796136487.db"
+    },
+    "moves_llm_gate": {
+      "per_draw": [
+        {
+          "tp": 7,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.7778,
+          "f1": 0.875,
+          "significance_within_accepted": 0.8571,
+          "significance_exact": 0.7143,
+          "must_not_detect_violations": 0,
+          "violations": [],
+          "calibration": {
+            "items": 7,
+            "ece": 0.22,
+            "brier": 0.0495,
+            "accuracy": 1.0
+          },
+          "detail": {
+            "stackpulse": {
+              "expected": [
+                {
+                  "expected": "repositioning",
+                  "hit": 1,
+                  "significance": "high",
+                  "gt_significance": "high"
+                },
+                {
+                  "expected": "product_launch",
+                  "hit": 2,
+                  "significance": "high",
+                  "gt_significance": "medium"
+                },
+                {
+                  "expected": "feature_removal",
+                  "hit": null
+                },
+                {
+                  "expected": "pricing_move",
+                  "hit": 3,
+                  "significance": "medium",
+                  "gt_significance": "medium"
+                },
+                {
+                  "expected": "hiring_signal",
+                  "hit": null
+                },
+                {
+                  "expected": "funding_event",
+                  "hit": 4,
+                  "significance": "high",
+                  "gt_significance": "high"
+                },
+                {
+                  "expected": "leadership_event",
+                  "hit": 5,
+                  "significance": "medium",
+                  "gt_significance": "medium"
+                }
+              ],
+              "unmatched_predictions": []
+            },
+            "quillbase": {
+              "expected": [
+                {
+                  "expected": "pricing_move",
+                  "hit": 6,
+                  "significance": "high",
+                  "gt_significance": "medium"
+                },
+                {
+                  "expected": "product_launch",
+                  "hit": 7,
+                  "significance": "medium",
+                  "gt_significance": "medium"
+                }
+              ],
+              "unmatched_predictions": []
+            }
+          },
+          "hidden_by_gate": 0,
+          "eval_db": "data\\eval\\tier2-heldout-llm-d0-1796136489.db"
+        },
+        {
+          "tp": 7,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.7778,
+          "f1": 0.875,
+          "significance_within_accepted": 0.8571,
+          "significance_exact": 0.7143,
+          "must_not_detect_violations": 0,
+          "violations": [],
+          "calibration": {
+            "items": 7,
+            "ece": 0.22,
+            "brier": 0.0495,
+            "accuracy": 1.0
+          },
+          "detail": {
+            "stackpulse": {
+              "expected": [
+                {
+                  "expected": "repositioning",
+                  "hit": 1,
+                  "significance": "high",
+                  "gt_significance": "high"
+                },
+                {
+                  "expected": "product_launch",
+                  "hit": 2,
+                  "significance": "high",
+                  "gt_significance": "medium"
+                },
+                {
+                  "expected": "feature_removal",
+                  "hit": null
+                },
+                {
+                  "expected": "pricing_move",
+                  "hit": 3,
+                  "significance": "medium",
+                  "gt_significance": "medium"
+                },
+                {
+                  "expected": "hiring_signal",
+                  "hit": null
+                },
+                {
+                  "expected": "funding_event",
+                  "hit": 4,
+                  "significance": "high",
+                  "gt_significance": "high"
+                },
+                {
+                  "expected": "leadership_event",
+                  "hit": 5,
+                  "significance": "medium",
+                  "gt_significance": "medium"
+                }
+              ],
+              "unmatched_predictions": []
+            },
+            "quillbase": {
+              "expected": [
+                {
+                  "expected": "pricing_move",
+                  "hit": 6,
+                  "significance": "high",
+                  "gt_significance": "medium"
+                },
+                {
+                  "expected": "product_launch",
+                  "hit": 7,
+                  "significance": "medium",
+                  "gt_significance": "medium"
+                }
+              ],
+              "unmatched_predictions": []
+            }
+          },
+          "hidden_by_gate": 0,
+          "eval_db": "data\\eval\\tier2-heldout-llm-d1-1796136513.db"
+        },
+        {
+          "tp": 7,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.7778,
+          "f1": 0.875,
+          "significance_within_accepted": 0.8571,
+          "significance_exact": 0.7143,
+          "must_not_detect_violations": 0,
+          "violations": [],
+          "calibration": {
+            "items": 7,
+            "ece": 0.22,
+            "brier": 0.0495,
+            "accuracy": 1.0
+          },
+          "detail": {
+            "stackpulse": {
+              "expected": [
+                {
+                  "expected": "repositioning",
+                  "hit": 1,
+                  "significance": "high",
+                  "gt_significance": "high"
+                },
+                {
+                  "expected": "product_launch",
+                  "hit": 2,
+                  "significance": "high",
+                  "gt_significance": "medium"
+                },
+                {
+                  "expected": "feature_removal",
+                  "hit": null
+                },
+                {
+                  "expected": "pricing_move",
+                  "hit": 3,
+                  "significance": "medium",
+                  "gt_significance": "medium"
+                },
+                {
+                  "expected": "hiring_signal",
+                  "hit": null
+                },
+                {
+                  "expected": "funding_event",
+                  "hit": 4,
+                  "significance": "high",
+                  "gt_significance": "high"
+                },
+                {
+                  "expected": "leadership_event",
+                  "hit": 5,
+                  "significance": "medium",
+                  "gt_significance": "medium"
+                }
+              ],
+              "unmatched_predictions": []
+            },
+            "quillbase": {
+              "expected": [
+                {
+                  "expected": "pricing_move",
+                  "hit": 6,
+                  "significance": "high",
+                  "gt_significance": "medium"
+                },
+                {
+                  "expected": "product_launch",
+                  "hit": 7,
+                  "significance": "medium",
+                  "gt_significance": "medium"
+                }
+              ],
+              "unmatched_predictions": []
+            }
+          },
+          "hidden_by_gate": 0,
+          "eval_db": "data\\eval\\tier2-heldout-llm-d2-1796136551.db"
+        }
+      ],
+      "aggregate": {
+        "tp": {
+          "mean": 7,
+          "min": 7,
+          "max": 7,
+          "values": [
+            7,
+            7,
+            7
+          ],
+          "n": 3
+        },
+        "fp": {
+          "mean": 0,
+          "min": 0,
+          "max": 0,
+          "values": [
+            0,
+            0,
+            0
+          ],
+          "n": 3
+        },
+        "fn": {
+          "mean": 2,
+          "min": 2,
+          "max": 2,
+          "values": [
+            2,
+            2,
+            2
+          ],
+          "n": 3
+        },
+        "precision": {
+          "mean": 1.0,
+          "min": 1.0,
+          "max": 1.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "n": 3
+        },
+        "recall": {
+          "mean": 0.7778,
+          "min": 0.7778,
+          "max": 0.7778,
+          "values": [
+            0.7778,
+            0.7778,
+            0.7778
+          ],
+          "n": 3
+        },
+        "f1": {
+          "mean": 0.875,
+          "min": 0.875,
+          "max": 0.875,
+          "values": [
+            0.875,
+            0.875,
+            0.875
+          ],
+          "n": 3
+        },
+        "significance_within_accepted": {
+          "mean": 0.8571,
+          "min": 0.8571,
+          "max": 0.8571,
+          "values": [
+            0.8571,
+            0.8571,
+            0.8571
+          ],
+          "n": 3
+        },
+        "significance_exact": {
+          "mean": 0.7143,
+          "min": 0.7143,
+          "max": 0.7143,
+          "values": [
+            0.7143,
+            0.7143,
+            0.7143
+          ],
+          "n": 3
+        },
+        "must_not_detect_violations": {
+          "mean": 0,
+          "min": 0,
+          "max": 0,
+          "values": [
+            0,
+            0,
+            0
+          ],
+          "n": 3
+        },
+        "calibration.items": {
+          "mean": 7,
+          "min": 7,
+          "max": 7,
+          "values": [
+            7,
+            7,
+            7
+          ],
+          "n": 3
+        },
+        "calibration.ece": {
+          "mean": 0.22,
+          "min": 0.22,
+          "max": 0.22,
+          "values": [
+            0.22,
+            0.22,
+            0.22
+          ],
+          "n": 3
+        },
+        "calibration.brier": {
+          "mean": 0.0495,
+          "min": 0.0495,
+          "max": 0.0495,
+          "values": [
+            0.0495,
+            0.0495,
+            0.0495
+          ],
+          "n": 3
+        },
+        "calibration.accuracy": {
+          "mean": 1.0,
+          "min": 1.0,
+          "max": 1.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "n": 3
+        },
+        "hidden_by_gate": {
+          "mean": 0,
+          "min": 0,
+          "max": 0,
+          "values": [
+            0,
+            0,
+            0
+          ],
+          "n": 3
+        }
+      },
+      "provider": "gemini",
+      "depends_on_llm": true
+    },
+    "headline": "moves rules F1 1.0; LLM+gate F1 0.875 (0.875-0.875); ER acc 1.0; dedupe F1 1.0"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "_readme": "Strategic-move ground truth for the TUNING (ledgerly) and DEVELOPMENT (stackpulse, quillbase; not blind) splits. Same format and matching rule MV1 as fixtures/blind/moves_gt.json.",
+  "version": 1,
+  "companies": {
+    "ledgerly": {
+      "split": "tuning",
+      "expected": [
+        {"type": "repositioning", "significance": "medium", "significance_accept": ["medium", "high"],
+         "evidence": ["ledgerly/home|target_market|target_market"], "note": "SMB finance teams -> accounting firms"},
+        {"type": "pricing_move", "significance": "medium", "significance_accept": ["medium", "high"],
+         "evidence": ["ledgerly/pricing|pricing_tiers|Pro", "ledgerly/pricing|pricing_tiers|Scale", "ledgerly/compare|pricing_tiers|Pro"]},
+        {"type": "product_launch", "significance": "medium", "significance_accept": ["medium", "low", "high"],
+         "evidence": ["ledgerly/features|features|Multi-entity consolidation", "ledgerly/compare|pricing_tiers.included|Pro: Approvals workflow", "lg-rss-3", "lg-hn-1"]},
+        {"type": "hiring_signal", "significance": "low", "significance_accept": ["low", "medium"],
+         "evidence": ["ledgerly/careers|open_roles|Finance Operations Lead", "ledgerly/careers|open_roles|Account Executive"]},
+        {"type": "funding_event", "significance": "high", "significance_accept": ["high", "medium"],
+         "evidence": ["lg-gdelt-1", "lg-gdelt-2", "lg-rss-1"]},
+        {"type": "leadership_event", "significance": "medium", "significance_accept": ["medium", "low", "high"],
+         "evidence": ["lg-gdelt-4"]}
+      ],
+      "also_acceptable": ["market_expansion"]
+    },
+    "stackpulse": {
+      "split": "heldout",
+      "expected": [
+        {"type": "repositioning", "significance": "high", "significance_accept": ["high"],
+         "evidence": ["stackpulse/home|value_proposition|value_proposition", "stackpulse/home|target_market|target_market"]},
+        {"type": "product_launch", "significance": "medium", "significance_accept": ["medium", "high"],
+         "evidence": ["stackpulse/home|features|AI root-cause analysis", "stackpulse/pricing|pricing_tiers.included|Team: AI root-cause analysis"]},
+        {"type": "feature_removal", "significance": "medium", "significance_accept": ["low", "medium"],
+         "evidence": ["stackpulse/features|features|Service maps", "stackpulse/home|features|SOC 2 Type II certified"]},
+        {"type": "pricing_move", "significance": "medium", "significance_accept": ["medium", "high"],
+         "evidence": ["stackpulse/pricing|pricing_tiers|Team"]},
+        {"type": "hiring_signal", "significance": "medium", "significance_accept": ["low", "medium"],
+         "evidence": ["stackpulse/careers|open_roles|Machine Learning Engineer", "stackpulse/careers|open_roles|Applied AI Researcher"]},
+        {"type": "funding_event", "significance": "high", "significance_accept": ["high", "medium"],
+         "evidence": ["sp-gdelt-1", "sp-rss-1"]},
+        {"type": "leadership_event", "significance": "medium", "significance_accept": ["medium", "low", "high"],
+         "evidence": ["sp-rss-2"]}
+      ],
+      "also_acceptable": []
+    },
+    "quillbase": {
+      "split": "heldout",
+      "expected": [
+        {"type": "pricing_move", "significance": "medium", "significance_accept": ["low", "medium"],
+         "evidence": ["quillbase/pricing|pricing_tiers|Enterprise"], "note": "new Enterprise tier"},
+        {"type": "product_launch", "significance": "medium", "significance_accept": ["low", "medium"],
+         "evidence": ["quillbase/features|features|AI meeting notes"]}
+      ],
+      "also_acceptable": []
+    }
+  },
+  "must_not_detect": [
+    {"company": "quillbase", "reason": "reworded feature 'Ready-made page templates' is not a launch or removal",
+     "type": "feature_removal"}
+  ]
+}

@@ -44,7 +44,8 @@ class Ev:
         return d
 
 
-def change_evidence(s: Session, company_id: int, since: datetime | None = None) -> list[Ev]:
+def change_evidence(s: Session, company_id: int, since: datetime | None = None,
+                    until: datetime | None = None) -> list[Ev]:
     q = (select(store.Change, store.Page, store.Snapshot)
          .join(store.Page, store.Change.page_id == store.Page.id)
          .join(store.Snapshot, store.Change.new_snapshot_id == store.Snapshot.id)
@@ -53,6 +54,8 @@ def change_evidence(s: Session, company_id: int, since: datetime | None = None) 
          .order_by(store.Change.id))
     if since:
         q = q.where(store.Snapshot.fetched_at >= since)
+    if until:
+        q = q.where(store.Snapshot.fetched_at <= until)
     out = []
     for c, p, snap in s.execute(q):
         if c.field == "pricing_tiers" and c.price_old is not None and c.price_new is not None:
@@ -70,13 +73,16 @@ def change_evidence(s: Session, company_id: int, since: datetime | None = None) 
     return out
 
 
-def external_evidence(s: Session, company_id: int, since: datetime | None = None) -> list[Ev]:
+def external_evidence(s: Session, company_id: int, since: datetime | None = None,
+                      until: datetime | None = None) -> list[Ev]:
     q = (select(store.ExternalItem)
          .where(store.ExternalItem.company_id == company_id, store.ExternalItem.resolution == "matched",
                 store.ExternalItem.is_primary.is_(True), store.ExternalItem.review_status != "rejected")
          .order_by(store.ExternalItem.published_at))
     if since:
         q = q.where(store.ExternalItem.published_at >= since)
+    if until:
+        q = q.where(store.ExternalItem.published_at <= until)
     out = []
     for x in s.scalars(q):
         also = f" (also reported by {len(x.also_reported_by)} other source(s))" if x.also_reported_by else ""

@@ -148,6 +148,10 @@ def ask(s: Session, llm: LLM | None, question: str, company_id: int | None = Non
         return None
 
     res = run_json_task(llm, PROMPT.format(q=question, ev=ev, no=NO_EVIDENCE), AnswerOut, VERSION, check=check)
+    if res.value is None and res.error and res.error.startswith("model call failed"):
+        # the model is unavailable (quota, outage, offline demo): show the matching evidence instead of guessing
+        return {**base, "answer": None, "grounded": False, "citations": [cite(sc, c) for sc, c in hits[:3]],
+                "model_error": res.error}
     if res.value is None or res.value.insufficient_evidence:
         return {**base, "answer": NO_EVIDENCE, "grounded": False, "citations": [],
                 "model_error": res.error, "candidates_considered": len(hits)}
@@ -173,3 +177,18 @@ def ask_route(body: AskIn, s: Session = Depends(db), ctx: Ctx = Depends(ctx_of))
 @router.post("/ask/reindex")
 def reindex_route(s: Session = Depends(db), ctx: Ctx = Depends(ctx_of)):
     return reindex(s, ctx.llm)
+
+
+@router.get("/ask/examples")
+def examples_route(ctx: Ctx = Depends(ctx_of)):
+    """Recorded example questions + answers of the demo workspace (empty in the real workspace)."""
+    if ctx.workspace() != "demo":
+        return []
+    import json
+
+    from .workspace import demo_dir
+
+    try:
+        return json.loads((demo_dir(ctx.settings) / "ask_examples.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return []
