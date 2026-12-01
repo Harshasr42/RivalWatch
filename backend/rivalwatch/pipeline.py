@@ -81,6 +81,7 @@ class Pipeline:
         self.bus = bus or EventBus()
         self.collector_factory = collector_factory or (lambda screenshots: Collector(settings, screenshots))
         self.tuned = load_tuned_params(settings.tuned_params_path) if settings.tuned_params_path else None
+        self.post_run: list[Callable[[int], object]] = []  # Tier 2 hooks (visual diff, alerts, moves); never fatal
 
     def params(self, **overrides) -> RunParams:
         p = RunParams(retry_limit=self.settings.retry_limit,
@@ -152,6 +153,12 @@ class Pipeline:
             run = s.get(store.Run, run_id)
             run.status, run.finished_at, run.stats = status, store.now(), stats
             s.commit()
+        for hook in self.post_run if status == "done" else []:
+            try:
+                self.log(run_id, "post-run intelligence", result=hook(run_id))
+            except Exception as e:  # Tier 2 failures are logged, never fail the run
+                self.log(run_id, f"post-run step failed: {type(e).__name__}: {e}", level="warn",
+                         trace=traceback.format_exc())
         self.log(run_id, f"run {status}", level="info" if status == "done" else "error", stats=stats)
         self.bus.finish(run_id)
         return stats
@@ -221,7 +228,8 @@ class Pipeline:
                                   confidence=conf, model_id=ex.model_id,
                                   embed_model_id=self.llm.embed_model_id if params.mode == "hybrid" else None,
                                   attempts=ex.attempts, rejections=ex.rejections,
-                                  previous_snapshot_id=prev.id if prev else None)
+                                  previous_snapshot_id=prev.id if prev else None,
+                                  sampling=self.llm.sampling() if hasattr(self.llm, "sampling") else None)
             out = done(snap, PageOutcome(page_id, PageStatus.OK, model_called=True))
             if prev:
                 out.changes = self._persist_changes(run_id, page_id, prev, snap, ex.profile, conf, params)

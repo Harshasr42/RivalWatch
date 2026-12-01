@@ -127,6 +127,163 @@
       "variant": "failing page (HTTP 500)", "expected_status": {"before": "collection_failure", "after": "collection_failure"},
       "before": null, "after": null, "expected_changes": [], "must_not_count": []
     },
+    {
+      "id": "ledgerly/compare",
+      "site": "ledgerly",
+      "split": "tuning",
+      "page": "compare",
+      "path": "/compare",
+      "kind": "pricing",
+      "variant": "HARD (Sprint 2): plan comparison table; prices in table cells + yearly price in prose (trap); usage add-on in prose (not a tier; trap); price change 29 -> 35; Approvals workflow added to Pro; cookie banner",
+      "expected_status": {
+        "before": "ok",
+        "after": "ok"
+      },
+      "before": {
+        "value_proposition": null,
+        "target_market": null,
+        "features": [],
+        "pricing_tiers": [
+          {
+            "name": "Starter",
+            "price": 0,
+            "currency": "USD",
+            "period": "month",
+            "included": [
+              "Up to 2 bank accounts",
+              "Community forum support"
+            ]
+          },
+          {
+            "name": "Pro",
+            "price": 29,
+            "currency": "USD",
+            "period": "month",
+            "included": [
+              "Unlimited bank accounts",
+              "Month-end close checklist",
+              "Email support"
+            ]
+          },
+          {
+            "name": "Enterprise",
+            "price": null,
+            "currency": null,
+            "period": null,
+            "included": [
+              "Unlimited bank accounts",
+              "Month-end close checklist",
+              "Approvals workflow",
+              "Dedicated success manager"
+            ]
+          }
+        ],
+        "open_roles": []
+      },
+      "after": {
+        "value_proposition": null,
+        "target_market": null,
+        "features": [],
+        "pricing_tiers": [
+          {
+            "name": "Starter",
+            "price": 0,
+            "currency": "USD",
+            "period": "month",
+            "included": [
+              "Up to 2 bank accounts",
+              "Community forum support"
+            ]
+          },
+          {
+            "name": "Pro",
+            "price": 35,
+            "currency": "USD",
+            "period": "month",
+            "included": [
+              "Unlimited bank accounts",
+              "Month-end close checklist",
+              "Approvals workflow",
+              "Email support"
+            ]
+          },
+          {
+            "name": "Enterprise",
+            "price": null,
+            "currency": null,
+            "period": null,
+            "included": [
+              "Unlimited bank accounts",
+              "Month-end close checklist",
+              "Approvals workflow",
+              "Dedicated success manager"
+            ]
+          }
+        ],
+        "open_roles": []
+      },
+      "expected_changes": [
+        {
+          "field": "pricing_tiers",
+          "type": "Modified",
+          "key": "Pro",
+          "note": "USD 29 -> 35 /month"
+        },
+        {
+          "field": "pricing_tiers.included",
+          "type": "Added",
+          "key": "Pro: Approvals workflow"
+        }
+      ],
+      "must_not_count": [
+        {
+          "field": "pricing_tiers",
+          "key": "Payments add-on",
+          "reason": "usage add-on is not a plan (0.10 -> 0.08 per transaction is out of schema)"
+        }
+      ]
+    },
+    {
+      "id": "ledgerly/agencies",
+      "site": "ledgerly",
+      "split": "tuning",
+      "page": "agencies",
+      "path": "/solutions/agencies",
+      "kind": "other",
+      "variant": "HARD (Sprint 2): noisy solutions page (breadcrumb, webinar aside, testimonial, related links); hedged target market; negative claim (payroll is NOT built: must not be a feature); unchanged",
+      "expected_status": {
+        "before": "ok",
+        "after": "unchanged"
+      },
+      "before": {
+        "value_proposition": {
+          "accept": [
+            "Your clients' books, without the spreadsheet chaos"
+          ]
+        },
+        "target_market": {
+          "accept": [
+            "Agencies and freelancers juggling many clients"
+          ]
+        },
+        "features": [
+          "Switch between client workspaces in one click",
+          "Clients approve their own transactions",
+          "Branded monthly client report"
+        ],
+        "pricing_tiers": [],
+        "open_roles": []
+      },
+      "after_same_as_before": true,
+      "expected_changes": [],
+      "must_not_count": [
+        {
+          "field": "*",
+          "key": "*",
+          "reason": "unchanged page"
+        }
+      ]
+    },
 
     {
       "id": "stackpulse/home", "site": "stackpulse", "split": "heldout", "page": "home", "path": "/", "kind": "home",

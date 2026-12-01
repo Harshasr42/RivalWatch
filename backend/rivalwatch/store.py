@@ -38,6 +38,9 @@ class Company(Base):
     is_baseline: Mapped[bool] = mapped_column(Boolean, default=False)
     schedule: Mapped[str] = mapped_column(String(10), default="manual")  # manual | daily | weekly
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    # External intelligence: official domain (default: host of base_url) + known name variants for entity resolution
+    domain: Mapped[str | None] = mapped_column(String(200))
+    aliases: Mapped[list | None] = mapped_column(JSON(none_as_null=True))
     __table_args__ = (Index("one_baseline", "is_baseline", unique=True, sqlite_where=text("is_baseline = 1"),
                             postgresql_where=text("is_baseline")),)
 
@@ -101,6 +104,7 @@ class Snapshot(Base):
     screenshot_path: Mapped[str | None] = mapped_column(String(1000))
     elapsed_ms: Mapped[int | None] = mapped_column(Integer)
     previous_snapshot_id: Mapped[int | None] = mapped_column(Integer)
+    sampling: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))  # temperature / seed / draw
 
 
 class Change(Base):
@@ -143,6 +147,192 @@ class Setting(Base):
     __tablename__ = "settings"
     key: Mapped[str] = mapped_column(String(50), primary_key=True)
     value: Mapped[str] = mapped_column(String(500))
+
+
+# ---- Tier 2 ------------------------------------------------------------------------------------
+class Move(Base):
+    """Strategic move (feature 9). Shown only when the rule/evidence gate passed (gate_passed)."""
+    __tablename__ = "moves"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"), index=True)
+    type: Mapped[str] = mapped_column(String(30))
+    significance: Mapped[str] = mapped_column(String(10))  # low | medium | high
+    so_what: Mapped[str] = mapped_column(Text)
+    confidence: Mapped[float | None] = mapped_column(Float)
+    source: Mapped[str] = mapped_column(String(20))  # llm+gate | rules
+    model_id: Mapped[str | None] = mapped_column(String(100))
+    gate_passed: Mapped[bool] = mapped_column(Boolean, default=False)
+    gate: Mapped[dict] = mapped_column(JSON, default=dict)  # checks + reasons
+    review_status: Mapped[str] = mapped_column(String(12), default="pending")  # pending|confirmed|rejected
+    occurred_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class MoveEvidence(Base):
+    __tablename__ = "move_evidence"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    move_id: Mapped[int] = mapped_column(ForeignKey("moves.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(12))  # change | external | profile
+    ref_id: Mapped[int] = mapped_column(Integer)
+    excerpt: Mapped[str | None] = mapped_column(Text)
+    url: Mapped[str | None] = mapped_column(String(1000))
+    ts: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reliability: Mapped[float | None] = mapped_column(Float)
+
+
+class VisualChange(Base):
+    __tablename__ = "visual_changes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    page_id: Mapped[int] = mapped_column(ForeignKey("pages.id", ondelete="CASCADE"), index=True)
+    old_snapshot_id: Mapped[int] = mapped_column(ForeignKey("snapshots.id", ondelete="CASCADE"))
+    new_snapshot_id: Mapped[int] = mapped_column(ForeignKey("snapshots.id", ondelete="CASCADE"))
+    changed_pct: Mapped[float] = mapped_column(Float)
+    regions: Mapped[list] = mapped_column(JSON, default=list)  # [{x, y, w, h}] in new-screenshot pixels
+    diff_path: Mapped[str | None] = mapped_column(String(1000))
+    significant: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    __table_args__ = (UniqueConstraint("old_snapshot_id", "new_snapshot_id"),)
+
+
+class Battlecard(Base):
+    __tablename__ = "battlecards"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"), index=True)
+    content: Mapped[dict] = mapped_column(JSON)  # {sections: {name: [{text, citations: [ref]}]}, evidence: {ref: {...}}}
+    source: Mapped[str] = mapped_column(String(20))
+    model_id: Mapped[str | None] = mapped_column(String(100))
+    edited: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Briefing(Base):
+    __tablename__ = "briefings"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    period_start: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    period_end: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    content: Mapped[dict] = mapped_column(JSON)
+    source: Mapped[str] = mapped_column(String(20))
+    model_id: Mapped[str | None] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class AlertRule(Base):
+    __tablename__ = "alert_rules"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    kind: Mapped[str] = mapped_column(String(30))  # pricing_change | high_move | competitor | external_event
+    company_id: Mapped[int | None] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"))
+    channels: Mapped[list] = mapped_column(JSON, default=lambda: ["in_app"])
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Alert(Base):
+    __tablename__ = "alerts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rule_id: Mapped[int | None] = mapped_column(ForeignKey("alert_rules.id", ondelete="SET NULL"))
+    company_id: Mapped[int | None] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(300))
+    body: Mapped[str] = mapped_column(Text)
+    ref_type: Mapped[str] = mapped_column(String(12))  # change | move | external
+    ref_id: Mapped[int] = mapped_column(Integer)
+    deliveries: Mapped[dict] = mapped_column(JSON, default=dict)  # channel -> sent | not_configured | error: ...
+    read: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    __table_args__ = (UniqueConstraint("rule_id", "ref_type", "ref_id"),)
+
+
+class EvidenceChunk(Base):
+    """Retrieval index for Ask RivalWatch (feature 16): one row per evidence excerpt."""
+    __tablename__ = "evidence_index"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    source_type: Mapped[str] = mapped_column(String(12))  # snapshot | external
+    source_id: Mapped[int] = mapped_column(Integer)
+    field: Mapped[str | None] = mapped_column(String(40))
+    text: Mapped[str] = mapped_column(Text)
+    url: Mapped[str | None] = mapped_column(String(1000))
+    ts: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    embedding: Mapped[list | None] = mapped_column(JSON(none_as_null=True))
+    embed_model_id: Mapped[str | None] = mapped_column(String(100))
+    key: Mapped[str] = mapped_column(String(64), unique=True)  # sha256(source_type, source_id, field, text)
+
+
+class CompetitorSuggestion(Base):
+    __tablename__ = "competitor_suggestions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    url: Mapped[str] = mapped_column(String(500))
+    reason: Mapped[str] = mapped_column(Text)
+    similarity: Mapped[float | None] = mapped_column(Float)
+    verification: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(12), default="suggested")  # suggested | approved | dismissed
+    company_id: Mapped[int | None] = mapped_column(Integer)  # set when approved
+    model_id: Mapped[str | None] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    __table_args__ = (UniqueConstraint("url"),)
+
+
+# ---- External intelligence (feature 18) ---------------------------------------------------------
+class ExternalItem(Base):
+    __tablename__ = "external_items"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"), index=True)
+    source: Mapped[str] = mapped_column(String(20))  # gdelt | gnews | hn | reddit | github | wikidata | grounding
+    kind: Mapped[str] = mapped_column(String(12))  # news | social | release | repo | fact
+    url: Mapped[str] = mapped_column(String(1000))
+    canonical_url: Mapped[str] = mapped_column(String(1000))
+    title: Mapped[str] = mapped_column(Text)
+    summary: Mapped[str | None] = mapped_column(Text)
+    publisher: Mapped[str | None] = mapped_column(String(200))
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    event_type: Mapped[str | None] = mapped_column(String(20))  # funding | leadership | launch | acquisition | ...
+    sentiment: Mapped[float | None] = mapped_column(Float)
+    reliability: Mapped[float] = mapped_column(Float)
+    reliability_tier: Mapped[str] = mapped_column(String(12))
+    resolution: Mapped[str] = mapped_column(String(10))  # matched | possible | discarded
+    resolution_score: Mapped[float] = mapped_column(Float)
+    resolution_reasons: Mapped[list] = mapped_column(JSON, default=list)
+    cluster_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    is_primary: Mapped[bool] = mapped_column(Boolean, default=True)  # representative of its duplicate cluster
+    also_reported_by: Mapped[list] = mapped_column(JSON, default=list)
+    review_status: Mapped[str] = mapped_column(String(12), default="pending")  # pending|confirmed|rejected
+    raw: Mapped[dict] = mapped_column(JSON, default=dict)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    __table_args__ = (UniqueConstraint("company_id", "source", "url"),)
+
+
+class CompanyFact(Base):
+    __tablename__ = "company_facts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"), index=True)
+    key: Mapped[str] = mapped_column(String(30))  # founded | hq | founders | employees | industry | parent | website
+    value: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(20))
+    source_url: Mapped[str | None] = mapped_column(String(1000))
+    as_of: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolution: Mapped[str] = mapped_column(String(10), default="matched")
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    __table_args__ = (UniqueConstraint("company_id", "key", "source"),)
+
+
+class Coverage(Base):
+    __tablename__ = "coverage"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"), index=True)
+    source: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(14))  # ok | needs_key | unavailable | error | capped | offline
+    detail: Mapped[str | None] = mapped_column(Text)
+    items: Mapped[int] = mapped_column(Integer, default=0)
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    __table_args__ = (UniqueConstraint("company_id", "source"),)
+
+
+class GroundingUsage(Base):
+    __tablename__ = "grounding_usage"
+    month: Mapped[str] = mapped_column(String(7), primary_key=True)  # YYYY-MM
+    calls: Mapped[int] = mapped_column(Integer, default=0)
 
 
 def make_session_factory(db_url: str) -> sessionmaker[Session]:

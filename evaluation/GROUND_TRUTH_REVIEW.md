@@ -23,6 +23,8 @@ How to check one entry:
 | ledgerly/careers | tuning | ☐ | n/a | n/a | ☐ | ☐ | ☐ | | |
 | ledgerly/internal | tuning | n/a | n/a | n/a | n/a | n/a | ☐ | | |
 | ledgerly/status | tuning | n/a | n/a | n/a | n/a | n/a | ☐ | | |
+| ledgerly/compare | tuning (hard) | ☐ | n/a | ☐ | ☐ | ☐ | ☐ | | |
+| ledgerly/agencies | tuning (hard) | ☐ | ☐ | n/a | ☐ | ☐ | ☐ | | |
 | stackpulse/home | heldout | ☐ | ☐ | n/a | ☐ | ☐ | ☐ | | |
 | stackpulse/pricing | heldout | ☐ | n/a | ☐ | ☐ | ☐ | ☐ | | |
 | stackpulse/features | heldout | ☐ | n/a | n/a | ☐ | ☐ | ☐ | | |

@@ -20,6 +20,8 @@ Rules:
 - features: distinct product capabilities named on the page (short names, no marketing filler).
 - pricing_tiers: each plan with name, numeric price (null for "contact sales"/custom), ISO currency,
   period ("month", "year", "one-time" or null), and the included items listed for that plan.
+- Never copy pricing-plan contents into "features": what a plan includes goes ONLY in that plan's "included".
+- Use a different evidence excerpt for each field; one sentence must not be the evidence for two different fields.
 - open_roles: job openings listed on the page (title, department, location if stated).
 - self_confidence: your confidence 0-1 that the item is correct and directly supported.
 

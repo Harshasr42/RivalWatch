@@ -84,8 +84,10 @@ RETRYABLE = {429, 500, 503, 504}
 class GeminiClient:
     provider = "gemini"
 
+    temperature = 0.0  # lowest supported: minimises run-to-run variance (Sprint 1 finding F5)
+
     def __init__(self, api_key: str, model_id: str, embed_model_id: str, max_rpm: int, cache_dir: Path,
-                 max_attempts: int = 6):
+                 max_attempts: int = 6, seed: int | None = 42, draw: int = 0):
         from google import genai
 
         self._genai = genai
@@ -95,8 +97,18 @@ class GeminiClient:
         self.limiter = RateLimiter(max_rpm)
         self.cache = DiskCache(cache_dir / "llm")
         self.max_attempts = max_attempts
+        self.seed = seed
+        self.seed_supported: bool | None = None if seed is not None else False  # None = not yet known
+        # Draw index is part of every cache key: draw i never reads draw j's answers (independent evaluation runs),
+        # while re-running the same draw is fully cached.
+        self.draw = draw
         self.stats = {"api_calls": 0, "cache_hits": 0, "retries_429_503": 0}
         self._stats_lock = threading.Lock()
+
+    def sampling(self) -> dict:
+        """Settings recorded in results.json / snapshot metadata."""
+        return {"temperature": self.temperature, "seed": self.seed, "seed_supported": self.seed_supported,
+                "draw": self.draw}
 
     def _bump(self, k: str, n: int = 1) -> None:
         with self._stats_lock:
@@ -143,17 +155,28 @@ class GeminiClient:
         return base + random.uniform(0, 1.0)
 
     def generate_json(self, prompt: str, json_schema: dict, version: str) -> Result[str]:
-        key = DiskCache.key("gen", self.model_id, version, prompt)
+        key = DiskCache.key("gen", self.model_id, version, f"draw{self.draw}", prompt)
         if (hit := self.cache.get(key)) is not None:
             self._bump("cache_hits")
             return Ok(hit)
         types = self._genai.types
-        cfg = types.GenerateContentConfig(response_mime_type="application/json",
-                                          response_json_schema=json_schema, temperature=0)
-        res = self._call(lambda: self.client.models.generate_content(model=self.model_id, contents=prompt,
-                                                                     config=cfg))
+
+        def call():
+            cfg = types.GenerateContentConfig(response_mime_type="application/json", response_json_schema=json_schema,
+                                              temperature=self.temperature, seed=self.seed)
+            return self._call(lambda: self.client.models.generate_content(model=self.model_id, contents=prompt,
+                                                                         config=cfg))
+
+        res = call()
+        if isinstance(res, Err) and self.seed is not None and "seed" in res.reason.lower():
+            log.warning("model %s rejected the seed parameter (%s); continuing without a seed", self.model_id,
+                        res.reason[:120])
+            self.seed, self.seed_supported = None, False
+            res = call()
         if isinstance(res, Err):
             return res
+        if self.seed is not None:
+            self.seed_supported = True
         text = res.value.text or ""
         self.cache.put(key, text)
         return Ok(text)
@@ -161,7 +184,7 @@ class GeminiClient:
     def embed(self, texts: list[str]) -> Result[list[list[float]]]:
         out: list[list[float] | None] = []
         missing: list[int] = []
-        keys = [DiskCache.key("emb", self.embed_model_id, t) for t in texts]
+        keys = [DiskCache.key("emb", self.embed_model_id, f"draw{self.draw}", t) for t in texts]
         for i, k in enumerate(keys):
             hit = self.cache.get(k)
             out.append(hit)
@@ -198,6 +221,10 @@ class FakeLLM:
     def __init__(self, responder: Callable[[str], str]):
         self.responder = responder
         self.stats = {"api_calls": 0, "cache_hits": 0, "retries_429_503": 0}
+        self.draw = 0
+
+    def sampling(self) -> dict:
+        return {"temperature": None, "seed": None, "seed_supported": False, "draw": self.draw, "note": "deterministic fake"}
 
     def generate_json(self, prompt: str, json_schema: dict, version: str) -> Result[str]:
         self.stats["api_calls"] += 1
@@ -220,4 +247,4 @@ def make_llm(settings) -> LLM | None:
     if not settings.gemini_api_key:
         return None
     return GeminiClient(settings.gemini_api_key, settings.model_id, settings.embed_model_id,
-                        settings.max_rpm, settings.cache_dir)
+                        settings.max_rpm, settings.cache_dir, seed=settings.llm_seed)

@@ -42,10 +42,16 @@ EVAL_DIR = Path(__file__).parent
 SPLIT_LABELS = {
     "tuning": "tuning set",
     "heldout": "development set (not blind)",
+    "blind": "blind held-out set",
 }
-SPLIT_NOTE = ("Detector design decisions (roles never paired; strategic fields never auto-hidden; tuned params loaded "
-              "at startup) were made on 2026-11-30 AFTER inspecting results on this set, so it is no longer blind. "
-              "Final paper numbers must come from the fresh blind held-out set planned for Sprint 2.")
+SPLIT_NOTES = {
+    "heldout": ("Detector design decisions (roles never paired; strategic fields never auto-hidden; tuned params loaded "
+                "at startup) were made on 2026-11-30 AFTER inspecting results on this set, so it is no longer blind. "
+                "Paper numbers come only from the blind held-out set."),
+    "blind": ("Authored and frozen (fixtures/blind/MANIFEST.sha256, verified before this run) on 2026-12-01 before any "
+              "Sprint 2 tuning; never used for tuning or design decisions. Caveat: written by the same team/agent that "
+              "built the system, so it is blind to tuning, not independent of the authors."),
+}
 MODEL_NOTE = ("Extraction used gemini-3.5-flash-lite and embeddings gemini-embedding-2 because gemini-2.5-flash was retired "
               "for new keys (404) and every full flash model (3.5-3.8) returned 503 'high demand' during the 2026-11-30 "
               "session. Re-run on another model with: backend/.venv/Scripts/python -m evaluation.evaluate "
@@ -59,6 +65,10 @@ EXPECTED_DISCOVERY = {
                    "careers": "/jobs"},
     "quillbase": {"home": "/", "pricing": "/pricing", "features": "/features", "changelog": "/releases",
                   "careers": "/careers"},
+    "tallyforge": {"home": "/", "pricing": "/pricing", "features": "/platform", "changelog": "/updates",
+                   "careers": "/careers"},
+    "brightdock": {"home": "/", "pricing": "/plans", "features": "/features", "changelog": "/changelog",
+                   "careers": "/join-us"},
 }
 
 
@@ -88,6 +98,13 @@ def validator_suite() -> dict:
         "hallucinated evidence": json.dumps({"features": [
             {"value": "AI forecasting", "evidence": "Forecast cash flow with AI"},
             {"value": "Payroll", "evidence": "Run payroll in 120 countries"}]}),
+        "R5a plan items copied into features": json.dumps({
+            "pricing_tiers": [{**tier, "included": ["Unlimited bank accounts", "Email support"]}],
+            "features": [{"value": "Unlimited bank accounts", "evidence": "Unlimited bank accounts"},
+                         {"value": "Email support", "evidence": "Email support"}]}),
+        "R5b evidence reused across fields": json.dumps({
+            "value_proposition": {"value": "Unlimited accounts", "evidence": "Unlimited bank accounts"},
+            "features": [{"value": "Unlimited bank accounts", "evidence": "Unlimited bank accounts"}]}),
     }
     valid = {
         "correct profile": json.dumps(good),
@@ -108,10 +125,10 @@ def validator_suite() -> dict:
     }
 
 
-def hash_stability() -> dict:
+def hash_stability(split: str | None = None) -> dict:
     """Static HTML only: pages whose after-text must equal before-text vs pages with seeded text changes."""
     rows = []
-    for e in gt.load():
+    for e in gt.load(split):
         if e["before"] is None or e.get("js_rendered"):
             continue
         root = FIXTURES / e["split"] / e["site"]
@@ -125,10 +142,12 @@ def hash_stability() -> dict:
     return {"pages": len(rows), "correct": sum(r["correct"] for r in rows), "detail": rows}
 
 
-def discovery_eval(server: FixtureServer, settings) -> dict:
+def discovery_eval(server: FixtureServer, settings, split: str | None = None) -> dict:
     tp = fp = fn = 0
     detail = {}
     for site, exp in EXPECTED_DISCOVERY.items():
+        if split and SITES[site]["split"] != split:
+            continue
         res = discover(server.origins[site], settings)
         found = {} if isinstance(res, Err) else {d.kind: d.url.removeprefix(server.origins[site]) or "/"
                                                  for d in res.value}
@@ -180,8 +199,8 @@ def tune_thresholds(entries, embed) -> dict:
 # =============================================================================================
 # End-to-end: fixture server -> real pipeline (collector, cleaner, hash, extractor, validator, detector)
 # =============================================================================================
-def run_end_to_end(entries: list[dict], server: FixtureServer, settings, llm, params: dict) -> dict:
-    db = ROOT / "data" / "eval" / f"eval-{int(time.time())}.db"
+def run_end_to_end(entries: list[dict], server: FixtureServer, settings, llm, params: dict, tag: str = "") -> dict:
+    db = ROOT / "data" / "eval" / f"eval-{int(time.time())}{'-' + tag if tag else ''}.db"
     sessions = store.make_session_factory(f"sqlite:///{db.as_posix()}")
     pipe = Pipeline(settings, sessions, llm)
     run_params = pipe.params(mode="hybrid", reworded_threshold=params["reworded_threshold"],
@@ -342,7 +361,7 @@ def tune_weights(items: list[dict]) -> dict:
     keys = list(DEFAULT_WEIGHTS)
     best = None
     for combo in itertools.product(range(11), repeat=3):
-        if sum(combo) > 10:
+        if sum(combo) > 9 or min(combo) < 1:  # every signal keeps weight >= 0.1 (no degenerate single-signal fit)
             continue
         w = dict(zip(keys, [c / 10 for c in combo] + [(10 - sum(combo)) / 10], strict=True))
         b = sum((score(i["components"], w) - i["correct"]) ** 2 for i in items) / len(items)
@@ -354,7 +373,7 @@ def tune_weights(items: list[dict]) -> dict:
     return {"chosen": best[1], "brier": round(best[0], 4), "items": len(items),
             "default_brier": round(sum((score(i["components"], DEFAULT_WEIGHTS) - i["correct"]) ** 2
                                        for i in items) / len(items), 4),
-            "objective": "min Brier score on tuning-split extracted items (grid step 0.1 on the simplex)"}
+            "objective": "min Brier score on tuning-split extracted items (grid step 0.1 on the simplex, every weight >= 0.1)"}
 
 
 def timing(entries, e2e) -> dict:
@@ -393,7 +412,7 @@ def make_llm(provider: str, settings):  # settings already carry any --model / -
     if not settings.gemini_api_key:
         sys.exit("GEMINI_API_KEY is not set in .env - cannot run a real-Gemini evaluation.")
     return GeminiClient(settings.gemini_api_key, settings.model_id, settings.embed_model_id, settings.max_rpm,
-                        settings.cache_dir)
+                        settings.cache_dir, seed=settings.llm_seed)
 
 
 def load_tuned() -> dict:
@@ -408,9 +427,78 @@ def load_tuned() -> dict:
             "weights": DEFAULT_WEIGHTS, "source": "UNTUNED defaults (run --tune first)"}
 
 
+def tier2_metrics(split: str, llm, draws: int) -> dict:
+    """Tier 2 + external-intelligence metrics (moves, hiring, visual, entity resolution, dedupe)."""
+    from .eval_tier2 import run as run_tier2
+
+    return run_tier2(split, llm, draws)
+
+
+# =============================================================================================
+# Repeated draws (Sprint 2): k independent runs, reported as mean and range (min-max)
+# =============================================================================================
+SKIP_KEYS = {"detail", "per_page", "grid", "false_alarms", "missed", "bins", "eval_db", "per_run", "chosen",
+             "with_model_call", "unchanged_hash_skip", "failed_or_blocked", "all"}
+
+
+def _leaves(d, prefix=""):
+    if isinstance(d, dict):
+        for k, v in d.items():
+            if k not in SKIP_KEYS:
+                yield from _leaves(v, f"{prefix}.{k}" if prefix else k)
+    elif isinstance(d, (int, float)) and not isinstance(d, bool):
+        yield prefix, d
+
+
+def aggregate(per_draw: list[dict]) -> dict:
+    """Every numeric metric -> {mean, min, max, values} across draws (None-valued draws are listed, not averaged)."""
+    paths: dict[str, list] = {}
+    for i, d in enumerate(per_draw):
+        for path, v in _leaves(d):
+            paths.setdefault(path, [None] * len(per_draw))[i] = v
+    out = {}
+    for path, vals in paths.items():
+        xs = [v for v in vals if v is not None]
+        out[path] = {"mean": round(statistics.mean(xs), 4), "min": min(xs), "max": max(xs), "values": vals,
+                     "n": len(xs)}
+    return out
+
+
+def one_draw(entries, server, settings, llm, params, draw: int):
+    llm.draw = draw
+    before = dict(llm.stats)
+    t0 = time.monotonic()
+    cd = {"note": "detector alone, fed hand-written GT profiles (isolates detection from extraction)",
+          "rule": detect_on_gt(entries, "rule", None, params["reworded_threshold"], params["pair_threshold"]),
+          "hybrid": detect_on_gt(entries, "hybrid", llm.embed, params["reworded_threshold"], params["pair_threshold"]),
+          "depends_on_llm": True}
+    e2e = run_end_to_end(entries, server, settings, llm, params, tag=f"d{draw}")
+    extraction, items = extraction_metrics(entries, e2e)
+    out = {
+        "draw": draw,
+        "change_detection_on_ground_truth_profiles": cd,
+        "end_to_end": {
+            "collection": collection_metrics(entries, e2e),
+            "extraction": {**extraction, "depends_on_llm": True},
+            "change_detection": {**e2e_detection(entries, e2e, llm, params), "depends_on_llm": True},
+            "confidence_calibration": {**calibration(items, params["weights"], settings.low_confidence_threshold),
+                                       "depends_on_llm": True},
+            "time_per_page": timing(entries, e2e),
+            "hashing": hashing(e2e),
+            "eval_db": e2e["db"],
+        },
+        "llm_calls": {k: llm.stats[k] - before.get(k, 0) for k in llm.stats},
+        "wall_time_s": round(time.monotonic() - t0, 1),
+    }
+    return out, items, e2e
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tune", action="store_true")
+    ap.add_argument("--tune", action="store_true", help="tune on the TUNING split only")
+    ap.add_argument("--split", choices=["heldout", "blind"], default="heldout",
+                    help="heldout = development set (not blind); blind = frozen blind set (paper numbers)")
+    ap.add_argument("--draws", type=int, default=3, help="independent LLM draws (>=3 for any reported number)")
     ap.add_argument("--provider", choices=["auto", "gemini", "fake"], default="auto")
     ap.add_argument("--model", help="extraction model id (default: MODEL_ID from .env)")
     ap.add_argument("--embed-model", help="embedding model id (default: EMBED_MODEL_ID from .env)")
@@ -418,6 +506,12 @@ def main() -> None:
     import logging
 
     logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    split = "tuning" if args.tune else args.split
+    if split == "blind":
+        from .freeze import verify
+
+        if probs := verify():
+            sys.exit("blind set does not match MANIFEST.sha256 - refusing to run:\n  " + "\n  ".join(probs))
 
     base = get_settings()
     update = {"timeout": 5.0, "request_delay": 0.1, "tuned_params_path": None}  # eval passes params explicitly
@@ -427,58 +521,58 @@ def main() -> None:
         update["embed_model_id"] = args.embed_model
     settings = base.model_copy(update=update)
     llm = make_llm(args.provider, settings)
-    for_paper = llm.provider == "gemini"
-    print(f"provider={llm.provider} model={llm.model_id} embed={llm.embed_model_id} for_paper={for_paper}")
-    split = "tuning" if args.tune else "heldout"
+    for_paper = llm.provider == "gemini" and args.draws >= 3
+    print(f"provider={llm.provider} model={llm.model_id} embed={llm.embed_model_id} split={split} "
+          f"draws={args.draws} for_paper={for_paper}")
     entries = gt.load(split)
     t_start = time.monotonic()
 
-    # Fixed ports -> identical URLs in prompts -> disk-cache hits on re-runs (no repeated model calls).
+    # Fixed ports -> identical URLs in prompts -> disk-cache hits when the same draw is re-run.
     with FixtureServer(slow_seconds=8.0, base_port=8201) as server:
         if args.tune:
-            thr = tune_thresholds(entries, llm.embed)
-            print("thresholds:", thr["chosen"])
-            params = {"reworded_threshold": thr["chosen"]["reworded_threshold"],
-                      "pair_threshold": thr["chosen"]["pair_threshold"], "weights": DEFAULT_WEIGHTS}
-            e2e = run_end_to_end(entries, server, settings, llm, params)
-            _, items = extraction_metrics(entries, e2e)
+            grids, items = [], []
+            for d in range(args.draws):
+                llm.draw = d
+                grids.append(tune_thresholds(entries, llm.embed)["grid"])
+            mean_grid = []
+            for cells in zip(*grids, strict=True):
+                c0 = cells[0]
+                mean_grid.append({"reworded_threshold": c0["reworded_threshold"], "pair_threshold": c0["pair_threshold"],
+                                  "f1": round(statistics.mean(c["f1"] for c in cells), 4),
+                                  "f1_per_draw": [c["f1"] for c in cells]})
+            best = max(mean_grid, key=lambda g: (g["f1"], -abs(g["reworded_threshold"] - 0.88),
+                                                  -abs(g["pair_threshold"] - 0.70)))
+            thr = {"chosen": best, "grid_size": len(mean_grid), "grid": mean_grid,
+                   "objective": f"max MEAN hybrid change-detection F1 over {args.draws} draws on the tuning split; "
+                                "ties -> closest to defaults (0.88 / 0.70)"}
+            print("thresholds:", best)
+            params = {"reworded_threshold": best["reworded_threshold"], "pair_threshold": best["pair_threshold"],
+                      "weights": DEFAULT_WEIGHTS}
+            per_draw = []
+            for d in range(args.draws):
+                res, its, _ = one_draw(entries, server, settings, llm, params, d)
+                per_draw.append(res)
+                items += its
             w = tune_weights(items)
             print("weights:", w["chosen"])
             out = {"generated_at": now_iso(), "split": "tuning", "provider": llm.provider, "model_id": llm.model_id,
-                   "embed_model_id": llm.embed_model_id, "not_for_paper": not for_paper,
-                   "thresholds": thr, "weights": w, "llm_stats": llm.stats}
-            target = TUNED if for_paper else EVAL_DIR / "tuned_params.smoke.json"
-            target.write_text(json.dumps(out, indent=2), "utf-8")
+                   "embed_model_id": llm.embed_model_id, "prompt_version": PROMPT_VERSION, "draws": args.draws,
+                   "sampling": {**llm.sampling(), "draw": list(range(args.draws))},
+                   "not_for_paper": not for_paper, "thresholds": thr, "weights": w,
+                   "tuning_split_aggregate": aggregate([{"end_to_end": p["end_to_end"]} for p in per_draw]),
+                   "llm_stats": llm.stats}
+            target = TUNED if llm.provider == "gemini" else EVAL_DIR / "tuned_params.smoke.json"
+            target.write_text(json.dumps(out, indent=2, default=str), "utf-8")
             print(f"wrote {target.relative_to(ROOT)}")
             return
 
         tuned = load_tuned()
         params = {k: tuned[k] for k in ("reworded_threshold", "pair_threshold", "weights")}
-        module = {
-            "validator": validator_suite(),
-            "hash_stability": hash_stability(),
-            "discovery": discovery_eval(server, settings),
-            "change_detection_on_ground_truth_profiles": {
-                "note": "detector alone, fed hand-written GT profiles (isolates detection from extraction)",
-                "rule": detect_on_gt(entries, "rule", None, params["reworded_threshold"], params["pair_threshold"]),
-                "hybrid": detect_on_gt(entries, "hybrid", llm.embed, params["reworded_threshold"],
-                                       params["pair_threshold"]),
-                "depends_on_llm": True,
-            },
-        }
-        e2e = run_end_to_end(entries, server, settings, llm, params)
-        extraction, items = extraction_metrics(entries, e2e)
-        end_to_end = {
-            "collection": collection_metrics(entries, e2e),
-            "extraction": {**extraction, "depends_on_llm": True},
-            "change_detection": {**e2e_detection(entries, e2e, llm, params), "depends_on_llm": True},
-            "confidence_calibration": {**calibration(items, params["weights"], settings.low_confidence_threshold),
-                                       "depends_on_llm": True},
-            "time_per_page": timing(entries, e2e),
-            "hashing": hashing(e2e),
-            "eval_db": e2e["db"],
-        }
+        deterministic = {"validator": validator_suite(), "hash_stability": hash_stability(split),
+                         "discovery": discovery_eval(server, settings, split), "deterministic": True}
+        per_draw = [one_draw(entries, server, settings, llm, params, d)[0] for d in range(args.draws)]
 
+    tier2 = tier2_metrics(split, llm, args.draws)
     results = {
         "generated_at": now_iso(),
         "provider": llm.provider,
@@ -486,10 +580,12 @@ def main() -> None:
         "embed_model_id": llm.embed_model_id,
         "prompt_version": PROMPT_VERSION,
         "schema_version": SCHEMA_VERSION,
+        "sampling": {**llm.sampling(), "draw": list(range(args.draws))},
+        "draws": args.draws,
         "not_for_paper": not for_paper,
         "split": split,
         "split_label": SPLIT_LABELS[split],
-        "split_note": SPLIT_NOTE if split == "heldout" else None,
+        "split_note": SPLIT_NOTES.get(split),
         "model_note": MODEL_NOTE,
         "fixture_pages": len(entries),
         "params": tuned,
@@ -497,43 +593,47 @@ def main() -> None:
         "llm_stats": llm.stats,
         "wall_time_s": round(time.monotonic() - t_start, 1),
         "environment": {"python": platform.python_version(), "os": platform.platform()},
-        "module_level": module,
-        "end_to_end": end_to_end,
-        "not_measured_in_sprint_1": ["move-classification accuracy", "entity-resolution accuracy",
-                                     "duplicate-story removal"],
+        "module_level": deterministic,
+        "per_draw": per_draw,
+        "aggregate": aggregate(per_draw),
+        "tier2": tier2,
     }
-    name = "results.json" if for_paper else "results.smoke.json"
+    name = {"blind": "results.json", "heldout": "results.dev.json"}[split] if for_paper else f"results.{split}.smoke.json"
     (EVAL_DIR / name).write_text(json.dumps(results, indent=2, default=str), "utf-8")
     print(f"wrote evaluation/{name}")
     if for_paper:
         from .report import write_markdown
 
-        write_markdown(results, EVAL_DIR / "RESULTS.md")
+        write_markdown(EVAL_DIR)
         print("wrote evaluation/RESULTS.md")
     summary(results)
 
 
 def summary(r: dict) -> None:
-    m, e = r["module_level"], r["end_to_end"]
-    cd = m["change_detection_on_ground_truth_profiles"]
-    print(f"\n== {r['provider']} / {r['model_id']}  (not_for_paper={r['not_for_paper']}) ==")
+    a = r["aggregate"]
+
+    def s(path):
+        x = a.get(path)
+        return "-" if x is None else f"{x['mean']:.3f} ({x['min']:.3f}-{x['max']:.3f})"
+
+    m = r["module_level"]
+    print(f"\n== {r['provider']} / {r['model_id']} / {r['split_label']} / {r['draws']} draws "
+          f"(not_for_paper={r['not_for_paper']}) ==  sampling={r['sampling']}")
     print(f"validator: {m['validator']['malformed_rejected']}/{m['validator']['malformed_cases']} malformed rejected, "
-          f"{m['validator']['valid_falsely_rejected']}/{m['validator']['valid_cases']} valid falsely rejected")
-    print(f"hash stability: {m['hash_stability']['correct']}/{m['hash_stability']['pages']}   "
-          f"discovery F1: {m['discovery']['f1']}")
-    print(f"detector on GT  rule F1={cd['rule']['f1']} (fp={cd['rule']['fp']})   "
-          f"hybrid F1={cd['hybrid']['f1']} (fp={cd['hybrid']['fp']})")
-    c = e["collection"]
-    print(f"collection: rendered {c['rendered']}/{c['page_fetches_attempted']}, status correct "
-          f"{c['status_correct']}/{c['page_fetches_attempted']}, JS {c['js_pages_rendered_with_content']}/{c['js_pages']}")
-    print(f"extraction micro: {e['extraction']['micro']}")
-    d = e["change_detection"]
+          f"{m['validator']['valid_falsely_rejected']}/{m['validator']['valid_cases']} valid falsely rejected; "
+          f"hash stability {m['hash_stability']['correct']}/{m['hash_stability']['pages']}; "
+          f"discovery F1 {m['discovery']['f1']}")
+    print("detector on GT   rule F1", s("change_detection_on_ground_truth_profiles.rule.f1"),
+          " hybrid F1", s("change_detection_on_ground_truth_profiles.hybrid.f1"))
+    print("extraction micro F1", s("end_to_end.extraction.micro.f1"))
     for mode in ("rule", "hybrid"):
-        x = d[mode]
-        print(f"e2e detection {mode:>6}: {x['tp']} hit / {x['fn']} missed / {x['fp']} false alarms (F1 {x['f1']})")
-    print(f"calibration: ECE={e['confidence_calibration'].get('ece')} brier={e['confidence_calibration'].get('brier')}")
-    print(f"hashing: saved {e['hashing']['total_saved']}/{e['hashing']['total_without_hashing']} model calls")
-    print(f"time/page: {e['time_per_page']['with_model_call']} | skip {e['time_per_page']['unchanged_hash_skip']}")
+        print(f"e2e {mode:>6}: F1 {s(f'end_to_end.change_detection.{mode}.f1')}  "
+              f"tp {s(f'end_to_end.change_detection.{mode}.tp')}  fp {s(f'end_to_end.change_detection.{mode}.fp')}  "
+              f"fn {s(f'end_to_end.change_detection.{mode}.fn')}")
+    print("calibration ECE", s("end_to_end.confidence_calibration.ece"), " Brier",
+          s("end_to_end.confidence_calibration.brier"))
+    for k, v in (r.get("tier2") or {}).items():
+        print(f"tier2 {k}: {v.get('headline', '') if isinstance(v, dict) else v}")
 
 
 if __name__ == "__main__":

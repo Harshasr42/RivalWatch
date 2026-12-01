@@ -33,15 +33,15 @@ def test_algorithm_end_to_end(server, settings, oracle_llm):
 
     server.version = "before"
     s1 = pipe.execute(pipe.create_run(cid), params=params)
-    assert s1["ok"] == 5 and s1["robots_blocked"] == 1 and s1["collection_failure"] == 1
+    assert s1["ok"] == 7 and s1["robots_blocked"] == 1 and s1["collection_failure"] == 1
 
     server.version = "after"
     r2 = pipe.create_run(cid)
     s2 = pipe.execute(r2, params=params)
-    assert s2["unchanged"] == 1 and s2["model_calls_saved"] == 1  # visual-only changelog skipped the model
+    assert s2["unchanged"] == 2 and s2["model_calls_saved"] == 2  # visual-only changelog + unchanged agencies page
 
     s3 = pipe.execute(pipe.create_run(cid), params=params)
-    assert s3["unchanged"] == 5 and s3["model_calls"] == 0  # nothing changed -> zero model calls
+    assert s3["unchanged"] == 7 and s3["model_calls"] == 0  # nothing changed -> zero model calls
 
     with sessions() as s:
         snap = s.scalars(select(store.Snapshot).where(store.Snapshot.run_id == r2,

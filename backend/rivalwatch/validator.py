@@ -4,6 +4,11 @@ Rejection rules (documented for the paper):
   R1 not valid JSON                      R2 does not match the Profile schema (types, ranges, currency)
   R3 any item with empty evidence        R4 more than half of the items have evidence that cannot be
                                             found (even approximately) in the page text -> hallucination
+  R5 field-group contamination (Sprint 2, cause of the Sprint 1 0.71 draw):
+     R5a pricing-plan items copied into `features`: at least 2 features (or every feature) whose value or evidence
+         tokens are all contained in one plan's included item or plan evidence.
+     R5b one evidence excerpt reused across different field groups (value_proposition, target_market, features,
+         pricing_tiers, open_roles). Identical excerpts within one group are allowed.
 Single unmatched excerpts are NOT rejected; they lower that field's confidence instead.
 """
 import json
@@ -50,4 +55,36 @@ def validate(raw: str, page_text: str) -> Result[Profile]:
         if unmatched * 2 > len(items):
             return Err("R4_hallucinated_evidence",
                        f"{unmatched}/{len(items)} evidence excerpts not found in page text")
+    if (r5 := contamination(profile)) is not None:
+        return r5
     return Ok(profile)
+
+
+def _key(s: str) -> str:
+    return " ".join(re.findall(r"[a-z0-9]+", (s or "").lower()))
+
+
+def contamination(profile: Profile) -> Err | None:
+    plan = [set(_key(x).split()) for t in profile.pricing_tiers for x in (*t.included, t.evidence)]
+    plan = [p for p in plan if p]
+
+    def in_plan(s: str) -> bool:  # all tokens of the feature appear in one plan item ("Bank accounts" in
+        toks = set(_key(s).split())  # "Unlimited Bank accounts"; tuned on ledgerly/compare, Sprint 2)
+        return bool(toks) and any(toks <= p for p in plan)
+
+    copied = [f.value for f in profile.features if in_plan(f.value) or in_plan(f.evidence)]
+    if copied and (len(copied) >= 2 or len(copied) == len(profile.features)):
+        return Err("R5_plan_items_in_features",
+                   f"{len(copied)} pricing-plan item(s) were copied into features ({', '.join(copied[:3])}); "
+                   "plan contents belong only in pricing_tiers[].included")
+    groups: dict[str, set[str]] = {}
+    for field, _, it in profile.items():
+        k = _key(it.evidence)
+        if k:
+            groups.setdefault(k, set()).add(field)
+    shared = next(((k, g) for k, g in groups.items() if len(g) > 1), None)
+    if shared:
+        return Err("R5_evidence_reused_across_fields",
+                   f"the same evidence excerpt is used for {', '.join(sorted(shared[1]))}: \"{shared[0][:80]}\"; "
+                   "each field needs the excerpt that states it")
+    return None

@@ -2,7 +2,7 @@
 Absent fields stay empty (None / []), never inferred."""
 from pydantic import BaseModel, Field, field_validator
 
-PROMPT_VERSION = "p1"
+PROMPT_VERSION = "p2"  # p2 (Sprint 2): R5 rules stated in the prompt
 SCHEMA_VERSION = "s1"
 
 

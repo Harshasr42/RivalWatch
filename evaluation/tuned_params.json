@@ -1,535 +1,1632 @@
 {
-  "generated_at": "2026-11-30T17:54:33+00:00",
+  "generated_at": "2026-12-01T14:19:19+00:00",
   "split": "tuning",
   "provider": "gemini",
   "model_id": "gemini-3.5-flash-lite",
   "embed_model_id": "gemini-embedding-2",
+  "prompt_version": "p2",
+  "draws": 3,
+  "sampling": {
+    "temperature": 0.0,
+    "seed": 42,
+    "seed_supported": true,
+    "draw": [
+      0,
+      1,
+      2
+    ]
+  },
   "not_for_paper": false,
   "thresholds": {
     "chosen": {
       "reworded_threshold": 0.84,
       "pair_threshold": 0.7,
       "f1": 1.0,
-      "tp": 6,
-      "fp": 0,
-      "fn": 0
+      "f1_per_draw": [
+        1.0,
+        1.0,
+        1.0
+      ]
     },
     "grid_size": 62,
-    "objective": "max hybrid change-detection F1 on tuning split; ties -> closest to defaults (0.88 / 0.70)",
     "grid": [
       {
         "reworded_threshold": 0.8,
         "pair_threshold": 0.5,
-        "f1": 0.9091,
-        "tp": 5,
-        "fp": 0,
-        "fn": 1
+        "f1": 0.9333,
+        "f1_per_draw": [
+          0.9333,
+          0.9333,
+          0.9333
+        ]
       },
       {
         "reworded_threshold": 0.8,
         "pair_threshold": 0.55,
-        "f1": 0.9091,
-        "tp": 5,
-        "fp": 0,
-        "fn": 1
+        "f1": 0.9333,
+        "f1_per_draw": [
+          0.9333,
+          0.9333,
+          0.9333
+        ]
       },
       {
         "reworded_threshold": 0.8,
         "pair_threshold": 0.6,
-        "f1": 0.9091,
-        "tp": 5,
-        "fp": 0,
-        "fn": 1
+        "f1": 0.9333,
+        "f1_per_draw": [
+          0.9333,
+          0.9333,
+          0.9333
+        ]
       },
       {
         "reworded_threshold": 0.8,
         "pair_threshold": 0.65,
-        "f1": 0.9091,
-        "tp": 5,
-        "fp": 0,
-        "fn": 1
+        "f1": 0.9333,
+        "f1_per_draw": [
+          0.9333,
+          0.9333,
+          0.9333
+        ]
       },
       {
         "reworded_threshold": 0.8,
         "pair_threshold": 0.7,
-        "f1": 0.9091,
-        "tp": 5,
-        "fp": 0,
-        "fn": 1
+        "f1": 0.9333,
+        "f1_per_draw": [
+          0.9333,
+          0.9333,
+          0.9333
+        ]
       },
       {
         "reworded_threshold": 0.8,
         "pair_threshold": 0.75,
-        "f1": 0.9091,
-        "tp": 5,
-        "fp": 0,
-        "fn": 1
+        "f1": 0.9333,
+        "f1_per_draw": [
+          0.9333,
+          0.9333,
+          0.9333
+        ]
       },
       {
         "reworded_threshold": 0.82,
         "pair_threshold": 0.5,
-        "f1": 0.9091,
-        "tp": 5,
-        "fp": 0,
-        "fn": 1
+        "f1": 0.9333,
+        "f1_per_draw": [
+          0.9333,
+          0.9333,
+          0.9333
+        ]
       },
       {
         "reworded_threshold": 0.82,
         "pair_threshold": 0.55,
-        "f1": 0.9091,
-        "tp": 5,
-        "fp": 0,
-        "fn": 1
+        "f1": 0.9333,
+        "f1_per_draw": [
+          0.9333,
+          0.9333,
+          0.9333
+        ]
       },
       {
         "reworded_threshold": 0.82,
         "pair_threshold": 0.6,
-        "f1": 0.9091,
-        "tp": 5,
-        "fp": 0,
-        "fn": 1
+        "f1": 0.9333,
+        "f1_per_draw": [
+          0.9333,
+          0.9333,
+          0.9333
+        ]
       },
       {
         "reworded_threshold": 0.82,
         "pair_threshold": 0.65,
-        "f1": 0.9091,
-        "tp": 5,
-        "fp": 0,
-        "fn": 1
+        "f1": 0.9333,
+        "f1_per_draw": [
+          0.9333,
+          0.9333,
+          0.9333
+        ]
       },
       {
         "reworded_threshold": 0.82,
         "pair_threshold": 0.7,
-        "f1": 0.9091,
-        "tp": 5,
-        "fp": 0,
-        "fn": 1
+        "f1": 0.9333,
+        "f1_per_draw": [
+          0.9333,
+          0.9333,
+          0.9333
+        ]
       },
       {
         "reworded_threshold": 0.82,
         "pair_threshold": 0.75,
-        "f1": 0.9091,
-        "tp": 5,
-        "fp": 0,
-        "fn": 1
+        "f1": 0.9333,
+        "f1_per_draw": [
+          0.9333,
+          0.9333,
+          0.9333
+        ]
       },
       {
         "reworded_threshold": 0.82,
         "pair_threshold": 0.8,
-        "f1": 0.9091,
-        "tp": 5,
-        "fp": 0,
-        "fn": 1
+        "f1": 0.9333,
+        "f1_per_draw": [
+          0.9333,
+          0.9333,
+          0.9333
+        ]
       },
       {
         "reworded_threshold": 0.84,
         "pair_threshold": 0.5,
         "f1": 1.0,
-        "tp": 6,
-        "fp": 0,
-        "fn": 0
+        "f1_per_draw": [
+          1.0,
+          1.0,
+          1.0
+        ]
       },
       {
         "reworded_threshold": 0.84,
         "pair_threshold": 0.55,
         "f1": 1.0,
-        "tp": 6,
-        "fp": 0,
-        "fn": 0
+        "f1_per_draw": [
+          1.0,
+          1.0,
+          1.0
+        ]
       },
       {
         "reworded_threshold": 0.84,
         "pair_threshold": 0.6,
         "f1": 1.0,
-        "tp": 6,
-        "fp": 0,
-        "fn": 0
+        "f1_per_draw": [
+          1.0,
+          1.0,
+          1.0
+        ]
       },
       {
         "reworded_threshold": 0.84,
         "pair_threshold": 0.65,
         "f1": 1.0,
-        "tp": 6,
-        "fp": 0,
-        "fn": 0
+        "f1_per_draw": [
+          1.0,
+          1.0,
+          1.0
+        ]
       },
       {
         "reworded_threshold": 0.84,
         "pair_threshold": 0.7,
         "f1": 1.0,
-        "tp": 6,
-        "fp": 0,
-        "fn": 0
+        "f1_per_draw": [
+          1.0,
+          1.0,
+          1.0
+        ]
       },
       {
         "reworded_threshold": 0.84,
         "pair_threshold": 0.75,
         "f1": 1.0,
-        "tp": 6,
-        "fp": 0,
-        "fn": 0
+        "f1_per_draw": [
+          1.0,
+          1.0,
+          1.0
+        ]
       },
       {
         "reworded_threshold": 0.84,
         "pair_threshold": 0.8,
         "f1": 1.0,
-        "tp": 6,
-        "fp": 0,
-        "fn": 0
+        "f1_per_draw": [
+          1.0,
+          1.0,
+          1.0
+        ]
       },
       {
         "reworded_threshold": 0.86,
         "pair_threshold": 0.5,
-        "f1": 0.9231,
-        "tp": 6,
-        "fp": 1,
-        "fn": 0
+        "f1": 0.9412,
+        "f1_per_draw": [
+          0.9412,
+          0.9412,
+          0.9412
+        ]
       },
       {
         "reworded_threshold": 0.86,
         "pair_threshold": 0.55,
-        "f1": 0.9231,
-        "tp": 6,
-        "fp": 1,
-        "fn": 0
+        "f1": 0.9412,
+        "f1_per_draw": [
+          0.9412,
+          0.9412,
+          0.9412
+        ]
       },
       {
         "reworded_threshold": 0.86,
         "pair_threshold": 0.6,
-        "f1": 0.9231,
-        "tp": 6,
-        "fp": 1,
-        "fn": 0
+        "f1": 0.9412,
+        "f1_per_draw": [
+          0.9412,
+          0.9412,
+          0.9412
+        ]
       },
       {
         "reworded_threshold": 0.86,
         "pair_threshold": 0.65,
-        "f1": 0.9231,
-        "tp": 6,
-        "fp": 1,
-        "fn": 0
+        "f1": 0.9412,
+        "f1_per_draw": [
+          0.9412,
+          0.9412,
+          0.9412
+        ]
       },
       {
         "reworded_threshold": 0.86,
         "pair_threshold": 0.7,
-        "f1": 0.9231,
-        "tp": 6,
-        "fp": 1,
-        "fn": 0
+        "f1": 0.9412,
+        "f1_per_draw": [
+          0.9412,
+          0.9412,
+          0.9412
+        ]
       },
       {
         "reworded_threshold": 0.86,
         "pair_threshold": 0.75,
-        "f1": 0.9231,
-        "tp": 6,
-        "fp": 1,
-        "fn": 0
+        "f1": 0.9412,
+        "f1_per_draw": [
+          0.9412,
+          0.9412,
+          0.9412
+        ]
       },
       {
         "reworded_threshold": 0.86,
         "pair_threshold": 0.8,
-        "f1": 0.9231,
-        "tp": 6,
-        "fp": 1,
-        "fn": 0
+        "f1": 0.9412,
+        "f1_per_draw": [
+          0.9412,
+          0.9412,
+          0.9412
+        ]
       },
       {
         "reworded_threshold": 0.88,
         "pair_threshold": 0.5,
-        "f1": 0.9231,
-        "tp": 6,
-        "fp": 1,
-        "fn": 0
+        "f1": 0.9412,
+        "f1_per_draw": [
+          0.9412,
+          0.9412,
+          0.9412
+        ]
       },
       {
         "reworded_threshold": 0.88,
         "pair_threshold": 0.55,
-        "f1": 0.9231,
-        "tp": 6,
-        "fp": 1,
-        "fn": 0
+        "f1": 0.9412,
+        "f1_per_draw": [
+          0.9412,
+          0.9412,
+          0.9412
+        ]
       },
       {
         "reworded_threshold": 0.88,
         "pair_threshold": 0.6,
-        "f1": 0.9231,
-        "tp": 6,
-        "fp": 1,
-        "fn": 0
+        "f1": 0.9412,
+        "f1_per_draw": [
+          0.9412,
+          0.9412,
+          0.9412
+        ]
       },
       {
         "reworded_threshold": 0.88,
         "pair_threshold": 0.65,
-        "f1": 0.9231,
-        "tp": 6,
-        "fp": 1,
-        "fn": 0
+        "f1": 0.9412,
+        "f1_per_draw": [
+          0.9412,
+          0.9412,
+          0.9412
+        ]
       },
       {
         "reworded_threshold": 0.88,
         "pair_threshold": 0.7,
-        "f1": 0.9231,
-        "tp": 6,
-        "fp": 1,
-        "fn": 0
+        "f1": 0.9412,
+        "f1_per_draw": [
+          0.9412,
+          0.9412,
+          0.9412
+        ]
       },
       {
         "reworded_threshold": 0.88,
         "pair_threshold": 0.75,
-        "f1": 0.9231,
-        "tp": 6,
-        "fp": 1,
-        "fn": 0
+        "f1": 0.9412,
+        "f1_per_draw": [
+          0.9412,
+          0.9412,
+          0.9412
+        ]
       },
       {
         "reworded_threshold": 0.88,
         "pair_threshold": 0.8,
-        "f1": 0.9231,
-        "tp": 6,
-        "fp": 1,
-        "fn": 0
+        "f1": 0.9412,
+        "f1_per_draw": [
+          0.9412,
+          0.9412,
+          0.9412
+        ]
       },
       {
         "reworded_threshold": 0.9,
         "pair_threshold": 0.5,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.9,
         "pair_threshold": 0.55,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.9,
         "pair_threshold": 0.6,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.9,
         "pair_threshold": 0.65,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.9,
         "pair_threshold": 0.7,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.9,
         "pair_threshold": 0.75,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.9,
         "pair_threshold": 0.8,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.92,
         "pair_threshold": 0.5,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.92,
         "pair_threshold": 0.55,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.92,
         "pair_threshold": 0.6,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.92,
         "pair_threshold": 0.65,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.92,
         "pair_threshold": 0.7,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.92,
         "pair_threshold": 0.75,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.92,
         "pair_threshold": 0.8,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.94,
         "pair_threshold": 0.5,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.94,
         "pair_threshold": 0.55,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.94,
         "pair_threshold": 0.6,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.94,
         "pair_threshold": 0.65,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.94,
         "pair_threshold": 0.7,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.94,
         "pair_threshold": 0.75,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.94,
         "pair_threshold": 0.8,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.96,
         "pair_threshold": 0.5,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.96,
         "pair_threshold": 0.55,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.96,
         "pair_threshold": 0.6,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.96,
         "pair_threshold": 0.65,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.96,
         "pair_threshold": 0.7,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.96,
         "pair_threshold": 0.75,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       },
       {
         "reworded_threshold": 0.96,
         "pair_threshold": 0.8,
-        "f1": 0.8571,
-        "tp": 6,
-        "fp": 2,
-        "fn": 0
+        "f1": 0.8889,
+        "f1_per_draw": [
+          0.8889,
+          0.8889,
+          0.8889
+        ]
       }
-    ]
+    ],
+    "objective": "max MEAN hybrid change-detection F1 over 3 draws on the tuning split; ties -> closest to defaults (0.88 / 0.70)"
   },
   "weights": {
     "chosen": {
-      "evidence": 0.2,
-      "match": 0.4,
-      "retry": 0.15,
-      "self": 0.25
+      "evidence": 0.1,
+      "match": 0.1,
+      "retry": 0.3,
+      "self": 0.5
     },
-    "brier": 0.0312,
-    "items": 32,
-    "default_brier": 0.0312,
-    "objective": "min Brier score on tuning-split extracted items (grid step 0.1 on the simplex)"
+    "brier": 0.0597,
+    "items": 129,
+    "default_brier": 0.0638,
+    "objective": "min Brier score on tuning-split extracted items (grid step 0.1 on the simplex, every weight >= 0.1)"
+  },
+  "tuning_split_aggregate": {
+    "end_to_end.collection.page_fetches_attempted": {
+      "mean": 18,
+      "min": 18,
+      "max": 18,
+      "values": [
+        18,
+        18,
+        18
+      ],
+      "n": 3
+    },
+    "end_to_end.collection.rendered": {
+      "mean": 14,
+      "min": 14,
+      "max": 14,
+      "values": [
+        14,
+        14,
+        14
+      ],
+      "n": 3
+    },
+    "end_to_end.collection.status_correct": {
+      "mean": 18,
+      "min": 18,
+      "max": 18,
+      "values": [
+        18,
+        18,
+        18
+      ],
+      "n": 3
+    },
+    "end_to_end.collection.js_pages_rendered_with_content": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.collection.js_pages": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.pages_extracted": {
+      "mean": 12,
+      "min": 12,
+      "max": 12,
+      "values": [
+        12,
+        12,
+        12
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.tp": {
+      "mean": 3,
+      "min": 3,
+      "max": 3,
+      "values": [
+        3,
+        3,
+        3
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.fp": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.precision": {
+      "mean": 0.75,
+      "min": 0.75,
+      "max": 0.75,
+      "values": [
+        0.75,
+        0.75,
+        0.75
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.f1": {
+      "mean": 0.8571,
+      "min": 0.8571,
+      "max": 0.8571,
+      "values": [
+        0.8571,
+        0.8571,
+        0.8571
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.tp": {
+      "mean": 3,
+      "min": 3,
+      "max": 3,
+      "values": [
+        3,
+        3,
+        3
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.tp": {
+      "mean": 15,
+      "min": 15,
+      "max": 15,
+      "values": [
+        15,
+        15,
+        15
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.fp": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.fn": {
+      "mean": 5,
+      "min": 5,
+      "max": 5,
+      "values": [
+        5,
+        5,
+        5
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.precision": {
+      "mean": 0.8824,
+      "min": 0.8824,
+      "max": 0.8824,
+      "values": [
+        0.8824,
+        0.8824,
+        0.8824
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.recall": {
+      "mean": 0.75,
+      "min": 0.75,
+      "max": 0.75,
+      "values": [
+        0.75,
+        0.75,
+        0.75
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.f1": {
+      "mean": 0.8108,
+      "min": 0.8108,
+      "max": 0.8108,
+      "values": [
+        0.8108,
+        0.8108,
+        0.8108
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.tp": {
+      "mean": 13,
+      "min": 13,
+      "max": 13,
+      "values": [
+        13,
+        13,
+        13
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.tp": {
+      "mean": 35,
+      "min": 35,
+      "max": 35,
+      "values": [
+        35,
+        35,
+        35
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.fp": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.precision": {
+      "mean": 0.9722,
+      "min": 0.9722,
+      "max": 0.9722,
+      "values": [
+        0.9722,
+        0.9722,
+        0.9722
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.f1": {
+      "mean": 0.9859,
+      "min": 0.9859,
+      "max": 0.9859,
+      "values": [
+        0.9859,
+        0.9859,
+        0.9859
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.tp": {
+      "mean": 6,
+      "min": 6,
+      "max": 6,
+      "values": [
+        6,
+        6,
+        6
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.tp": {
+      "mean": 75,
+      "min": 75,
+      "max": 75,
+      "values": [
+        75,
+        75,
+        75
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.fp": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.fn": {
+      "mean": 5,
+      "min": 5,
+      "max": 5,
+      "values": [
+        5,
+        5,
+        5
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.precision": {
+      "mean": 0.9494,
+      "min": 0.9494,
+      "max": 0.9494,
+      "values": [
+        0.9494,
+        0.9494,
+        0.9494
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.recall": {
+      "mean": 0.9375,
+      "min": 0.9375,
+      "max": 0.9375,
+      "values": [
+        0.9375,
+        0.9375,
+        0.9375
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.f1": {
+      "mean": 0.9434,
+      "min": 0.9434,
+      "max": 0.9434,
+      "values": [
+        0.9434,
+        0.9434,
+        0.9434
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.matched": {
+      "mean": 13,
+      "min": 13,
+      "max": 13,
+      "values": [
+        13,
+        13,
+        13
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.price_correct": {
+      "mean": 13,
+      "min": 13,
+      "max": 13,
+      "values": [
+        13,
+        13,
+        13
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.period_correct": {
+      "mean": 13,
+      "min": 13,
+      "max": 13,
+      "values": [
+        13,
+        13,
+        13
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.currency_correct": {
+      "mean": 9,
+      "min": 9,
+      "max": 9,
+      "values": [
+        9,
+        9,
+        9
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.currency_n": {
+      "mean": 9,
+      "min": 9,
+      "max": 9,
+      "values": [
+        9,
+        9,
+        9
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.price_accuracy": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.period_accuracy": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.currency_accuracy": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.validator_rejections_of_model_outputs": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.model_attempts": {
+      "mean": 14,
+      "min": 14,
+      "max": 14,
+      "values": [
+        14,
+        14,
+        14
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.tp": {
+      "mean": 7,
+      "min": 7,
+      "max": 7,
+      "values": [
+        7,
+        7,
+        7
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.fp": {
+      "mean": 15,
+      "min": 15,
+      "max": 15,
+      "values": [
+        15,
+        15,
+        15
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.fn": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.precision": {
+      "mean": 0.3182,
+      "min": 0.3182,
+      "max": 0.3182,
+      "values": [
+        0.3182,
+        0.3182,
+        0.3182
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.recall": {
+      "mean": 0.875,
+      "min": 0.875,
+      "max": 0.875,
+      "values": [
+        0.875,
+        0.875,
+        0.875
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.f1": {
+      "mean": 0.4667,
+      "min": 0.4667,
+      "max": 0.4667,
+      "values": [
+        0.4667,
+        0.4667,
+        0.4667
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.low_priority_review_items": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.missed_but_in_low_priority_queue": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.recall_including_low_priority_queue": {
+      "mean": 0.875,
+      "min": 0.875,
+      "max": 0.875,
+      "values": [
+        0.875,
+        0.875,
+        0.875
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.tp": {
+      "mean": 7,
+      "min": 7,
+      "max": 7,
+      "values": [
+        7,
+        7,
+        7
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.fp": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.fn": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.precision": {
+      "mean": 0.875,
+      "min": 0.875,
+      "max": 0.875,
+      "values": [
+        0.875,
+        0.875,
+        0.875
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.recall": {
+      "mean": 0.875,
+      "min": 0.875,
+      "max": 0.875,
+      "values": [
+        0.875,
+        0.875,
+        0.875
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.f1": {
+      "mean": 0.875,
+      "min": 0.875,
+      "max": 0.875,
+      "values": [
+        0.875,
+        0.875,
+        0.875
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.low_priority_review_items": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.missed_but_in_low_priority_queue": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.recall_including_low_priority_queue": {
+      "mean": 0.875,
+      "min": 0.875,
+      "max": 0.875,
+      "values": [
+        0.875,
+        0.875,
+        0.875
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.items": {
+      "mean": 43,
+      "min": 43,
+      "max": 43,
+      "values": [
+        43,
+        43,
+        43
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.accuracy": {
+      "mean": 0.9302,
+      "min": 0.9302,
+      "max": 0.9302,
+      "values": [
+        0.9302,
+        0.9302,
+        0.9302
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.ece": {
+      "mean": 0.0585,
+      "min": 0.0585,
+      "max": 0.0585,
+      "values": [
+        0.0585,
+        0.0585,
+        0.0585
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.brier": {
+      "mean": 0.0638,
+      "min": 0.0638,
+      "max": 0.0638,
+      "values": [
+        0.0638,
+        0.0638,
+        0.0638
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.low_conf_threshold": {
+      "mean": 0.6,
+      "min": 0.6,
+      "max": 0.6,
+      "values": [
+        0.6,
+        0.6,
+        0.6
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.flagged": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.flagged_that_were_wrong": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.wrong_total": {
+      "mean": 3,
+      "min": 3,
+      "max": 3,
+      "values": [
+        3,
+        3,
+        3
+      ],
+      "n": 3
+    },
+    "end_to_end.hashing.total_saved": {
+      "mean": 9,
+      "min": 9,
+      "max": 9,
+      "values": [
+        9,
+        9,
+        9
+      ],
+      "n": 3
+    },
+    "end_to_end.hashing.total_without_hashing": {
+      "mean": 21,
+      "min": 21,
+      "max": 21,
+      "values": [
+        21,
+        21,
+        21
+      ],
+      "n": 3
+    },
+    "end_to_end.hashing.saved_pct": {
+      "mean": 42.9,
+      "min": 42.9,
+      "max": 42.9,
+      "values": [
+        42.9,
+        42.9,
+        42.9
+      ],
+      "n": 3
+    }
   },
   "llm_stats": {
-    "api_calls": 0,
-    "cache_hits": 1710,
-    "retries_429_503": 0
+    "api_calls": 7,
+    "cache_hits": 6693,
+    "retries_429_503": 1
   }
 }

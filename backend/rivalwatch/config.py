@@ -19,11 +19,18 @@ class Settings(BaseSettings):
     timeout: float = 30.0
     request_delay: float = 1.5
     max_rpm: int = 10
+    llm_seed: int | None = 42  # fixed sampling seed (dropped automatically if a model rejects it)
     grounding_enabled: bool = False
+    grounding_monthly_cap: int = 300  # hard stop well below the free grounded-request allowance
 
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
     smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_to: str = ""
     reddit_client_id: str = ""
     reddit_client_secret: str = ""
     github_token: str = ""

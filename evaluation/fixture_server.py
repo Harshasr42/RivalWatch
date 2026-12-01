@@ -18,7 +18,9 @@ SITES: dict[str, dict] = {
         "split": "tuning",
         "routes": {"/": "index.html", "/pricing": "pricing.html", "/features": "features.html",
                    "/changelog": "changelog.html", "/careers": "careers.html",
-                   "/internal/roadmap": "internal/roadmap.html"},
+                   "/internal/roadmap": "internal/roadmap.html",
+                   # Sprint 2 hard tuning pages (not linked from nav/sitemap; tracked as custom URLs)
+                   "/compare": "compare.html", "/solutions/agencies": "agencies.html"},
         "fail": {"/status"},
         "slow": set(),
     },
