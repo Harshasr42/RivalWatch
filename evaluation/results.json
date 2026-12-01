@@ -1,27 +1,38 @@
 {
-  "generated_at": "2026-11-30T17:55:45+00:00",
+  "generated_at": "2026-12-01T15:16:54+00:00",
   "provider": "gemini",
   "model_id": "gemini-3.5-flash-lite",
   "embed_model_id": "gemini-embedding-2",
-  "prompt_version": "p1",
+  "prompt_version": "p2",
   "schema_version": "s1",
+  "sampling": {
+    "temperature": 0.0,
+    "seed": 42,
+    "seed_supported": true,
+    "draw": [
+      0,
+      1,
+      2
+    ]
+  },
+  "draws": 3,
   "not_for_paper": false,
-  "split": "heldout",
-  "split_label": "development set (not blind)",
-  "split_note": "Detector design decisions (roles never paired; strategic fields never auto-hidden; tuned params loaded at startup) were made on 2026-11-30 AFTER inspecting results on this set, so it is no longer blind. Final paper numbers must come from the fresh blind held-out set planned for Sprint 2.",
-  "model_note": "Extraction used gemini-3.5-flash-lite and embeddings gemini-embedding-2 because gemini-2.5-flash was retired for new keys (404) and every full flash model (3.5-3.8) returned 503 'high demand' during the 2026-11-30 session. Re-run on another model with: backend/.venv/Scripts/python -m evaluation.evaluate --model <id> --embed-model <id>",
+  "split": "blind",
+  "split_label": "blind held-out set",
+  "split_note": "Authored and frozen (fixtures/blind/MANIFEST.sha256, verified before this run) on 2026-12-01 before any Sprint 2 tuning; never used for tuning or design decisions. Caveat: written by the same team/agent that built the system, so it is blind to tuning, not independent of the authors.",
+  "model_note": "Extraction used gemini-3.5-flash-lite and embeddings gemini-embedding-2: gemini-2.5-flash is retired for new keys (404), and every full flash model (3.5-3.8) returned 503 'high demand' on 2026-11-30; gemini-3.8-flash was probed again on 2026-12-01 and still returned 503. Re-run on another model with: backend/.venv/Scripts/python -m evaluation.evaluate --model <id> --embed-model <id>",
   "fixture_pages": 13,
   "params": {
     "reworded_threshold": 0.84,
     "pair_threshold": 0.7,
     "weights": {
-      "evidence": 0.2,
-      "match": 0.4,
-      "retry": 0.15,
-      "self": 0.25
+      "evidence": 0.1,
+      "match": 0.1,
+      "retry": 0.3,
+      "self": 0.5
     },
     "source": "tuned_params.json",
-    "tuned_at": "2026-11-30T17:54:33+00:00",
+    "tuned_at": "2026-12-01T14:19:19+00:00",
     "tuned_provider": "gemini"
   },
   "settings": {
@@ -30,19 +41,19 @@
     "max_rpm": 10
   },
   "llm_stats": {
-    "api_calls": 0,
-    "cache_hits": 151,
-    "retries_429_503": 0
+    "api_calls": 112,
+    "cache_hits": 526,
+    "retries_429_503": 1
   },
-  "wall_time_s": 68.5,
+  "wall_time_s": 681.1,
   "environment": {
     "python": "3.13.3",
     "os": "Windows-11-10.0.26300-SP0"
   },
   "module_level": {
     "validator": {
-      "malformed_cases": 11,
-      "malformed_rejected": 11,
+      "malformed_cases": 13,
+      "malformed_rejected": 13,
       "valid_cases": 3,
       "valid_falsely_rejected": 0,
       "detail": {
@@ -57,982 +68,5507 @@
         "features as string": "R2_schema",
         "self_confidence > 1": "R2_schema",
         "hallucinated evidence": "R4_hallucinated_evidence",
+        "R5a plan items copied into features": "R5_plan_items_in_features",
+        "R5b evidence reused across fields": "R5_evidence_reused_across_fields",
         "[valid] correct profile": "accepted",
         "[valid] empty profile (all absent)": "accepted",
         "[valid] slightly paraphrased excerpt": "accepted"
       }
     },
     "hash_stability": {
-      "pages": 12,
-      "correct": 12,
+      "pages": 9,
+      "correct": 8,
       "detail": [
         {
-          "page": "ledgerly/home",
-          "variant": "seeded: reworded value proposition + repositioned target market",
+          "page": "tallyforge/home",
+          "variant": "seeded: subtle repositioning (SaaS -> AI-native) of value prop + target market; feature removed + added; cookie banner, testimonials, link-soup footer (noisy page)",
           "expected_same_hash": false,
           "same_hash": false,
           "correct": true
         },
         {
-          "page": "ledgerly/pricing",
-          "variant": "seeded: price change + new tier; reworded included item",
+          "page": "tallyforge/pricing",
+          "variant": "seeded: prices in running prose, usage-based Growth plan ($250 platform fee + 0.5% of billed revenue; GT price = the fixed fee); price change 250 -> 300; new tier Startup $99",
           "expected_same_hash": false,
           "same_hash": false,
           "correct": true
         },
         {
-          "page": "ledgerly/changelog",
-          "variant": "visual-only (CSS restyle, identical text)",
+          "page": "tallyforge/platform",
+          "variant": "seeded: feature list in a table; added feature; removed feature; reworded feature",
+          "expected_same_hash": false,
+          "same_hash": false,
+          "correct": true
+        },
+        {
+          "page": "tallyforge/updates",
+          "variant": "seeded: new changelog entry (launch)",
+          "expected_same_hash": false,
+          "same_hash": false,
+          "correct": true
+        },
+        {
+          "page": "tallyforge/careers",
+          "variant": "seeded: 3 new roles incl. a new Go-to-market department; near-duplicate role titles reordered (ordering-only)",
+          "expected_same_hash": false,
+          "same_hash": false,
+          "correct": true
+        },
+        {
+          "page": "brightdock/home",
+          "variant": "reworded value proposition only (must not count)",
+          "expected_same_hash": false,
+          "same_hash": false,
+          "correct": true
+        },
+        {
+          "page": "brightdock/plans",
+          "variant": "seeded: pricing as a comparison table with check marks, per-agent EUR prices billed annually; Starter loses Phone support; AI reply suggestions added to Pro and Enterprise",
+          "expected_same_hash": false,
+          "same_hash": false,
+          "correct": true
+        },
+        {
+          "page": "brightdock/changelog",
+          "variant": "formatting-only (markup + whitespace changed, identical rendered text)",
           "expected_same_hash": true,
-          "same_hash": true,
-          "correct": true
+          "same_hash": false,
+          "correct": false
         },
         {
-          "page": "ledgerly/careers",
-          "variant": "seeded: new roles",
+          "page": "brightdock/careers",
+          "variant": "seeded: expansion to DACH (3 Berlin roles, new Partnerships + Sales departments); near-duplicate support role swapped (Dutch -> German speaking): roles are identity items, so Removed + Added",
           "expected_same_hash": false,
           "same_hash": false,
-          "correct": true
-        },
-        {
-          "page": "stackpulse/home",
-          "variant": "seeded: repositioned value prop + target market; added feature; removed claim",
-          "expected_same_hash": false,
-          "same_hash": false,
-          "correct": true
-        },
-        {
-          "page": "stackpulse/pricing",
-          "variant": "seeded: price change + added included item; reworded included item",
-          "expected_same_hash": false,
-          "same_hash": false,
-          "correct": true
-        },
-        {
-          "page": "stackpulse/changelog",
-          "variant": "formatting-only (markup, classes, indentation, inline tags; identical text)",
-          "expected_same_hash": true,
-          "same_hash": true,
-          "correct": true
-        },
-        {
-          "page": "stackpulse/careers",
-          "variant": "seeded: new roles + removed role",
-          "expected_same_hash": false,
-          "same_hash": false,
-          "correct": true
-        },
-        {
-          "page": "quillbase/pricing",
-          "variant": "seeded: new tier; ordering-only reshuffle of tiers; reworded included item",
-          "expected_same_hash": false,
-          "same_hash": false,
-          "correct": true
-        },
-        {
-          "page": "quillbase/features",
-          "variant": "seeded: added feature; reworded feature",
-          "expected_same_hash": false,
-          "same_hash": false,
-          "correct": true
-        },
-        {
-          "page": "quillbase/changelog",
-          "variant": "unchanged",
-          "expected_same_hash": true,
-          "same_hash": true,
-          "correct": true
-        },
-        {
-          "page": "quillbase/careers",
-          "variant": "visual-only (CSS restyle, identical text)",
-          "expected_same_hash": true,
-          "same_hash": true,
           "correct": true
         }
       ]
     },
     "discovery": {
-      "tp": 15,
+      "tp": 10,
       "fp": 0,
       "fn": 0,
       "precision": 1.0,
       "recall": 1.0,
       "f1": 1.0,
       "detail": {
-        "ledgerly": {
+        "tallyforge": {
           "found": {
             "home": "/",
             "pricing": "/pricing",
-            "features": "/features",
-            "changelog": "/changelog",
+            "features": "/platform",
+            "changelog": "/updates",
             "careers": "/careers"
           },
           "expected": {
             "home": "/",
             "pricing": "/pricing",
-            "features": "/features",
-            "changelog": "/changelog",
+            "features": "/platform",
+            "changelog": "/updates",
             "careers": "/careers"
           }
         },
-        "stackpulse": {
+        "brightdock": {
           "found": {
             "home": "/",
-            "pricing": "/pricing",
-            "features": "/product/features",
+            "pricing": "/plans",
+            "features": "/features",
             "changelog": "/changelog",
-            "careers": "/jobs"
+            "careers": "/join-us"
           },
           "expected": {
             "home": "/",
-            "pricing": "/pricing",
-            "features": "/product/features",
+            "pricing": "/plans",
+            "features": "/features",
             "changelog": "/changelog",
-            "careers": "/jobs"
-          }
-        },
-        "quillbase": {
-          "found": {
-            "home": "/",
-            "pricing": "/pricing",
-            "features": "/features",
-            "changelog": "/releases",
-            "careers": "/careers"
-          },
-          "expected": {
-            "home": "/",
-            "pricing": "/pricing",
-            "features": "/features",
-            "changelog": "/releases",
-            "careers": "/careers"
+            "careers": "/join-us"
           }
         }
       }
     },
-    "change_detection_on_ground_truth_profiles": {
-      "note": "detector alone, fed hand-written GT profiles (isolates detection from extraction)",
-      "rule": {
-        "tp": 12,
-        "fp": 4,
-        "fn": 0,
-        "precision": 0.75,
-        "recall": 1.0,
-        "f1": 0.8571,
-        "per_page": {
-          "stackpulse/home": {
-            "tp": 4,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": [],
-            "reworded": [],
-            "semantic_error": null
-          },
-          "stackpulse/pricing": {
-            "tp": 2,
-            "fn": 0,
-            "fp": 1,
-            "missed": [],
-            "false_alarms": [
-              {
-                "field": "pricing_tiers.included",
-                "change_type": "Modified",
-                "item_key": "Free: 5 GB of logs each month",
-                "old_value": "5 GB logs per month",
-                "new_value": "5 GB of logs each month",
-                "similarity": 0.5714
-              }
-            ],
-            "reworded": [],
-            "semantic_error": null
-          },
-          "stackpulse/features": {
-            "tp": 1,
-            "fn": 0,
-            "fp": 1,
-            "missed": [],
-            "false_alarms": [
-              {
-                "field": "features",
-                "change_type": "Modified",
-                "item_key": "Lightning-fast log search",
-                "old_value": "Log search",
-                "new_value": "Lightning-fast log search",
-                "similarity": 0.5
-              }
-            ],
-            "reworded": [],
-            "semantic_error": null
-          },
-          "stackpulse/careers": {
-            "tp": 3,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": [],
-            "reworded": [],
-            "semantic_error": null
-          },
-          "quillbase/pricing": {
-            "tp": 1,
-            "fn": 0,
-            "fp": 1,
-            "missed": [],
-            "false_alarms": [
-              {
-                "field": "pricing_tiers.included",
-                "change_type": "Modified",
-                "item_key": "Plus: Full version history",
-                "old_value": "Version history",
-                "new_value": "Full version history",
-                "similarity": 0.6667
-              }
-            ],
-            "reworded": [],
-            "semantic_error": null
-          },
-          "quillbase/features": {
-            "tp": 1,
-            "fn": 0,
-            "fp": 1,
-            "missed": [],
-            "false_alarms": [
-              {
-                "field": "features",
-                "change_type": "Modified",
-                "item_key": "Ready-made page templates",
-                "old_value": "Page templates",
-                "new_value": "Ready-made page templates",
-                "similarity": 0.5
-              }
-            ],
-            "reworded": [],
-            "semantic_error": null
-          }
-        }
-      },
-      "hybrid": {
-        "tp": 11,
-        "fp": 0,
-        "fn": 1,
-        "precision": 1.0,
-        "recall": 0.9167,
-        "f1": 0.9565,
-        "per_page": {
-          "stackpulse/home": {
-            "tp": 3,
-            "fn": 1,
-            "fp": 0,
-            "missed": [
-              {
-                "field": "target_market",
-                "type": "Modified",
-                "key": "target_market",
-                "note": "platform teams -> SRE/on-call teams"
-              }
-            ],
-            "false_alarms": [],
-            "reworded": [
-              {
-                "key": "target_market",
-                "similarity": 0.871
-              }
-            ],
-            "semantic_error": null
-          },
-          "stackpulse/pricing": {
-            "tp": 2,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": [],
-            "reworded": [
-              {
-                "key": "Free: 5 GB of logs each month",
-                "similarity": 0.9751
-              }
-            ],
-            "semantic_error": null
-          },
-          "stackpulse/features": {
-            "tp": 1,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": [],
-            "reworded": [
-              {
-                "key": "Lightning-fast log search",
-                "similarity": 0.8494
-              }
-            ],
-            "semantic_error": null
-          },
-          "stackpulse/careers": {
-            "tp": 3,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": [],
-            "reworded": [],
-            "semantic_error": null
-          },
-          "quillbase/pricing": {
-            "tp": 1,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": [],
-            "reworded": [
-              {
-                "key": "Plus: Full version history",
-                "similarity": 0.9135
-              }
-            ],
-            "semantic_error": null
-          },
-          "quillbase/features": {
-            "tp": 1,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": [],
-            "reworded": [
-              {
-                "key": "Ready-made page templates",
-                "similarity": 0.9052
-              }
-            ],
-            "semantic_error": null
-          }
-        }
-      },
-      "depends_on_llm": true
-    }
+    "deterministic": true
   },
-  "end_to_end": {
-    "collection": {
-      "page_fetches_attempted": 26,
-      "rendered": 20,
-      "status_correct": 26,
-      "js_pages_rendered_with_content": 4,
-      "js_pages": 4,
-      "detail": [
-        {
-          "page": "stackpulse/home",
-          "run": "before",
-          "expected": "ok",
-          "actual": "ok",
-          "reason": null
-        },
-        {
-          "page": "stackpulse/home",
-          "run": "after",
-          "expected": "ok",
-          "actual": "ok",
-          "reason": null
-        },
-        {
-          "page": "stackpulse/pricing",
-          "run": "before",
-          "expected": "ok",
-          "actual": "ok",
-          "reason": null
-        },
-        {
-          "page": "stackpulse/pricing",
-          "run": "after",
-          "expected": "ok",
-          "actual": "ok",
-          "reason": null
-        },
-        {
-          "page": "stackpulse/features",
-          "run": "before",
-          "expected": "ok",
-          "actual": "ok",
-          "reason": null
-        },
-        {
-          "page": "stackpulse/features",
-          "run": "after",
-          "expected": "ok",
-          "actual": "ok",
-          "reason": null
-        },
-        {
-          "page": "stackpulse/changelog",
-          "run": "before",
-          "expected": "ok",
-          "actual": "ok",
-          "reason": null
-        },
-        {
-          "page": "stackpulse/changelog",
-          "run": "after",
-          "expected": "unchanged",
-          "actual": "unchanged",
-          "reason": null
-        },
-        {
-          "page": "stackpulse/careers",
-          "run": "before",
-          "expected": "ok",
-          "actual": "ok",
-          "reason": null
-        },
-        {
-          "page": "stackpulse/careers",
-          "run": "after",
-          "expected": "ok",
-          "actual": "ok",
-          "reason": null
-        },
-        {
-          "page": "stackpulse/internal",
-          "run": "before",
-          "expected": "robots_blocked",
-          "actual": "robots_blocked",
-          "reason": "disallowed by robots.txt (or robots.txt unreachable)"
-        },
-        {
-          "page": "stackpulse/internal",
-          "run": "after",
-          "expected": "robots_blocked",
-          "actual": "robots_blocked",
-          "reason": "disallowed by robots.txt (or robots.txt unreachable)"
-        },
-        {
-          "page": "stackpulse/legal",
-          "run": "before",
-          "expected": "collection_failure",
-          "actual": "collection_failure",
-          "reason": "HTTP 500"
-        },
-        {
-          "page": "stackpulse/legal",
-          "run": "after",
-          "expected": "collection_failure",
-          "actual": "collection_failure",
-          "reason": "HTTP 500"
-        },
-        {
-          "page": "quillbase/home",
-          "run": "before",
-          "expected": "ok",
-          "actual": "ok",
-          "reason": null
-        },
-        {
-          "page": "quillbase/home",
-          "run": "after",
-          "expected": "unchanged",
-          "actual": "unchanged",
-          "reason": null
-        },
-        {
-          "page": "quillbase/pricing",
-          "run": "before",
-          "expected": "ok",
-          "actual": "ok",
-          "reason": null
-        },
-        {
-          "page": "quillbase/pricing",
-          "run": "after",
-          "expected": "ok",
-          "actual": "ok",
-          "reason": null
-        },
-        {
-          "page": "quillbase/features",
-          "run": "before",
-          "expected": "ok",
-          "actual": "ok",
-          "reason": null
-        },
-        {
-          "page": "quillbase/features",
-          "run": "after",
-          "expected": "ok",
-          "actual": "ok",
-          "reason": null
-        },
-        {
-          "page": "quillbase/changelog",
-          "run": "before",
-          "expected": "ok",
-          "actual": "ok",
-          "reason": null
-        },
-        {
-          "page": "quillbase/changelog",
-          "run": "after",
-          "expected": "unchanged",
-          "actual": "unchanged",
-          "reason": null
-        },
-        {
-          "page": "quillbase/careers",
-          "run": "before",
-          "expected": "ok",
-          "actual": "ok",
-          "reason": null
-        },
-        {
-          "page": "quillbase/careers",
-          "run": "after",
-          "expected": "unchanged",
-          "actual": "unchanged",
-          "reason": null
-        },
-        {
-          "page": "quillbase/status",
-          "run": "before",
-          "expected": "collection_failure",
-          "actual": "collection_failure",
-          "reason": "timeout after 5s"
-        },
-        {
-          "page": "quillbase/status",
-          "run": "after",
-          "expected": "collection_failure",
-          "actual": "collection_failure",
-          "reason": "timeout after 5s"
-        }
-      ]
-    },
-    "extraction": {
-      "pages_extracted": 16,
-      "per_field": {
-        "value_proposition": {
-          "tp": 3,
-          "fp": 0,
+  "per_draw": [
+    {
+      "draw": 0,
+      "change_detection_on_ground_truth_profiles": {
+        "note": "detector alone, fed hand-written GT profiles (isolates detection from extraction)",
+        "rule": {
+          "tp": 19,
+          "fp": 3,
           "fn": 0,
-          "precision": 1.0,
+          "precision": 0.8636,
           "recall": 1.0,
-          "f1": 1.0
+          "f1": 0.9268,
+          "per_page": {
+            "tallyforge/home": {
+              "tp": 4,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "tallyforge/pricing": {
+              "tp": 2,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "tallyforge/platform": {
+              "tp": 2,
+              "fn": 0,
+              "fp": 2,
+              "missed": [],
+              "false_alarms": [
+                {
+                  "field": "features",
+                  "change_type": "Removed",
+                  "item_key": "Automated invoicing",
+                  "old_value": "Automated invoicing",
+                  "new_value": null,
+                  "similarity": null
+                },
+                {
+                  "field": "features",
+                  "change_type": "Added",
+                  "item_key": "Automatic invoicing",
+                  "old_value": null,
+                  "new_value": "Automatic invoicing",
+                  "similarity": null
+                }
+              ],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "tallyforge/updates": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "tallyforge/careers": {
+              "tp": 3,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "brightdock/home": {
+              "tp": 0,
+              "fn": 0,
+              "fp": 1,
+              "missed": [],
+              "false_alarms": [
+                {
+                  "field": "value_proposition",
+                  "change_type": "Modified",
+                  "item_key": "value_proposition",
+                  "old_value": "Answer every customer in minutes, not days.",
+                  "new_value": "Reply to every customer within minutes instead of days.",
+                  "similarity": 0.3333
+                }
+              ],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "brightdock/plans": {
+              "tp": 3,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "brightdock/careers": {
+              "tp": 4,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            }
+          }
         },
-        "target_market": {
-          "tp": 3,
+        "hybrid": {
+          "tp": 18,
           "fp": 0,
-          "fn": 0,
+          "fn": 1,
           "precision": 1.0,
-          "recall": 1.0,
-          "f1": 1.0
+          "recall": 0.9474,
+          "f1": 0.973,
+          "per_page": {
+            "tallyforge/home": {
+              "tp": 3,
+              "fn": 1,
+              "fp": 0,
+              "missed": [
+                {
+                  "field": "target_market",
+                  "type": "Modified",
+                  "key": "target_market",
+                  "note": "B2B SaaS -> AI-native companies"
+                }
+              ],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "target_market",
+                  "similarity": 0.8902
+                }
+              ],
+              "semantic_error": null
+            },
+            "tallyforge/pricing": {
+              "tp": 2,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "tallyforge/platform": {
+              "tp": 2,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "Automatic invoicing",
+                  "similarity": 0.9601
+                }
+              ],
+              "semantic_error": null
+            },
+            "tallyforge/updates": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "tallyforge/careers": {
+              "tp": 3,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "brightdock/home": {
+              "tp": 0,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "value_proposition",
+                  "similarity": 0.9583
+                }
+              ],
+              "semantic_error": null
+            },
+            "brightdock/plans": {
+              "tp": 3,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "brightdock/careers": {
+              "tp": 4,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            }
+          }
         },
-        "features": {
-          "tp": 31,
-          "fp": 0,
-          "fn": 0,
-          "precision": 1.0,
-          "recall": 1.0,
-          "f1": 1.0
+        "depends_on_llm": true
+      },
+      "end_to_end": {
+        "collection": {
+          "page_fetches_attempted": 26,
+          "rendered": 20,
+          "status_correct": 25,
+          "js_pages_rendered_with_content": 2,
+          "js_pages": 2,
+          "detail": [
+            {
+              "page": "tallyforge/home",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/home",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/pricing",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/pricing",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/platform",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/platform",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/updates",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/updates",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/careers",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/careers",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/admin",
+              "run": "before",
+              "expected": "robots_blocked",
+              "actual": "robots_blocked",
+              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+            },
+            {
+              "page": "tallyforge/admin",
+              "run": "after",
+              "expected": "robots_blocked",
+              "actual": "robots_blocked",
+              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+            },
+            {
+              "page": "brightdock/home",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/home",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/plans",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/plans",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/features",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/features",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            },
+            {
+              "page": "brightdock/changelog",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/changelog",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/careers",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/careers",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/drafts",
+              "run": "before",
+              "expected": "robots_blocked",
+              "actual": "robots_blocked",
+              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+            },
+            {
+              "page": "brightdock/drafts",
+              "run": "after",
+              "expected": "robots_blocked",
+              "actual": "robots_blocked",
+              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+            },
+            {
+              "page": "brightdock/status",
+              "run": "before",
+              "expected": "collection_failure",
+              "actual": "collection_failure",
+              "reason": "HTTP 500"
+            },
+            {
+              "page": "brightdock/status",
+              "run": "after",
+              "expected": "collection_failure",
+              "actual": "collection_failure",
+              "reason": "HTTP 500"
+            }
+          ]
         },
-        "pricing_tiers": {
-          "tp": 13,
-          "fp": 0,
-          "fn": 0,
-          "precision": 1.0,
-          "recall": 1.0,
-          "f1": 1.0
+        "extraction": {
+          "pages_extracted": 19,
+          "per_field": {
+            "value_proposition": {
+              "tp": 4,
+              "fp": 7,
+              "fn": 0,
+              "precision": 0.3636,
+              "recall": 1.0,
+              "f1": 0.5333
+            },
+            "target_market": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "features": {
+              "tp": 29,
+              "fp": 4,
+              "fn": 0,
+              "precision": 0.8788,
+              "recall": 1.0,
+              "f1": 0.9355
+            },
+            "pricing_tiers": {
+              "tp": 13,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "pricing_tiers.included": {
+              "tp": 38,
+              "fp": 4,
+              "fn": 1,
+              "precision": 0.9048,
+              "recall": 0.9744,
+              "f1": 0.9383
+            },
+            "open_roles": {
+              "tp": 19,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            }
+          },
+          "micro": {
+            "tp": 107,
+            "fp": 15,
+            "fn": 1,
+            "precision": 0.877,
+            "recall": 0.9907,
+            "f1": 0.9304
+          },
+          "tier_values": {
+            "matched": 13,
+            "price_correct": 13,
+            "period_correct": 12,
+            "currency_correct": 9,
+            "currency_n": 9,
+            "price_accuracy": 1.0,
+            "period_accuracy": 0.9231,
+            "currency_accuracy": 1.0
+          },
+          "validator_rejections_of_model_outputs": 1,
+          "model_attempts": 20,
+          "depends_on_llm": true
         },
-        "pricing_tiers.included": {
-          "tp": 33,
-          "fp": 0,
-          "fn": 0,
-          "precision": 1.0,
-          "recall": 1.0,
-          "f1": 1.0
+        "change_detection": {
+          "rule": {
+            "tp": 18,
+            "fp": 8,
+            "fn": 1,
+            "precision": 0.6923,
+            "recall": 0.9474,
+            "f1": 0.8,
+            "per_page": {
+              "tallyforge/home": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 4,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "tallyforge/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 0,
+                "fp": 3,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers",
+                    "change_type": "Modified",
+                    "item_key": "Launch",
+                    "old_value": "Launch: USD 0/?",
+                    "new_value": "Launch: USD 0/month",
+                    "similarity": null
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Modified",
+                    "item_key": "Growth: support requests within one business day",
+                    "old_value": "support requests answered within one business day",
+                    "new_value": "support requests within one business day",
+                    "similarity": 0.8571
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Added",
+                    "item_key": "Growth: everything in Launch",
+                    "old_value": null,
+                    "new_value": "everything in Launch",
+                    "similarity": null
+                  }
+                ]
+              },
+              "tallyforge/platform": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 0,
+                "fp": 2,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "features",
+                    "change_type": "Removed",
+                    "item_key": "Automated invoicing",
+                    "old_value": "Automated invoicing",
+                    "new_value": null,
+                    "similarity": null
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Added",
+                    "item_key": "Automatic invoicing",
+                    "old_value": null,
+                    "new_value": "Automatic invoicing",
+                    "similarity": null
+                  }
+                ]
+              },
+              "tallyforge/updates": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "tallyforge/careers": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 3,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "brightdock/home": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 3,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "value_proposition",
+                    "change_type": "Modified",
+                    "item_key": "value_proposition",
+                    "old_value": "Answer every customer in minutes, not days.",
+                    "new_value": "Reply to every customer within minutes instead of days.",
+                    "similarity": 0.3333
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Removed",
+                    "item_key": "Chat integration",
+                    "old_value": "Chat integration",
+                    "new_value": null,
+                    "similarity": null
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Removed",
+                    "item_key": "WhatsApp integration",
+                    "old_value": "WhatsApp integration",
+                    "new_value": null,
+                    "similarity": null
+                  }
+                ]
+              },
+              "brightdock/plans": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 1,
+                "fp": 0,
+                "missed": [
+                  {
+                    "field": "pricing_tiers.included",
+                    "type": "Removed",
+                    "key": "Starter: Phone support"
+                  }
+                ],
+                "false_alarms": []
+              },
+              "brightdock/features": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "brightdock/changelog": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "brightdock/careers": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 4,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              }
+            },
+            "low_priority_review_items": 0,
+            "missed_but_in_low_priority_queue": 0,
+            "recall_including_low_priority_queue": 0.9474
+          },
+          "hybrid": {
+            "tp": 18,
+            "fp": 4,
+            "fn": 1,
+            "precision": 0.8182,
+            "recall": 0.9474,
+            "f1": 0.878,
+            "per_page": {
+              "tallyforge/home": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 4,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "tallyforge/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 0,
+                "fp": 2,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers",
+                    "change_type": "Modified",
+                    "item_key": "Launch",
+                    "old_value": "Launch: USD 0/?",
+                    "new_value": "Launch: USD 0/month",
+                    "similarity": null
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Added",
+                    "item_key": "Growth: everything in Launch",
+                    "old_value": null,
+                    "new_value": "everything in Launch",
+                    "similarity": null
+                  }
+                ]
+              },
+              "tallyforge/platform": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "tallyforge/updates": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "tallyforge/careers": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 3,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "brightdock/home": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 2,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "features",
+                    "change_type": "Removed",
+                    "item_key": "Chat integration",
+                    "old_value": "Chat integration",
+                    "new_value": null,
+                    "similarity": null
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Removed",
+                    "item_key": "WhatsApp integration",
+                    "old_value": "WhatsApp integration",
+                    "new_value": null,
+                    "similarity": null
+                  }
+                ]
+              },
+              "brightdock/plans": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 1,
+                "fp": 0,
+                "missed": [
+                  {
+                    "field": "pricing_tiers.included",
+                    "type": "Removed",
+                    "key": "Starter: Phone support"
+                  }
+                ],
+                "false_alarms": []
+              },
+              "brightdock/features": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "brightdock/changelog": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "brightdock/careers": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 4,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              }
+            },
+            "low_priority_review_items": 1,
+            "missed_but_in_low_priority_queue": 0,
+            "recall_including_low_priority_queue": 0.9474
+          },
+          "depends_on_llm": true
         },
-        "open_roles": {
+        "confidence_calibration": {
+          "items": 80,
+          "accuracy": 0.85,
+          "bins": [
+            {
+              "range": "0.8-1.0",
+              "n": 80,
+              "mean_conf": 0.9919,
+              "accuracy": 0.85
+            }
+          ],
+          "ece": 0.1419,
+          "brier": 0.1445,
+          "low_conf_threshold": 0.6,
+          "flagged": 0,
+          "flagged_that_were_wrong": 0,
+          "wrong_total": 12,
+          "depends_on_llm": true
+        },
+        "time_per_page": {
+          "with_model_call": {
+            "n": 19,
+            "mean_ms": 7622,
+            "median_ms": 3239
+          },
+          "unchanged_hash_skip": {
+            "n": 11,
+            "mean_ms": 1341,
+            "median_ms": 1290
+          },
+          "failed_or_blocked": {
+            "n": 9,
+            "mean_ms": 387,
+            "median_ms": 5
+          },
+          "all": {
+            "n": 39,
+            "mean_ms": 4181,
+            "median_ms": 1615
+          }
+        },
+        "hashing": {
+          "per_run": {
+            "before": {
+              "pages_collected": 10,
+              "model_calls_without_hashing": 10,
+              "pages_sent_to_model": 10,
+              "model_calls_saved": 0
+            },
+            "after": {
+              "pages_collected": 10,
+              "model_calls_without_hashing": 10,
+              "pages_sent_to_model": 9,
+              "model_calls_saved": 1
+            },
+            "after_repeat": {
+              "pages_collected": 10,
+              "model_calls_without_hashing": 10,
+              "pages_sent_to_model": 0,
+              "model_calls_saved": 10
+            }
+          },
+          "total_saved": 11,
+          "total_without_hashing": 30,
+          "saved_pct": 36.7
+        },
+        "hiring": {
+          "careers_snapshots": 4,
+          "total_correct": 4,
+          "departments_exact": 4,
+          "total_accuracy": 1.0,
+          "department_accuracy": 1.0,
+          "trend_label_correct": 2,
+          "pages": 2,
+          "detail": [
+            {
+              "page": "tallyforge/careers",
+              "side": "before",
+              "gt_total": 4,
+              "total": 4,
+              "gt_departments": {
+                "Engineering": 3,
+                "Finance": 1
+              },
+              "departments": {
+                "Engineering": 3,
+                "Finance": 1
+              }
+            },
+            {
+              "page": "tallyforge/careers",
+              "side": "after",
+              "gt_total": 7,
+              "total": 7,
+              "gt_departments": {
+                "Engineering": 4,
+                "Go-to-market": 2,
+                "Finance": 1
+              },
+              "departments": {
+                "Engineering": 4,
+                "Go-to-market": 2,
+                "Finance": 1
+              }
+            },
+            {
+              "page": "brightdock/careers",
+              "side": "before",
+              "gt_total": 3,
+              "total": 3,
+              "gt_departments": {
+                "Support": 2,
+                "Engineering": 1
+              },
+              "departments": {
+                "Support": 2,
+                "Engineering": 1
+              }
+            },
+            {
+              "page": "brightdock/careers",
+              "side": "after",
+              "gt_total": 5,
+              "total": 5,
+              "gt_departments": {
+                "Support": 2,
+                "Engineering": 1,
+                "Partnerships": 1,
+                "Sales": 1
+              },
+              "departments": {
+                "Support": 2,
+                "Engineering": 1,
+                "Partnerships": 1,
+                "Sales": 1
+              }
+            }
+          ],
+          "depends_on_llm": true
+        },
+        "visual_change": {
           "tp": 9,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
           "recall": 1.0,
-          "f1": 1.0
-        }
+          "f1": 1.0,
+          "tn": 1,
+          "threshold_pct": 0.5,
+          "detail": [
+            {
+              "page": "tallyforge/home",
+              "truth": true,
+              "changed_pct": 5.916,
+              "regions": 6
+            },
+            {
+              "page": "tallyforge/pricing",
+              "truth": true,
+              "changed_pct": 21.371,
+              "regions": 5
+            },
+            {
+              "page": "tallyforge/platform",
+              "truth": true,
+              "changed_pct": 4.57,
+              "regions": 8
+            },
+            {
+              "page": "tallyforge/updates",
+              "truth": true,
+              "changed_pct": 12.689,
+              "regions": 7
+            },
+            {
+              "page": "tallyforge/careers",
+              "truth": true,
+              "changed_pct": 11.975,
+              "regions": 5
+            },
+            {
+              "page": "brightdock/home",
+              "truth": true,
+              "changed_pct": 1.652,
+              "regions": 1
+            },
+            {
+              "page": "brightdock/plans",
+              "truth": true,
+              "changed_pct": 3.162,
+              "regions": 7
+            },
+            {
+              "page": "brightdock/features",
+              "truth": true,
+              "changed_pct": 100.0,
+              "regions": 1
+            },
+            {
+              "page": "brightdock/changelog",
+              "truth": false,
+              "changed_pct": 0.0,
+              "regions": 0
+            },
+            {
+              "page": "brightdock/careers",
+              "truth": true,
+              "changed_pct": 2.734,
+              "regions": 4
+            }
+          ],
+          "deterministic": true,
+          "note": "per page: significant pixel change between the before and after screenshots"
+        },
+        "eval_db": "data\\eval\\eval-1796137542-d0.db"
       },
-      "micro": {
-        "tp": 92,
-        "fp": 0,
-        "fn": 0,
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1": 1.0
+      "llm_calls": {
+        "api_calls": 35,
+        "cache_hits": 105,
+        "retries_429_503": 1
       },
-      "tier_values": {
-        "matched": 13,
-        "price_correct": 13,
-        "period_correct": 13,
-        "currency_correct": 10,
-        "currency_n": 10,
-        "price_accuracy": 1.0,
-        "period_accuracy": 1.0,
-        "currency_accuracy": 1.0
-      },
-      "validator_rejections_of_model_outputs": 0,
-      "model_attempts": 16,
-      "depends_on_llm": true
+      "wall_time_s": 217.0
     },
-    "change_detection": {
-      "rule": {
-        "tp": 12,
-        "fp": 4,
-        "fn": 0,
-        "precision": 0.75,
-        "recall": 1.0,
-        "f1": 0.8571,
-        "per_page": {
-          "stackpulse/home": {
-            "statuses": [
-              "ok",
-              "ok"
-            ],
-            "tp": 4,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": []
-          },
-          "stackpulse/pricing": {
-            "statuses": [
-              "ok",
-              "ok"
-            ],
-            "tp": 2,
-            "fn": 0,
-            "fp": 1,
-            "missed": [],
-            "false_alarms": [
-              {
-                "field": "pricing_tiers.included",
-                "change_type": "Modified",
-                "item_key": "Free: 5 GB of logs each month",
-                "old_value": "5 GB logs per month",
-                "new_value": "5 GB of logs each month",
-                "similarity": 0.5714
-              }
-            ]
-          },
-          "stackpulse/features": {
-            "statuses": [
-              "ok",
-              "ok"
-            ],
-            "tp": 1,
-            "fn": 0,
-            "fp": 1,
-            "missed": [],
-            "false_alarms": [
-              {
-                "field": "features",
-                "change_type": "Modified",
-                "item_key": "Lightning-fast log search",
-                "old_value": "Log search",
-                "new_value": "Lightning-fast log search",
-                "similarity": 0.5
-              }
-            ]
-          },
-          "stackpulse/changelog": {
-            "statuses": [
-              "ok",
-              "unchanged"
-            ],
-            "tp": 0,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": []
-          },
-          "stackpulse/careers": {
-            "statuses": [
-              "ok",
-              "ok"
-            ],
-            "tp": 3,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": []
-          },
-          "quillbase/home": {
-            "statuses": [
-              "ok",
-              "unchanged"
-            ],
-            "tp": 0,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": []
-          },
-          "quillbase/pricing": {
-            "statuses": [
-              "ok",
-              "ok"
-            ],
-            "tp": 1,
-            "fn": 0,
-            "fp": 1,
-            "missed": [],
-            "false_alarms": [
-              {
-                "field": "pricing_tiers.included",
-                "change_type": "Modified",
-                "item_key": "Plus: Full version history",
-                "old_value": "Version history",
-                "new_value": "Full version history",
-                "similarity": 0.6667
-              }
-            ]
-          },
-          "quillbase/features": {
-            "statuses": [
-              "ok",
-              "ok"
-            ],
-            "tp": 1,
-            "fn": 0,
-            "fp": 1,
-            "missed": [],
-            "false_alarms": [
-              {
-                "field": "features",
-                "change_type": "Modified",
-                "item_key": "Ready-made page templates",
-                "old_value": "Page templates",
-                "new_value": "Ready-made page templates",
-                "similarity": 0.5
-              }
-            ]
-          },
-          "quillbase/changelog": {
-            "statuses": [
-              "ok",
-              "unchanged"
-            ],
-            "tp": 0,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": []
-          },
-          "quillbase/careers": {
-            "statuses": [
-              "ok",
-              "unchanged"
-            ],
-            "tp": 0,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": []
+    {
+      "draw": 1,
+      "change_detection_on_ground_truth_profiles": {
+        "note": "detector alone, fed hand-written GT profiles (isolates detection from extraction)",
+        "rule": {
+          "tp": 19,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.8636,
+          "recall": 1.0,
+          "f1": 0.9268,
+          "per_page": {
+            "tallyforge/home": {
+              "tp": 4,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "tallyforge/pricing": {
+              "tp": 2,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "tallyforge/platform": {
+              "tp": 2,
+              "fn": 0,
+              "fp": 2,
+              "missed": [],
+              "false_alarms": [
+                {
+                  "field": "features",
+                  "change_type": "Removed",
+                  "item_key": "Automated invoicing",
+                  "old_value": "Automated invoicing",
+                  "new_value": null,
+                  "similarity": null
+                },
+                {
+                  "field": "features",
+                  "change_type": "Added",
+                  "item_key": "Automatic invoicing",
+                  "old_value": null,
+                  "new_value": "Automatic invoicing",
+                  "similarity": null
+                }
+              ],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "tallyforge/updates": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "tallyforge/careers": {
+              "tp": 3,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "brightdock/home": {
+              "tp": 0,
+              "fn": 0,
+              "fp": 1,
+              "missed": [],
+              "false_alarms": [
+                {
+                  "field": "value_proposition",
+                  "change_type": "Modified",
+                  "item_key": "value_proposition",
+                  "old_value": "Answer every customer in minutes, not days.",
+                  "new_value": "Reply to every customer within minutes instead of days.",
+                  "similarity": 0.3333
+                }
+              ],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "brightdock/plans": {
+              "tp": 3,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "brightdock/careers": {
+              "tp": 4,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            }
           }
         },
-        "low_priority_review_items": 0,
-        "missed_but_in_low_priority_queue": 0,
-        "recall_including_low_priority_queue": 1.0
+        "hybrid": {
+          "tp": 18,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.9474,
+          "f1": 0.973,
+          "per_page": {
+            "tallyforge/home": {
+              "tp": 3,
+              "fn": 1,
+              "fp": 0,
+              "missed": [
+                {
+                  "field": "target_market",
+                  "type": "Modified",
+                  "key": "target_market",
+                  "note": "B2B SaaS -> AI-native companies"
+                }
+              ],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "target_market",
+                  "similarity": 0.8902
+                }
+              ],
+              "semantic_error": null
+            },
+            "tallyforge/pricing": {
+              "tp": 2,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "tallyforge/platform": {
+              "tp": 2,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "Automatic invoicing",
+                  "similarity": 0.9601
+                }
+              ],
+              "semantic_error": null
+            },
+            "tallyforge/updates": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "tallyforge/careers": {
+              "tp": 3,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "brightdock/home": {
+              "tp": 0,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "value_proposition",
+                  "similarity": 0.9583
+                }
+              ],
+              "semantic_error": null
+            },
+            "brightdock/plans": {
+              "tp": 3,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "brightdock/careers": {
+              "tp": 4,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            }
+          }
+        },
+        "depends_on_llm": true
       },
-      "hybrid": {
-        "tp": 12,
+      "end_to_end": {
+        "collection": {
+          "page_fetches_attempted": 26,
+          "rendered": 20,
+          "status_correct": 25,
+          "js_pages_rendered_with_content": 2,
+          "js_pages": 2,
+          "detail": [
+            {
+              "page": "tallyforge/home",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/home",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/pricing",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/pricing",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/platform",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/platform",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/updates",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/updates",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/careers",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/careers",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/admin",
+              "run": "before",
+              "expected": "robots_blocked",
+              "actual": "robots_blocked",
+              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+            },
+            {
+              "page": "tallyforge/admin",
+              "run": "after",
+              "expected": "robots_blocked",
+              "actual": "robots_blocked",
+              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+            },
+            {
+              "page": "brightdock/home",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/home",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/plans",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/plans",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/features",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/features",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            },
+            {
+              "page": "brightdock/changelog",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/changelog",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/careers",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/careers",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/drafts",
+              "run": "before",
+              "expected": "robots_blocked",
+              "actual": "robots_blocked",
+              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+            },
+            {
+              "page": "brightdock/drafts",
+              "run": "after",
+              "expected": "robots_blocked",
+              "actual": "robots_blocked",
+              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+            },
+            {
+              "page": "brightdock/status",
+              "run": "before",
+              "expected": "collection_failure",
+              "actual": "collection_failure",
+              "reason": "HTTP 500"
+            },
+            {
+              "page": "brightdock/status",
+              "run": "after",
+              "expected": "collection_failure",
+              "actual": "collection_failure",
+              "reason": "HTTP 500"
+            }
+          ]
+        },
+        "extraction": {
+          "pages_extracted": 19,
+          "per_field": {
+            "value_proposition": {
+              "tp": 4,
+              "fp": 7,
+              "fn": 0,
+              "precision": 0.3636,
+              "recall": 1.0,
+              "f1": 0.5333
+            },
+            "target_market": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "features": {
+              "tp": 29,
+              "fp": 4,
+              "fn": 0,
+              "precision": 0.8788,
+              "recall": 1.0,
+              "f1": 0.9355
+            },
+            "pricing_tiers": {
+              "tp": 13,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "pricing_tiers.included": {
+              "tp": 38,
+              "fp": 4,
+              "fn": 1,
+              "precision": 0.9048,
+              "recall": 0.9744,
+              "f1": 0.9383
+            },
+            "open_roles": {
+              "tp": 19,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            }
+          },
+          "micro": {
+            "tp": 107,
+            "fp": 15,
+            "fn": 1,
+            "precision": 0.877,
+            "recall": 0.9907,
+            "f1": 0.9304
+          },
+          "tier_values": {
+            "matched": 13,
+            "price_correct": 13,
+            "period_correct": 12,
+            "currency_correct": 9,
+            "currency_n": 9,
+            "price_accuracy": 1.0,
+            "period_accuracy": 0.9231,
+            "currency_accuracy": 1.0
+          },
+          "validator_rejections_of_model_outputs": 1,
+          "model_attempts": 20,
+          "depends_on_llm": true
+        },
+        "change_detection": {
+          "rule": {
+            "tp": 18,
+            "fp": 8,
+            "fn": 1,
+            "precision": 0.6923,
+            "recall": 0.9474,
+            "f1": 0.8,
+            "per_page": {
+              "tallyforge/home": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 4,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "tallyforge/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 0,
+                "fp": 3,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers",
+                    "change_type": "Modified",
+                    "item_key": "Launch",
+                    "old_value": "Launch: USD 0/?",
+                    "new_value": "Launch: USD 0/month",
+                    "similarity": null
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Modified",
+                    "item_key": "Growth: support requests within one business day",
+                    "old_value": "support requests answered within one business day",
+                    "new_value": "support requests within one business day",
+                    "similarity": 0.8571
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Added",
+                    "item_key": "Growth: everything in Launch",
+                    "old_value": null,
+                    "new_value": "everything in Launch",
+                    "similarity": null
+                  }
+                ]
+              },
+              "tallyforge/platform": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 0,
+                "fp": 2,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "features",
+                    "change_type": "Removed",
+                    "item_key": "Automated invoicing",
+                    "old_value": "Automated invoicing",
+                    "new_value": null,
+                    "similarity": null
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Added",
+                    "item_key": "Automatic invoicing",
+                    "old_value": null,
+                    "new_value": "Automatic invoicing",
+                    "similarity": null
+                  }
+                ]
+              },
+              "tallyforge/updates": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "tallyforge/careers": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 3,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "brightdock/home": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 3,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "value_proposition",
+                    "change_type": "Modified",
+                    "item_key": "value_proposition",
+                    "old_value": "Answer every customer in minutes, not days.",
+                    "new_value": "Reply to every customer within minutes instead of days.",
+                    "similarity": 0.3333
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Removed",
+                    "item_key": "Chat integration",
+                    "old_value": "Chat integration",
+                    "new_value": null,
+                    "similarity": null
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Removed",
+                    "item_key": "WhatsApp integration",
+                    "old_value": "WhatsApp integration",
+                    "new_value": null,
+                    "similarity": null
+                  }
+                ]
+              },
+              "brightdock/plans": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 1,
+                "fp": 0,
+                "missed": [
+                  {
+                    "field": "pricing_tiers.included",
+                    "type": "Removed",
+                    "key": "Starter: Phone support"
+                  }
+                ],
+                "false_alarms": []
+              },
+              "brightdock/features": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "brightdock/changelog": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "brightdock/careers": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 4,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              }
+            },
+            "low_priority_review_items": 0,
+            "missed_but_in_low_priority_queue": 0,
+            "recall_including_low_priority_queue": 0.9474
+          },
+          "hybrid": {
+            "tp": 18,
+            "fp": 4,
+            "fn": 1,
+            "precision": 0.8182,
+            "recall": 0.9474,
+            "f1": 0.878,
+            "per_page": {
+              "tallyforge/home": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 4,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "tallyforge/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 0,
+                "fp": 2,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers",
+                    "change_type": "Modified",
+                    "item_key": "Launch",
+                    "old_value": "Launch: USD 0/?",
+                    "new_value": "Launch: USD 0/month",
+                    "similarity": null
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Added",
+                    "item_key": "Growth: everything in Launch",
+                    "old_value": null,
+                    "new_value": "everything in Launch",
+                    "similarity": null
+                  }
+                ]
+              },
+              "tallyforge/platform": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "tallyforge/updates": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "tallyforge/careers": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 3,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "brightdock/home": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 2,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "features",
+                    "change_type": "Removed",
+                    "item_key": "Chat integration",
+                    "old_value": "Chat integration",
+                    "new_value": null,
+                    "similarity": null
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Removed",
+                    "item_key": "WhatsApp integration",
+                    "old_value": "WhatsApp integration",
+                    "new_value": null,
+                    "similarity": null
+                  }
+                ]
+              },
+              "brightdock/plans": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 1,
+                "fp": 0,
+                "missed": [
+                  {
+                    "field": "pricing_tiers.included",
+                    "type": "Removed",
+                    "key": "Starter: Phone support"
+                  }
+                ],
+                "false_alarms": []
+              },
+              "brightdock/features": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "brightdock/changelog": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "brightdock/careers": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 4,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              }
+            },
+            "low_priority_review_items": 1,
+            "missed_but_in_low_priority_queue": 0,
+            "recall_including_low_priority_queue": 0.9474
+          },
+          "depends_on_llm": true
+        },
+        "confidence_calibration": {
+          "items": 80,
+          "accuracy": 0.85,
+          "bins": [
+            {
+              "range": "0.8-1.0",
+              "n": 80,
+              "mean_conf": 0.9919,
+              "accuracy": 0.85
+            }
+          ],
+          "ece": 0.1419,
+          "brier": 0.1445,
+          "low_conf_threshold": 0.6,
+          "flagged": 0,
+          "flagged_that_were_wrong": 0,
+          "wrong_total": 12,
+          "depends_on_llm": true
+        },
+        "time_per_page": {
+          "with_model_call": {
+            "n": 19,
+            "mean_ms": 7501,
+            "median_ms": 4019
+          },
+          "unchanged_hash_skip": {
+            "n": 11,
+            "mean_ms": 1349,
+            "median_ms": 1293
+          },
+          "failed_or_blocked": {
+            "n": 9,
+            "mean_ms": 389,
+            "median_ms": 5
+          },
+          "all": {
+            "n": 39,
+            "mean_ms": 4124,
+            "median_ms": 1651
+          }
+        },
+        "hashing": {
+          "per_run": {
+            "before": {
+              "pages_collected": 10,
+              "model_calls_without_hashing": 10,
+              "pages_sent_to_model": 10,
+              "model_calls_saved": 0
+            },
+            "after": {
+              "pages_collected": 10,
+              "model_calls_without_hashing": 10,
+              "pages_sent_to_model": 9,
+              "model_calls_saved": 1
+            },
+            "after_repeat": {
+              "pages_collected": 10,
+              "model_calls_without_hashing": 10,
+              "pages_sent_to_model": 0,
+              "model_calls_saved": 10
+            }
+          },
+          "total_saved": 11,
+          "total_without_hashing": 30,
+          "saved_pct": 36.7
+        },
+        "hiring": {
+          "careers_snapshots": 4,
+          "total_correct": 4,
+          "departments_exact": 4,
+          "total_accuracy": 1.0,
+          "department_accuracy": 1.0,
+          "trend_label_correct": 2,
+          "pages": 2,
+          "detail": [
+            {
+              "page": "tallyforge/careers",
+              "side": "before",
+              "gt_total": 4,
+              "total": 4,
+              "gt_departments": {
+                "Engineering": 3,
+                "Finance": 1
+              },
+              "departments": {
+                "Engineering": 3,
+                "Finance": 1
+              }
+            },
+            {
+              "page": "tallyforge/careers",
+              "side": "after",
+              "gt_total": 7,
+              "total": 7,
+              "gt_departments": {
+                "Engineering": 4,
+                "Go-to-market": 2,
+                "Finance": 1
+              },
+              "departments": {
+                "Engineering": 4,
+                "Go-to-market": 2,
+                "Finance": 1
+              }
+            },
+            {
+              "page": "brightdock/careers",
+              "side": "before",
+              "gt_total": 3,
+              "total": 3,
+              "gt_departments": {
+                "Support": 2,
+                "Engineering": 1
+              },
+              "departments": {
+                "Support": 2,
+                "Engineering": 1
+              }
+            },
+            {
+              "page": "brightdock/careers",
+              "side": "after",
+              "gt_total": 5,
+              "total": 5,
+              "gt_departments": {
+                "Support": 2,
+                "Engineering": 1,
+                "Partnerships": 1,
+                "Sales": 1
+              },
+              "departments": {
+                "Support": 2,
+                "Engineering": 1,
+                "Partnerships": 1,
+                "Sales": 1
+              }
+            }
+          ],
+          "depends_on_llm": true
+        },
+        "visual_change": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tn": 1,
+          "threshold_pct": 0.5,
+          "detail": [
+            {
+              "page": "tallyforge/home",
+              "truth": true,
+              "changed_pct": 5.916,
+              "regions": 6
+            },
+            {
+              "page": "tallyforge/pricing",
+              "truth": true,
+              "changed_pct": 21.371,
+              "regions": 5
+            },
+            {
+              "page": "tallyforge/platform",
+              "truth": true,
+              "changed_pct": 4.57,
+              "regions": 8
+            },
+            {
+              "page": "tallyforge/updates",
+              "truth": true,
+              "changed_pct": 12.689,
+              "regions": 7
+            },
+            {
+              "page": "tallyforge/careers",
+              "truth": true,
+              "changed_pct": 11.975,
+              "regions": 5
+            },
+            {
+              "page": "brightdock/home",
+              "truth": true,
+              "changed_pct": 1.652,
+              "regions": 1
+            },
+            {
+              "page": "brightdock/plans",
+              "truth": true,
+              "changed_pct": 3.162,
+              "regions": 7
+            },
+            {
+              "page": "brightdock/features",
+              "truth": true,
+              "changed_pct": 100.0,
+              "regions": 1
+            },
+            {
+              "page": "brightdock/changelog",
+              "truth": false,
+              "changed_pct": 0.0,
+              "regions": 0
+            },
+            {
+              "page": "brightdock/careers",
+              "truth": true,
+              "changed_pct": 2.734,
+              "regions": 4
+            }
+          ],
+          "deterministic": true,
+          "note": "per page: significant pixel change between the before and after screenshots"
+        },
+        "eval_db": "data\\eval\\eval-1796137781-d1.db"
+      },
+      "llm_calls": {
+        "api_calls": 34,
+        "cache_hits": 105,
+        "retries_429_503": 0
+      },
+      "wall_time_s": 213.6
+    },
+    {
+      "draw": 2,
+      "change_detection_on_ground_truth_profiles": {
+        "note": "detector alone, fed hand-written GT profiles (isolates detection from extraction)",
+        "rule": {
+          "tp": 19,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.8636,
+          "recall": 1.0,
+          "f1": 0.9268,
+          "per_page": {
+            "tallyforge/home": {
+              "tp": 4,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "tallyforge/pricing": {
+              "tp": 2,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "tallyforge/platform": {
+              "tp": 2,
+              "fn": 0,
+              "fp": 2,
+              "missed": [],
+              "false_alarms": [
+                {
+                  "field": "features",
+                  "change_type": "Removed",
+                  "item_key": "Automated invoicing",
+                  "old_value": "Automated invoicing",
+                  "new_value": null,
+                  "similarity": null
+                },
+                {
+                  "field": "features",
+                  "change_type": "Added",
+                  "item_key": "Automatic invoicing",
+                  "old_value": null,
+                  "new_value": "Automatic invoicing",
+                  "similarity": null
+                }
+              ],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "tallyforge/updates": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "tallyforge/careers": {
+              "tp": 3,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "brightdock/home": {
+              "tp": 0,
+              "fn": 0,
+              "fp": 1,
+              "missed": [],
+              "false_alarms": [
+                {
+                  "field": "value_proposition",
+                  "change_type": "Modified",
+                  "item_key": "value_proposition",
+                  "old_value": "Answer every customer in minutes, not days.",
+                  "new_value": "Reply to every customer within minutes instead of days.",
+                  "similarity": 0.3333
+                }
+              ],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "brightdock/plans": {
+              "tp": 3,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "brightdock/careers": {
+              "tp": 4,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            }
+          }
+        },
+        "hybrid": {
+          "tp": 18,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.9474,
+          "f1": 0.973,
+          "per_page": {
+            "tallyforge/home": {
+              "tp": 3,
+              "fn": 1,
+              "fp": 0,
+              "missed": [
+                {
+                  "field": "target_market",
+                  "type": "Modified",
+                  "key": "target_market",
+                  "note": "B2B SaaS -> AI-native companies"
+                }
+              ],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "target_market",
+                  "similarity": 0.8902
+                }
+              ],
+              "semantic_error": null
+            },
+            "tallyforge/pricing": {
+              "tp": 2,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "tallyforge/platform": {
+              "tp": 2,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "Automatic invoicing",
+                  "similarity": 0.9601
+                }
+              ],
+              "semantic_error": null
+            },
+            "tallyforge/updates": {
+              "tp": 1,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "tallyforge/careers": {
+              "tp": 3,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "brightdock/home": {
+              "tp": 0,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [
+                {
+                  "key": "value_proposition",
+                  "similarity": 0.9583
+                }
+              ],
+              "semantic_error": null
+            },
+            "brightdock/plans": {
+              "tp": 3,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            },
+            "brightdock/careers": {
+              "tp": 4,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            }
+          }
+        },
+        "depends_on_llm": true
+      },
+      "end_to_end": {
+        "collection": {
+          "page_fetches_attempted": 26,
+          "rendered": 20,
+          "status_correct": 25,
+          "js_pages_rendered_with_content": 2,
+          "js_pages": 2,
+          "detail": [
+            {
+              "page": "tallyforge/home",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/home",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/pricing",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/pricing",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/platform",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/platform",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/updates",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/updates",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/careers",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/careers",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "tallyforge/admin",
+              "run": "before",
+              "expected": "robots_blocked",
+              "actual": "robots_blocked",
+              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+            },
+            {
+              "page": "tallyforge/admin",
+              "run": "after",
+              "expected": "robots_blocked",
+              "actual": "robots_blocked",
+              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+            },
+            {
+              "page": "brightdock/home",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/home",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/plans",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/plans",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/features",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/features",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            },
+            {
+              "page": "brightdock/changelog",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/changelog",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/careers",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/careers",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "brightdock/drafts",
+              "run": "before",
+              "expected": "robots_blocked",
+              "actual": "robots_blocked",
+              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+            },
+            {
+              "page": "brightdock/drafts",
+              "run": "after",
+              "expected": "robots_blocked",
+              "actual": "robots_blocked",
+              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+            },
+            {
+              "page": "brightdock/status",
+              "run": "before",
+              "expected": "collection_failure",
+              "actual": "collection_failure",
+              "reason": "HTTP 500"
+            },
+            {
+              "page": "brightdock/status",
+              "run": "after",
+              "expected": "collection_failure",
+              "actual": "collection_failure",
+              "reason": "HTTP 500"
+            }
+          ]
+        },
+        "extraction": {
+          "pages_extracted": 19,
+          "per_field": {
+            "value_proposition": {
+              "tp": 4,
+              "fp": 7,
+              "fn": 0,
+              "precision": 0.3636,
+              "recall": 1.0,
+              "f1": 0.5333
+            },
+            "target_market": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "features": {
+              "tp": 29,
+              "fp": 4,
+              "fn": 0,
+              "precision": 0.8788,
+              "recall": 1.0,
+              "f1": 0.9355
+            },
+            "pricing_tiers": {
+              "tp": 13,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "pricing_tiers.included": {
+              "tp": 38,
+              "fp": 4,
+              "fn": 1,
+              "precision": 0.9048,
+              "recall": 0.9744,
+              "f1": 0.9383
+            },
+            "open_roles": {
+              "tp": 19,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            }
+          },
+          "micro": {
+            "tp": 107,
+            "fp": 15,
+            "fn": 1,
+            "precision": 0.877,
+            "recall": 0.9907,
+            "f1": 0.9304
+          },
+          "tier_values": {
+            "matched": 13,
+            "price_correct": 13,
+            "period_correct": 12,
+            "currency_correct": 9,
+            "currency_n": 9,
+            "price_accuracy": 1.0,
+            "period_accuracy": 0.9231,
+            "currency_accuracy": 1.0
+          },
+          "validator_rejections_of_model_outputs": 1,
+          "model_attempts": 20,
+          "depends_on_llm": true
+        },
+        "change_detection": {
+          "rule": {
+            "tp": 18,
+            "fp": 8,
+            "fn": 1,
+            "precision": 0.6923,
+            "recall": 0.9474,
+            "f1": 0.8,
+            "per_page": {
+              "tallyforge/home": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 4,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "tallyforge/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 0,
+                "fp": 3,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers",
+                    "change_type": "Modified",
+                    "item_key": "Launch",
+                    "old_value": "Launch: USD 0/?",
+                    "new_value": "Launch: USD 0/month",
+                    "similarity": null
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Modified",
+                    "item_key": "Growth: support requests within one business day",
+                    "old_value": "support requests answered within one business day",
+                    "new_value": "support requests within one business day",
+                    "similarity": 0.8571
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Added",
+                    "item_key": "Growth: everything in Launch",
+                    "old_value": null,
+                    "new_value": "everything in Launch",
+                    "similarity": null
+                  }
+                ]
+              },
+              "tallyforge/platform": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 0,
+                "fp": 2,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "features",
+                    "change_type": "Removed",
+                    "item_key": "Automated invoicing",
+                    "old_value": "Automated invoicing",
+                    "new_value": null,
+                    "similarity": null
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Added",
+                    "item_key": "Automatic invoicing",
+                    "old_value": null,
+                    "new_value": "Automatic invoicing",
+                    "similarity": null
+                  }
+                ]
+              },
+              "tallyforge/updates": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "tallyforge/careers": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 3,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "brightdock/home": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 3,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "value_proposition",
+                    "change_type": "Modified",
+                    "item_key": "value_proposition",
+                    "old_value": "Answer every customer in minutes, not days.",
+                    "new_value": "Reply to every customer within minutes instead of days.",
+                    "similarity": 0.3333
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Removed",
+                    "item_key": "Chat integration",
+                    "old_value": "Chat integration",
+                    "new_value": null,
+                    "similarity": null
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Removed",
+                    "item_key": "WhatsApp integration",
+                    "old_value": "WhatsApp integration",
+                    "new_value": null,
+                    "similarity": null
+                  }
+                ]
+              },
+              "brightdock/plans": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 1,
+                "fp": 0,
+                "missed": [
+                  {
+                    "field": "pricing_tiers.included",
+                    "type": "Removed",
+                    "key": "Starter: Phone support"
+                  }
+                ],
+                "false_alarms": []
+              },
+              "brightdock/features": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "brightdock/changelog": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "brightdock/careers": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 4,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              }
+            },
+            "low_priority_review_items": 0,
+            "missed_but_in_low_priority_queue": 0,
+            "recall_including_low_priority_queue": 0.9474
+          },
+          "hybrid": {
+            "tp": 18,
+            "fp": 4,
+            "fn": 1,
+            "precision": 0.8182,
+            "recall": 0.9474,
+            "f1": 0.878,
+            "per_page": {
+              "tallyforge/home": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 4,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "tallyforge/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 0,
+                "fp": 2,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers",
+                    "change_type": "Modified",
+                    "item_key": "Launch",
+                    "old_value": "Launch: USD 0/?",
+                    "new_value": "Launch: USD 0/month",
+                    "similarity": null
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Added",
+                    "item_key": "Growth: everything in Launch",
+                    "old_value": null,
+                    "new_value": "everything in Launch",
+                    "similarity": null
+                  }
+                ]
+              },
+              "tallyforge/platform": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "tallyforge/updates": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 1,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "tallyforge/careers": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 3,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "brightdock/home": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 2,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "features",
+                    "change_type": "Removed",
+                    "item_key": "Chat integration",
+                    "old_value": "Chat integration",
+                    "new_value": null,
+                    "similarity": null
+                  },
+                  {
+                    "field": "features",
+                    "change_type": "Removed",
+                    "item_key": "WhatsApp integration",
+                    "old_value": "WhatsApp integration",
+                    "new_value": null,
+                    "similarity": null
+                  }
+                ]
+              },
+              "brightdock/plans": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 2,
+                "fn": 1,
+                "fp": 0,
+                "missed": [
+                  {
+                    "field": "pricing_tiers.included",
+                    "type": "Removed",
+                    "key": "Starter: Phone support"
+                  }
+                ],
+                "false_alarms": []
+              },
+              "brightdock/features": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "brightdock/changelog": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "brightdock/careers": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 4,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              }
+            },
+            "low_priority_review_items": 1,
+            "missed_but_in_low_priority_queue": 0,
+            "recall_including_low_priority_queue": 0.9474
+          },
+          "depends_on_llm": true
+        },
+        "confidence_calibration": {
+          "items": 80,
+          "accuracy": 0.85,
+          "bins": [
+            {
+              "range": "0.8-1.0",
+              "n": 80,
+              "mean_conf": 0.9919,
+              "accuracy": 0.85
+            }
+          ],
+          "ece": 0.1419,
+          "brier": 0.1445,
+          "low_conf_threshold": 0.6,
+          "flagged": 0,
+          "flagged_that_were_wrong": 0,
+          "wrong_total": 12,
+          "depends_on_llm": true
+        },
+        "time_per_page": {
+          "with_model_call": {
+            "n": 19,
+            "mean_ms": 7240,
+            "median_ms": 3685
+          },
+          "unchanged_hash_skip": {
+            "n": 11,
+            "mean_ms": 1333,
+            "median_ms": 1284
+          },
+          "failed_or_blocked": {
+            "n": 9,
+            "mean_ms": 401,
+            "median_ms": 5
+          },
+          "all": {
+            "n": 39,
+            "mean_ms": 3996,
+            "median_ms": 1602
+          }
+        },
+        "hashing": {
+          "per_run": {
+            "before": {
+              "pages_collected": 10,
+              "model_calls_without_hashing": 10,
+              "pages_sent_to_model": 10,
+              "model_calls_saved": 0
+            },
+            "after": {
+              "pages_collected": 10,
+              "model_calls_without_hashing": 10,
+              "pages_sent_to_model": 9,
+              "model_calls_saved": 1
+            },
+            "after_repeat": {
+              "pages_collected": 10,
+              "model_calls_without_hashing": 10,
+              "pages_sent_to_model": 0,
+              "model_calls_saved": 10
+            }
+          },
+          "total_saved": 11,
+          "total_without_hashing": 30,
+          "saved_pct": 36.7
+        },
+        "hiring": {
+          "careers_snapshots": 4,
+          "total_correct": 4,
+          "departments_exact": 4,
+          "total_accuracy": 1.0,
+          "department_accuracy": 1.0,
+          "trend_label_correct": 2,
+          "pages": 2,
+          "detail": [
+            {
+              "page": "tallyforge/careers",
+              "side": "before",
+              "gt_total": 4,
+              "total": 4,
+              "gt_departments": {
+                "Engineering": 3,
+                "Finance": 1
+              },
+              "departments": {
+                "Engineering": 3,
+                "Finance": 1
+              }
+            },
+            {
+              "page": "tallyforge/careers",
+              "side": "after",
+              "gt_total": 7,
+              "total": 7,
+              "gt_departments": {
+                "Engineering": 4,
+                "Go-to-market": 2,
+                "Finance": 1
+              },
+              "departments": {
+                "Engineering": 4,
+                "Go-to-market": 2,
+                "Finance": 1
+              }
+            },
+            {
+              "page": "brightdock/careers",
+              "side": "before",
+              "gt_total": 3,
+              "total": 3,
+              "gt_departments": {
+                "Support": 2,
+                "Engineering": 1
+              },
+              "departments": {
+                "Support": 2,
+                "Engineering": 1
+              }
+            },
+            {
+              "page": "brightdock/careers",
+              "side": "after",
+              "gt_total": 5,
+              "total": 5,
+              "gt_departments": {
+                "Support": 2,
+                "Engineering": 1,
+                "Partnerships": 1,
+                "Sales": 1
+              },
+              "departments": {
+                "Support": 2,
+                "Engineering": 1,
+                "Partnerships": 1,
+                "Sales": 1
+              }
+            }
+          ],
+          "depends_on_llm": true
+        },
+        "visual_change": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tn": 1,
+          "threshold_pct": 0.5,
+          "detail": [
+            {
+              "page": "tallyforge/home",
+              "truth": true,
+              "changed_pct": 5.916,
+              "regions": 6
+            },
+            {
+              "page": "tallyforge/pricing",
+              "truth": true,
+              "changed_pct": 21.371,
+              "regions": 5
+            },
+            {
+              "page": "tallyforge/platform",
+              "truth": true,
+              "changed_pct": 4.57,
+              "regions": 8
+            },
+            {
+              "page": "tallyforge/updates",
+              "truth": true,
+              "changed_pct": 12.689,
+              "regions": 7
+            },
+            {
+              "page": "tallyforge/careers",
+              "truth": true,
+              "changed_pct": 11.975,
+              "regions": 5
+            },
+            {
+              "page": "brightdock/home",
+              "truth": true,
+              "changed_pct": 1.652,
+              "regions": 1
+            },
+            {
+              "page": "brightdock/plans",
+              "truth": true,
+              "changed_pct": 3.162,
+              "regions": 7
+            },
+            {
+              "page": "brightdock/features",
+              "truth": true,
+              "changed_pct": 100.0,
+              "regions": 1
+            },
+            {
+              "page": "brightdock/changelog",
+              "truth": false,
+              "changed_pct": 0.0,
+              "regions": 0
+            },
+            {
+              "page": "brightdock/careers",
+              "truth": true,
+              "changed_pct": 2.734,
+              "regions": 4
+            }
+          ],
+          "deterministic": true,
+          "note": "per page: significant pixel change between the before and after screenshots"
+        },
+        "eval_db": "data\\eval\\eval-1796137996-d2.db"
+      },
+      "llm_calls": {
+        "api_calls": 34,
+        "cache_hits": 105,
+        "retries_429_503": 0
+      },
+      "wall_time_s": 213.1
+    }
+  ],
+  "aggregate": {
+    "draw": {
+      "mean": 1,
+      "min": 0,
+      "max": 2,
+      "values": [
+        0,
+        1,
+        2
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.rule.tp": {
+      "mean": 19,
+      "min": 19,
+      "max": 19,
+      "values": [
+        19,
+        19,
+        19
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.rule.fp": {
+      "mean": 3,
+      "min": 3,
+      "max": 3,
+      "values": [
+        3,
+        3,
+        3
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.rule.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.rule.precision": {
+      "mean": 0.8636,
+      "min": 0.8636,
+      "max": 0.8636,
+      "values": [
+        0.8636,
+        0.8636,
+        0.8636
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.rule.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.rule.f1": {
+      "mean": 0.9268,
+      "min": 0.9268,
+      "max": 0.9268,
+      "values": [
+        0.9268,
+        0.9268,
+        0.9268
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.hybrid.tp": {
+      "mean": 18,
+      "min": 18,
+      "max": 18,
+      "values": [
+        18,
+        18,
+        18
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.hybrid.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.hybrid.fn": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.hybrid.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.hybrid.recall": {
+      "mean": 0.9474,
+      "min": 0.9474,
+      "max": 0.9474,
+      "values": [
+        0.9474,
+        0.9474,
+        0.9474
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.hybrid.f1": {
+      "mean": 0.973,
+      "min": 0.973,
+      "max": 0.973,
+      "values": [
+        0.973,
+        0.973,
+        0.973
+      ],
+      "n": 3
+    },
+    "end_to_end.collection.page_fetches_attempted": {
+      "mean": 26,
+      "min": 26,
+      "max": 26,
+      "values": [
+        26,
+        26,
+        26
+      ],
+      "n": 3
+    },
+    "end_to_end.collection.rendered": {
+      "mean": 20,
+      "min": 20,
+      "max": 20,
+      "values": [
+        20,
+        20,
+        20
+      ],
+      "n": 3
+    },
+    "end_to_end.collection.status_correct": {
+      "mean": 25,
+      "min": 25,
+      "max": 25,
+      "values": [
+        25,
+        25,
+        25
+      ],
+      "n": 3
+    },
+    "end_to_end.collection.js_pages_rendered_with_content": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.collection.js_pages": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.pages_extracted": {
+      "mean": 19,
+      "min": 19,
+      "max": 19,
+      "values": [
+        19,
+        19,
+        19
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.tp": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.fp": {
+      "mean": 7,
+      "min": 7,
+      "max": 7,
+      "values": [
+        7,
+        7,
+        7
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.precision": {
+      "mean": 0.3636,
+      "min": 0.3636,
+      "max": 0.3636,
+      "values": [
+        0.3636,
+        0.3636,
+        0.3636
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.f1": {
+      "mean": 0.5333,
+      "min": 0.5333,
+      "max": 0.5333,
+      "values": [
+        0.5333,
+        0.5333,
+        0.5333
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.tp": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.tp": {
+      "mean": 29,
+      "min": 29,
+      "max": 29,
+      "values": [
+        29,
+        29,
+        29
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.fp": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.precision": {
+      "mean": 0.8788,
+      "min": 0.8788,
+      "max": 0.8788,
+      "values": [
+        0.8788,
+        0.8788,
+        0.8788
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.f1": {
+      "mean": 0.9355,
+      "min": 0.9355,
+      "max": 0.9355,
+      "values": [
+        0.9355,
+        0.9355,
+        0.9355
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.tp": {
+      "mean": 13,
+      "min": 13,
+      "max": 13,
+      "values": [
+        13,
+        13,
+        13
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.tp": {
+      "mean": 38,
+      "min": 38,
+      "max": 38,
+      "values": [
+        38,
+        38,
+        38
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.fp": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.fn": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.precision": {
+      "mean": 0.9048,
+      "min": 0.9048,
+      "max": 0.9048,
+      "values": [
+        0.9048,
+        0.9048,
+        0.9048
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.recall": {
+      "mean": 0.9744,
+      "min": 0.9744,
+      "max": 0.9744,
+      "values": [
+        0.9744,
+        0.9744,
+        0.9744
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.f1": {
+      "mean": 0.9383,
+      "min": 0.9383,
+      "max": 0.9383,
+      "values": [
+        0.9383,
+        0.9383,
+        0.9383
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.tp": {
+      "mean": 19,
+      "min": 19,
+      "max": 19,
+      "values": [
+        19,
+        19,
+        19
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.tp": {
+      "mean": 107,
+      "min": 107,
+      "max": 107,
+      "values": [
+        107,
+        107,
+        107
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.fp": {
+      "mean": 15,
+      "min": 15,
+      "max": 15,
+      "values": [
+        15,
+        15,
+        15
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.fn": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.precision": {
+      "mean": 0.877,
+      "min": 0.877,
+      "max": 0.877,
+      "values": [
+        0.877,
+        0.877,
+        0.877
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.recall": {
+      "mean": 0.9907,
+      "min": 0.9907,
+      "max": 0.9907,
+      "values": [
+        0.9907,
+        0.9907,
+        0.9907
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.f1": {
+      "mean": 0.9304,
+      "min": 0.9304,
+      "max": 0.9304,
+      "values": [
+        0.9304,
+        0.9304,
+        0.9304
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.matched": {
+      "mean": 13,
+      "min": 13,
+      "max": 13,
+      "values": [
+        13,
+        13,
+        13
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.price_correct": {
+      "mean": 13,
+      "min": 13,
+      "max": 13,
+      "values": [
+        13,
+        13,
+        13
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.period_correct": {
+      "mean": 12,
+      "min": 12,
+      "max": 12,
+      "values": [
+        12,
+        12,
+        12
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.currency_correct": {
+      "mean": 9,
+      "min": 9,
+      "max": 9,
+      "values": [
+        9,
+        9,
+        9
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.currency_n": {
+      "mean": 9,
+      "min": 9,
+      "max": 9,
+      "values": [
+        9,
+        9,
+        9
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.price_accuracy": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.period_accuracy": {
+      "mean": 0.9231,
+      "min": 0.9231,
+      "max": 0.9231,
+      "values": [
+        0.9231,
+        0.9231,
+        0.9231
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.currency_accuracy": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.validator_rejections_of_model_outputs": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.model_attempts": {
+      "mean": 20,
+      "min": 20,
+      "max": 20,
+      "values": [
+        20,
+        20,
+        20
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.tp": {
+      "mean": 18,
+      "min": 18,
+      "max": 18,
+      "values": [
+        18,
+        18,
+        18
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.fp": {
+      "mean": 8,
+      "min": 8,
+      "max": 8,
+      "values": [
+        8,
+        8,
+        8
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.fn": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.precision": {
+      "mean": 0.6923,
+      "min": 0.6923,
+      "max": 0.6923,
+      "values": [
+        0.6923,
+        0.6923,
+        0.6923
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.recall": {
+      "mean": 0.9474,
+      "min": 0.9474,
+      "max": 0.9474,
+      "values": [
+        0.9474,
+        0.9474,
+        0.9474
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.f1": {
+      "mean": 0.8,
+      "min": 0.8,
+      "max": 0.8,
+      "values": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.low_priority_review_items": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.missed_but_in_low_priority_queue": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.recall_including_low_priority_queue": {
+      "mean": 0.9474,
+      "min": 0.9474,
+      "max": 0.9474,
+      "values": [
+        0.9474,
+        0.9474,
+        0.9474
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.tp": {
+      "mean": 18,
+      "min": 18,
+      "max": 18,
+      "values": [
+        18,
+        18,
+        18
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.fp": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.fn": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.precision": {
+      "mean": 0.8182,
+      "min": 0.8182,
+      "max": 0.8182,
+      "values": [
+        0.8182,
+        0.8182,
+        0.8182
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.recall": {
+      "mean": 0.9474,
+      "min": 0.9474,
+      "max": 0.9474,
+      "values": [
+        0.9474,
+        0.9474,
+        0.9474
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.f1": {
+      "mean": 0.878,
+      "min": 0.878,
+      "max": 0.878,
+      "values": [
+        0.878,
+        0.878,
+        0.878
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.low_priority_review_items": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.missed_but_in_low_priority_queue": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.recall_including_low_priority_queue": {
+      "mean": 0.9474,
+      "min": 0.9474,
+      "max": 0.9474,
+      "values": [
+        0.9474,
+        0.9474,
+        0.9474
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.items": {
+      "mean": 80,
+      "min": 80,
+      "max": 80,
+      "values": [
+        80,
+        80,
+        80
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.accuracy": {
+      "mean": 0.85,
+      "min": 0.85,
+      "max": 0.85,
+      "values": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.ece": {
+      "mean": 0.1419,
+      "min": 0.1419,
+      "max": 0.1419,
+      "values": [
+        0.1419,
+        0.1419,
+        0.1419
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.brier": {
+      "mean": 0.1445,
+      "min": 0.1445,
+      "max": 0.1445,
+      "values": [
+        0.1445,
+        0.1445,
+        0.1445
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.low_conf_threshold": {
+      "mean": 0.6,
+      "min": 0.6,
+      "max": 0.6,
+      "values": [
+        0.6,
+        0.6,
+        0.6
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.flagged": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.flagged_that_were_wrong": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.wrong_total": {
+      "mean": 12,
+      "min": 12,
+      "max": 12,
+      "values": [
+        12,
+        12,
+        12
+      ],
+      "n": 3
+    },
+    "end_to_end.hashing.total_saved": {
+      "mean": 11,
+      "min": 11,
+      "max": 11,
+      "values": [
+        11,
+        11,
+        11
+      ],
+      "n": 3
+    },
+    "end_to_end.hashing.total_without_hashing": {
+      "mean": 30,
+      "min": 30,
+      "max": 30,
+      "values": [
+        30,
+        30,
+        30
+      ],
+      "n": 3
+    },
+    "end_to_end.hashing.saved_pct": {
+      "mean": 36.7,
+      "min": 36.7,
+      "max": 36.7,
+      "values": [
+        36.7,
+        36.7,
+        36.7
+      ],
+      "n": 3
+    },
+    "end_to_end.hiring.careers_snapshots": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "end_to_end.hiring.total_correct": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "end_to_end.hiring.departments_exact": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "end_to_end.hiring.total_accuracy": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.hiring.department_accuracy": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.hiring.trend_label_correct": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.hiring.pages": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.tp": {
+      "mean": 9,
+      "min": 9,
+      "max": 9,
+      "values": [
+        9,
+        9,
+        9
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.tn": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.threshold_pct": {
+      "mean": 0.5,
+      "min": 0.5,
+      "max": 0.5,
+      "values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "n": 3
+    },
+    "llm_calls.api_calls": {
+      "mean": 34.3333,
+      "min": 34,
+      "max": 35,
+      "values": [
+        35,
+        34,
+        34
+      ],
+      "n": 3
+    },
+    "llm_calls.cache_hits": {
+      "mean": 105,
+      "min": 105,
+      "max": 105,
+      "values": [
+        105,
+        105,
+        105
+      ],
+      "n": 3
+    },
+    "llm_calls.retries_429_503": {
+      "mean": 0.3333,
+      "min": 0,
+      "max": 1,
+      "values": [
+        1,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "wall_time_s": {
+      "mean": 214.5667,
+      "min": 213.1,
+      "max": 217.0,
+      "values": [
+        217.0,
+        213.6,
+        213.1
+      ],
+      "n": 3
+    }
+  },
+  "tier2": {
+    "connectors": {
+      "available": true,
+      "deterministic": true,
+      "items": 17,
+      "entity_resolution": {
+        "tp": 11,
         "fp": 0,
         "fn": 0,
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
-        "per_page": {
-          "stackpulse/home": {
-            "statuses": [
-              "ok",
-              "ok"
-            ],
-            "tp": 4,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": []
-          },
-          "stackpulse/pricing": {
-            "statuses": [
-              "ok",
-              "ok"
-            ],
-            "tp": 2,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": []
-          },
-          "stackpulse/features": {
-            "statuses": [
-              "ok",
-              "ok"
-            ],
-            "tp": 1,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": []
-          },
-          "stackpulse/changelog": {
-            "statuses": [
-              "ok",
-              "unchanged"
-            ],
-            "tp": 0,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": []
-          },
-          "stackpulse/careers": {
-            "statuses": [
-              "ok",
-              "ok"
-            ],
-            "tp": 3,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": []
-          },
-          "quillbase/home": {
-            "statuses": [
-              "ok",
-              "unchanged"
-            ],
-            "tp": 0,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": []
-          },
-          "quillbase/pricing": {
-            "statuses": [
-              "ok",
-              "ok"
-            ],
-            "tp": 1,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": []
-          },
-          "quillbase/features": {
-            "statuses": [
-              "ok",
-              "ok"
-            ],
-            "tp": 1,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": []
-          },
-          "quillbase/changelog": {
-            "statuses": [
-              "ok",
-              "unchanged"
-            ],
-            "tp": 0,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": []
-          },
-          "quillbase/careers": {
-            "statuses": [
-              "ok",
-              "unchanged"
-            ],
-            "tp": 0,
-            "fn": 0,
-            "fp": 0,
-            "missed": [],
-            "false_alarms": []
-          }
-        },
-        "low_priority_review_items": 0,
-        "missed_but_in_low_priority_queue": 0,
-        "recall_including_low_priority_queue": 1.0
+        "tn": 6,
+        "accuracy": 1.0,
+        "possible_on_match": 0,
+        "possible_on_no_match": 3,
+        "rule": "ER1: predicted match only when status == matched; 'possible' = abstention"
       },
-      "depends_on_llm": true
-    },
-    "confidence_calibration": {
-      "items": 59,
-      "accuracy": 1.0,
-      "bins": [
+      "dedupe_pairwise": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "rule": "DD1 pairwise over match-labelled stories"
+      },
+      "event_type_accuracy": {
+        "correct": 9,
+        "n": 9,
+        "accuracy": 1.0
+      },
+      "detail": [
         {
-          "range": "0.8-1.0",
-          "n": 59,
-          "mean_conf": 1.0,
-          "accuracy": 1.0
+          "company": "tallyforge",
+          "id": "tf-gdelt-1",
+          "label": "match",
+          "status": "matched",
+          "score": 1.0,
+          "reasons": [
+            "ER-b exact name in title",
+            "ER-c distinctive name",
+            "ER-d news verb after name ('raises')",
+            "ER-f context ['based', 'billing', 'usage']"
+          ],
+          "tier": "major_news",
+          "reliability": 0.8,
+          "event": "funding",
+          "gt_event": "funding"
+        },
+        {
+          "company": "tallyforge",
+          "id": "tf-gdelt-2",
+          "label": "match",
+          "status": "matched",
+          "score": 1.0,
+          "reasons": [
+            "ER-b exact name in title",
+            "ER-c distinctive name",
+            "ER-d news verb after name ('lands')",
+            "ER-f context ['billing', 'usage']"
+          ],
+          "tier": "major_news",
+          "reliability": 0.8,
+          "event": "funding",
+          "gt_event": "funding"
+        },
+        {
+          "company": "tallyforge",
+          "id": "tf-gdelt-3",
+          "label": "no_match",
+          "status": "discarded",
+          "score": 0.0,
+          "reasons": [
+            "ER-b split name variant in title (ambiguous)",
+            "ER-e name is part of another entity ('... ironworks')"
+          ],
+          "tier": "news",
+          "reliability": 0.65,
+          "event": null,
+          "gt_event": null
+        },
+        {
+          "company": "tallyforge",
+          "id": "tf-gdelt-4",
+          "label": "match",
+          "status": "matched",
+          "score": 0.85,
+          "reasons": [
+            "ER-b exact name in title",
+            "ER-c distinctive name",
+            "ER-d news verb after name ('appoints')"
+          ],
+          "tier": "press_release",
+          "reliability": 0.7,
+          "event": "leadership",
+          "gt_event": "leadership"
+        },
+        {
+          "company": "tallyforge",
+          "id": "tf-rss-1",
+          "label": "match",
+          "status": "matched",
+          "score": 1.0,
+          "reasons": [
+            "ER-b exact name in title",
+            "ER-c distinctive name",
+            "ER-d news verb after name ('raises')",
+            "ER-f context ['based', 'billing', 'pricing', 'usage']"
+          ],
+          "tier": "major_news",
+          "reliability": 0.8,
+          "event": "funding",
+          "gt_event": "funding"
+        },
+        {
+          "company": "tallyforge",
+          "id": "tf-rss-2",
+          "label": "match",
+          "status": "matched",
+          "score": 1.0,
+          "reasons": [
+            "ER-a item is on the official domain",
+            "ER-b name only in body",
+            "ER-c distinctive name",
+            "ER-f context ['metering']"
+          ],
+          "tier": "official",
+          "reliability": 1.0,
+          "event": "launch",
+          "gt_event": "launch"
+        },
+        {
+          "company": "tallyforge",
+          "id": "tf-rss-3",
+          "label": "no_match",
+          "status": "possible",
+          "score": 0.45,
+          "reasons": [
+            "ER-b exact name in title",
+            "ER-c distinctive name",
+            "ER-e name is part of another entity ('... games')"
+          ],
+          "tier": "news",
+          "reliability": 0.65,
+          "event": null,
+          "gt_event": null
+        },
+        {
+          "company": "tallyforge",
+          "id": "tf-wd-1",
+          "label": "no_match",
+          "status": "discarded",
+          "score": 0.0,
+          "reasons": [
+            "ER-a wikidata lists a different website (tallyforgeironworks.co.uk)",
+            "ER-b split name variant in title (ambiguous)",
+            "ER-e name is part of another entity ('... ironworks')"
+          ],
+          "tier": "reference",
+          "reliability": 0.7,
+          "event": null,
+          "gt_event": null
+        },
+        {
+          "company": "tallyforge",
+          "id": "tf-hn-1",
+          "label": "match",
+          "status": "matched",
+          "score": 1.0,
+          "reasons": [
+            "ER-a item is on the official domain",
+            "ER-b exact name in title",
+            "ER-c distinctive name",
+            "ER-f context ['metering']"
+          ],
+          "tier": "official",
+          "reliability": 1.0,
+          "event": "launch",
+          "gt_event": "launch"
+        },
+        {
+          "company": "tallyforge",
+          "id": "tf-hn-2",
+          "label": "no_match",
+          "status": "possible",
+          "score": 0.6,
+          "reasons": [
+            "ER-b name only in body",
+            "ER-c distinctive name",
+            "ER-f context ['usage']"
+          ],
+          "tier": "social",
+          "reliability": 0.4,
+          "event": null,
+          "gt_event": null
+        },
+        {
+          "company": "brightdock",
+          "id": "bd-gdelt-1",
+          "label": "match",
+          "status": "matched",
+          "score": 0.85,
+          "reasons": [
+            "ER-b exact name in title",
+            "ER-c distinctive name",
+            "ER-d news verb after name ('expands')"
+          ],
+          "tier": "major_news",
+          "reliability": 0.8,
+          "event": "expansion",
+          "gt_event": "expansion"
+        },
+        {
+          "company": "brightdock",
+          "id": "bd-gdelt-2",
+          "label": "match",
+          "status": "matched",
+          "score": 1.0,
+          "reasons": [
+            "ER-b exact name in title",
+            "ER-c distinctive name",
+            "ER-d news verb after name ('opens')",
+            "ER-f context ['helpdesk']"
+          ],
+          "tier": "major_news",
+          "reliability": 0.8,
+          "event": "expansion",
+          "gt_event": "expansion"
+        },
+        {
+          "company": "brightdock",
+          "id": "bd-gdelt-3",
+          "label": "no_match",
+          "status": "discarded",
+          "score": 0.0,
+          "reasons": [
+            "ER-b split name variant in title (ambiguous)",
+            "ER-e name is part of another entity ('... marina')"
+          ],
+          "tier": "news",
+          "reliability": 0.65,
+          "event": null,
+          "gt_event": null
+        },
+        {
+          "company": "brightdock",
+          "id": "bd-gdelt-4",
+          "label": "match",
+          "status": "matched",
+          "score": 1.0,
+          "reasons": [
+            "ER-b exact name in title",
+            "ER-c distinctive name",
+            "ER-f context ['customer', 'support']"
+          ],
+          "tier": "blog",
+          "reliability": 0.5,
+          "event": null,
+          "gt_event": null
+        },
+        {
+          "company": "brightdock",
+          "id": "bd-rss-1",
+          "label": "match",
+          "status": "matched",
+          "score": 1.0,
+          "reasons": [
+            "ER-b exact name in title",
+            "ER-c distinctive name",
+            "ER-d news verb after name ('opens')",
+            "ER-f context ['helpdesk']"
+          ],
+          "tier": "major_news",
+          "reliability": 0.8,
+          "event": "expansion",
+          "gt_event": "expansion"
+        },
+        {
+          "company": "brightdock",
+          "id": "bd-rss-2",
+          "label": "no_match",
+          "status": "possible",
+          "score": 0.45,
+          "reasons": [
+            "ER-b exact name in title",
+            "ER-c distinctive name",
+            "ER-e name is part of another entity ('... logistics')"
+          ],
+          "tier": "news",
+          "reliability": 0.65,
+          "event": "acquisition",
+          "gt_event": null
+        },
+        {
+          "company": "brightdock",
+          "id": "bd-hn-1",
+          "label": "match",
+          "status": "matched",
+          "score": 1.0,
+          "reasons": [
+            "ER-a item is on the official domain",
+            "ER-b exact name in title",
+            "ER-c distinctive name",
+            "ER-f context ['support']"
+          ],
+          "tier": "official",
+          "reliability": 1.0,
+          "event": "hiring",
+          "gt_event": null
         }
       ],
-      "ece": 0.0,
-      "brier": 0.0,
-      "low_conf_threshold": 0.6,
-      "flagged": 0,
-      "flagged_that_were_wrong": 0,
-      "wrong_total": 0,
-      "depends_on_llm": true
+      "ungraded_items": []
     },
-    "time_per_page": {
-      "with_model_call": {
-        "n": 16,
-        "mean_ms": 1380,
-        "median_ms": 1250
+    "moves_rules": {
+      "tp": 10,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "significance_within_accepted": 0.9,
+      "significance_exact": 0.9,
+      "must_not_detect_violations": 0,
+      "violations": [],
+      "calibration": {
+        "items": 12,
+        "ece": 0.2363,
+        "brier": 0.1914,
+        "accuracy": 0.8333
       },
-      "unchanged_hash_skip": {
-        "n": 14,
-        "mean_ms": 1327,
-        "median_ms": 1280
-      },
-      "failed_or_blocked": {
-        "n": 9,
-        "mean_ms": 2094,
-        "median_ms": 1180
-      },
-      "all": {
-        "n": 39,
-        "mean_ms": 1526,
-        "median_ms": 1259
-      }
-    },
-    "hashing": {
-      "per_run": {
-        "before": {
-          "pages_collected": 10,
-          "model_calls_without_hashing": 10,
-          "pages_sent_to_model": 10,
-          "model_calls_saved": 0
+      "detail": {
+        "tallyforge": {
+          "expected": [
+            {
+              "expected": "repositioning",
+              "hit": 1,
+              "significance": "medium",
+              "gt_significance": "high"
+            },
+            {
+              "expected": "pricing_move",
+              "hit": 4,
+              "significance": "medium",
+              "gt_significance": "medium"
+            },
+            {
+              "expected": "product_launch",
+              "hit": 3,
+              "significance": "medium",
+              "gt_significance": "medium"
+            },
+            {
+              "expected": "feature_removal",
+              "hit": 2,
+              "significance": "medium",
+              "gt_significance": "medium"
+            },
+            {
+              "expected": "hiring_signal",
+              "hit": 5,
+              "significance": "medium",
+              "gt_significance": "medium"
+            },
+            {
+              "expected": "funding_event",
+              "hit": 7,
+              "significance": "high",
+              "gt_significance": "high"
+            },
+            {
+              "expected": "leadership_event",
+              "hit": 8,
+              "significance": "medium",
+              "gt_significance": "medium"
+            }
+          ],
+          "unmatched_predictions": [
+            {
+              "type": "market_expansion",
+              "counted": false,
+              "reason": "also_acceptable"
+            }
+          ]
         },
-        "after": {
-          "pages_collected": 10,
-          "model_calls_without_hashing": 10,
-          "pages_sent_to_model": 6,
-          "model_calls_saved": 4
-        },
-        "after_repeat": {
-          "pages_collected": 10,
-          "model_calls_without_hashing": 10,
-          "pages_sent_to_model": 0,
-          "model_calls_saved": 10
+        "brightdock": {
+          "expected": [
+            {
+              "expected": "product_launch",
+              "hit": 10,
+              "significance": "medium",
+              "gt_significance": "medium"
+            },
+            {
+              "expected": "pricing_move",
+              "hit": 9,
+              "significance": "low",
+              "gt_significance": "low"
+            },
+            {
+              "expected": "market_expansion",
+              "hit": 11,
+              "significance": "medium",
+              "gt_significance": "medium"
+            }
+          ],
+          "unmatched_predictions": [
+            {
+              "type": "hiring_signal",
+              "counted": false,
+              "reason": "also_acceptable"
+            }
+          ]
         }
       },
-      "total_saved": 14,
-      "total_without_hashing": 30,
-      "saved_pct": 46.7
+      "eval_db": "data\\eval\\tier2-blind-rules-1796138180.db"
     },
-    "eval_db": "data\\eval\\eval-1796061278.db"
-  },
-  "not_measured_in_sprint_1": [
-    "move-classification accuracy",
-    "entity-resolution accuracy",
-    "duplicate-story removal"
-  ]
+    "moves_llm_gate": {
+      "per_draw": [
+        {
+          "tp": 8,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.8889,
+          "significance_within_accepted": 1.0,
+          "significance_exact": 0.5,
+          "must_not_detect_violations": 0,
+          "violations": [],
+          "calibration": {
+            "items": 9,
+            "ece": 0.1824,
+            "brier": 0.1175,
+            "accuracy": 0.8889
+          },
+          "detail": {
+            "tallyforge": {
+              "expected": [
+                {
+                  "expected": "repositioning",
+                  "hit": 1,
+                  "significance": "high",
+                  "gt_significance": "high"
+                },
+                {
+                  "expected": "pricing_move",
+                  "hit": 4,
+                  "significance": "high",
+                  "gt_significance": "medium"
+                },
+                {
+                  "expected": "product_launch",
+                  "hit": 3,
+                  "significance": "high",
+                  "gt_significance": "medium"
+                },
+                {
+                  "expected": "feature_removal",
+                  "hit": 2,
+                  "significance": "medium",
+                  "gt_significance": "medium"
+                },
+                {
+                  "expected": "hiring_signal",
+                  "hit": null
+                },
+                {
+                  "expected": "funding_event",
+                  "hit": 7,
+                  "significance": "high",
+                  "gt_significance": "high"
+                },
+                {
+                  "expected": "leadership_event",
+                  "hit": 8,
+                  "significance": "medium",
+                  "gt_significance": "medium"
+                }
+              ],
+              "unmatched_predictions": [
+                {
+                  "type": "market_expansion",
+                  "counted": false,
+                  "reason": "also_acceptable"
+                }
+              ]
+            },
+            "brightdock": {
+              "expected": [
+                {
+                  "expected": "product_launch",
+                  "hit": null
+                },
+                {
+                  "expected": "pricing_move",
+                  "hit": 9,
+                  "significance": "medium",
+                  "gt_significance": "low"
+                },
+                {
+                  "expected": "market_expansion",
+                  "hit": 10,
+                  "significance": "high",
+                  "gt_significance": "medium"
+                }
+              ],
+              "unmatched_predictions": []
+            }
+          },
+          "hidden_by_gate": 1,
+          "eval_db": "data\\eval\\tier2-blind-llm-d0-1796138181.db"
+        },
+        {
+          "tp": 8,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.8889,
+          "significance_within_accepted": 1.0,
+          "significance_exact": 0.5,
+          "must_not_detect_violations": 0,
+          "violations": [],
+          "calibration": {
+            "items": 9,
+            "ece": 0.1824,
+            "brier": 0.1175,
+            "accuracy": 0.8889
+          },
+          "detail": {
+            "tallyforge": {
+              "expected": [
+                {
+                  "expected": "repositioning",
+                  "hit": 1,
+                  "significance": "high",
+                  "gt_significance": "high"
+                },
+                {
+                  "expected": "pricing_move",
+                  "hit": 4,
+                  "significance": "high",
+                  "gt_significance": "medium"
+                },
+                {
+                  "expected": "product_launch",
+                  "hit": 3,
+                  "significance": "high",
+                  "gt_significance": "medium"
+                },
+                {
+                  "expected": "feature_removal",
+                  "hit": 2,
+                  "significance": "medium",
+                  "gt_significance": "medium"
+                },
+                {
+                  "expected": "hiring_signal",
+                  "hit": null
+                },
+                {
+                  "expected": "funding_event",
+                  "hit": 7,
+                  "significance": "high",
+                  "gt_significance": "high"
+                },
+                {
+                  "expected": "leadership_event",
+                  "hit": 8,
+                  "significance": "medium",
+                  "gt_significance": "medium"
+                }
+              ],
+              "unmatched_predictions": [
+                {
+                  "type": "market_expansion",
+                  "counted": false,
+                  "reason": "also_acceptable"
+                }
+              ]
+            },
+            "brightdock": {
+              "expected": [
+                {
+                  "expected": "product_launch",
+                  "hit": null
+                },
+                {
+                  "expected": "pricing_move",
+                  "hit": 9,
+                  "significance": "medium",
+                  "gt_significance": "low"
+                },
+                {
+                  "expected": "market_expansion",
+                  "hit": 10,
+                  "significance": "high",
+                  "gt_significance": "medium"
+                }
+              ],
+              "unmatched_predictions": []
+            }
+          },
+          "hidden_by_gate": 1,
+          "eval_db": "data\\eval\\tier2-blind-llm-d1-1796138187.db"
+        },
+        {
+          "tp": 8,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.8889,
+          "significance_within_accepted": 1.0,
+          "significance_exact": 0.5,
+          "must_not_detect_violations": 0,
+          "violations": [],
+          "calibration": {
+            "items": 9,
+            "ece": 0.1824,
+            "brier": 0.1175,
+            "accuracy": 0.8889
+          },
+          "detail": {
+            "tallyforge": {
+              "expected": [
+                {
+                  "expected": "repositioning",
+                  "hit": 1,
+                  "significance": "high",
+                  "gt_significance": "high"
+                },
+                {
+                  "expected": "pricing_move",
+                  "hit": 4,
+                  "significance": "high",
+                  "gt_significance": "medium"
+                },
+                {
+                  "expected": "product_launch",
+                  "hit": 3,
+                  "significance": "high",
+                  "gt_significance": "medium"
+                },
+                {
+                  "expected": "feature_removal",
+                  "hit": 2,
+                  "significance": "medium",
+                  "gt_significance": "medium"
+                },
+                {
+                  "expected": "hiring_signal",
+                  "hit": null
+                },
+                {
+                  "expected": "funding_event",
+                  "hit": 7,
+                  "significance": "high",
+                  "gt_significance": "high"
+                },
+                {
+                  "expected": "leadership_event",
+                  "hit": 8,
+                  "significance": "medium",
+                  "gt_significance": "medium"
+                }
+              ],
+              "unmatched_predictions": [
+                {
+                  "type": "market_expansion",
+                  "counted": false,
+                  "reason": "also_acceptable"
+                }
+              ]
+            },
+            "brightdock": {
+              "expected": [
+                {
+                  "expected": "product_launch",
+                  "hit": null
+                },
+                {
+                  "expected": "pricing_move",
+                  "hit": 9,
+                  "significance": "medium",
+                  "gt_significance": "low"
+                },
+                {
+                  "expected": "market_expansion",
+                  "hit": 10,
+                  "significance": "high",
+                  "gt_significance": "medium"
+                }
+              ],
+              "unmatched_predictions": []
+            }
+          },
+          "hidden_by_gate": 1,
+          "eval_db": "data\\eval\\tier2-blind-llm-d2-1796138207.db"
+        }
+      ],
+      "aggregate": {
+        "tp": {
+          "mean": 8,
+          "min": 8,
+          "max": 8,
+          "values": [
+            8,
+            8,
+            8
+          ],
+          "n": 3
+        },
+        "fp": {
+          "mean": 0,
+          "min": 0,
+          "max": 0,
+          "values": [
+            0,
+            0,
+            0
+          ],
+          "n": 3
+        },
+        "fn": {
+          "mean": 2,
+          "min": 2,
+          "max": 2,
+          "values": [
+            2,
+            2,
+            2
+          ],
+          "n": 3
+        },
+        "precision": {
+          "mean": 1.0,
+          "min": 1.0,
+          "max": 1.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "n": 3
+        },
+        "recall": {
+          "mean": 0.8,
+          "min": 0.8,
+          "max": 0.8,
+          "values": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "n": 3
+        },
+        "f1": {
+          "mean": 0.8889,
+          "min": 0.8889,
+          "max": 0.8889,
+          "values": [
+            0.8889,
+            0.8889,
+            0.8889
+          ],
+          "n": 3
+        },
+        "significance_within_accepted": {
+          "mean": 1.0,
+          "min": 1.0,
+          "max": 1.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "n": 3
+        },
+        "significance_exact": {
+          "mean": 0.5,
+          "min": 0.5,
+          "max": 0.5,
+          "values": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "n": 3
+        },
+        "must_not_detect_violations": {
+          "mean": 0,
+          "min": 0,
+          "max": 0,
+          "values": [
+            0,
+            0,
+            0
+          ],
+          "n": 3
+        },
+        "calibration.items": {
+          "mean": 9,
+          "min": 9,
+          "max": 9,
+          "values": [
+            9,
+            9,
+            9
+          ],
+          "n": 3
+        },
+        "calibration.ece": {
+          "mean": 0.1824,
+          "min": 0.1824,
+          "max": 0.1824,
+          "values": [
+            0.1824,
+            0.1824,
+            0.1824
+          ],
+          "n": 3
+        },
+        "calibration.brier": {
+          "mean": 0.1175,
+          "min": 0.1175,
+          "max": 0.1175,
+          "values": [
+            0.1175,
+            0.1175,
+            0.1175
+          ],
+          "n": 3
+        },
+        "calibration.accuracy": {
+          "mean": 0.8889,
+          "min": 0.8889,
+          "max": 0.8889,
+          "values": [
+            0.8889,
+            0.8889,
+            0.8889
+          ],
+          "n": 3
+        },
+        "hidden_by_gate": {
+          "mean": 1,
+          "min": 1,
+          "max": 1,
+          "values": [
+            1,
+            1,
+            1
+          ],
+          "n": 3
+        }
+      },
+      "provider": "gemini",
+      "depends_on_llm": true
+    },
+    "headline": "moves rules F1 1.0; LLM+gate F1 0.8889 (0.8889-0.8889); ER acc 1.0; dedupe F1 1.0"
+  }
 }
