@@ -1,0 +1,4 @@
+{"hits": [
+  {"objectID": "44900001", "title": "Show HN: Ledgerly – multi-entity consolidation for small finance teams", "url": "https://ledgerly.com/blog/multi-entity-consolidation", "author": "ledgerly_dev", "points": 88, "num_comments": 31, "created_at": "2026-10-20T15:30:00Z", "story_text": null},
+  {"objectID": "44900002", "title": "Ledgerly is down?", "url": null, "author": "acct_ops", "points": 9, "num_comments": 4, "created_at": "2026-10-28T07:00:00Z", "story_text": "Anyone else seeing Ledgerly bank sync failing this morning? Reconciliation is stuck."}
+], "nbHits": 2}

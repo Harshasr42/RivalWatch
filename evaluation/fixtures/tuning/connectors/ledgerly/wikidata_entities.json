@@ -1,0 +1,12 @@
+{"entities": {
+  "Q130000001": {"id": "Q130000001", "labels": {"en": {"value": "Ledgerly"}}, "descriptions": {"en": {"value": "Indian accounting software company"}}, "claims": {
+    "P571": [{"mainsnak": {"datavalue": {"value": {"time": "+2019-03-01T00:00:00Z"}, "type": "time"}}}],
+    "P159": [{"mainsnak": {"datavalue": {"value": {"id": "Q1355"}, "type": "wikibase-entityid"}}}],
+    "P452": [{"mainsnak": {"datavalue": {"value": {"id": "Q1066139"}, "type": "wikibase-entityid"}}}],
+    "P1128": [{"mainsnak": {"datavalue": {"value": {"amount": "+85", "unit": "1"}, "type": "quantity"}}}],
+    "P856": [{"mainsnak": {"datavalue": {"value": "https://ledgerly.com", "type": "string"}}}]
+  }, "sitelinks": {}},
+  "Q130000002": {"id": "Q130000002", "labels": {"en": {"value": "Ledgerly Hotel"}}, "descriptions": {"en": {"value": "boutique hotel in Lisbon, Portugal"}}, "claims": {
+    "P856": [{"mainsnak": {"datavalue": {"value": "https://ledgerlyhotel.pt", "type": "string"}}}]
+  }, "sitelinks": {}}
+}}

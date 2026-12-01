@@ -21,26 +21,21 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sse_starlette.sse import EventSourceResponse
 
-from . import store
+from . import alerts, ask, battlecards, briefing, competitor_discovery, hiring, moves, positioning, store, visual_diff
+from .api_util import Ctx, db, get_or_404, row
 from .change_detector import MEANINGFUL
 from .config import ROOT, Settings, get_settings
 from .discovery import discover, normalize_url
 from .errors import Err
+from .external.service import router as external_router
 from .llm_client import LLM, make_llm
 from .pipeline import EventBus, Pipeline
 from .scheduler import Monitor
 from .schema import Profile
+from .workspace import Workspaces
 
 TUNABLE = {"retry_limit": int, "request_delay": float, "reworded_threshold": float, "pair_threshold": float,
            "low_confidence_threshold": float, "mode": str}
-
-
-def row(obj) -> dict:
-    out = {}
-    for c in obj.__table__.columns:
-        v = getattr(obj, c.key)
-        out[c.key] = v.isoformat() if hasattr(v, "isoformat") else v
-    return out
 
 
 def _http_url(v: str) -> str:
@@ -85,6 +80,10 @@ class ReviewIn(BaseModel):
     action: Literal["confirm", "reject"]
 
 
+class WorkspaceIn(BaseModel):
+    name: Literal["real", "demo"]
+
+
 def find_spans(text: str, excerpt: str) -> list[list[int]]:
     words = (excerpt or "").split()
     if not words or not text:
@@ -101,7 +100,11 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
         llm = make_llm(settings)
     bus = EventBus()
     pipeline = Pipeline(settings, sessions, llm, bus, collector_factory)
-    monitor = Monitor(pipeline)
+    monitor = Monitor(pipeline)  # schedules run in the REAL workspace only
+    spaces = Workspaces(settings, sessions, llm, pipeline)
+    ctx = Ctx(settings, spaces.llm, spaces.sessions, lambda: spaces.active, spaces.pipeline, spaces.screenshot_dir)
+    real_ctx = Ctx(settings, lambda: llm, lambda: sessions, lambda: "real", lambda: pipeline)
+    pipeline.post_run.append(lambda run_id: after_run(real_ctx, run_id))
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -115,28 +118,47 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
                        allow_methods=["*"], allow_headers=["*"])
     app.state.pipeline = pipeline
     app.state.monitor = monitor
+    app.state.ctx = ctx
+    app.state.workspaces = spaces
 
-    def db():
-        with sessions() as s:
-            yield s
+    @app.middleware("http")
+    async def workspace_header(request, call_next):
+        resp = await call_next(request)
+        resp.headers["X-RivalWatch-Workspace"] = spaces.active
+        return resp
 
-    def get_or_404(s: Session, model, id_: int):
-        obj = s.get(model, id_)
-        if obj is None:
-            raise HTTPException(404, f"{model.__name__} {id_} not found")
-        return obj
+    def real_only(what: str):
+        if spaces.active != "real":
+            raise HTTPException(409, f"{what} is disabled in the demo workspace (offline, seeded data). "
+                                     "Switch to the real workspace: PUT /workspace {\"name\": \"real\"}")
+
+    # -- workspace switch ----------------------------------------------------------------------
+    @app.get("/workspace")
+    def get_workspace():
+        return {"active": spaces.active, "demo_available": spaces.demo_available(),
+                "label": "DEMO - fictional companies, offline" if spaces.active == "demo" else "Real"}
+
+    @app.put("/workspace")
+    def put_workspace(body: WorkspaceIn):
+        try:
+            spaces.switch(body.name)
+        except FileNotFoundError as e:
+            raise HTTPException(409, str(e)) from None
+        return get_workspace()
 
     # -- health / settings ---------------------------------------------------------------------
     @app.get("/health")
     def health():
-        return {"ok": True, "llm": llm.provider if llm else None}
+        cur = ctx.llm
+        return {"ok": True, "llm": cur.provider if cur else None, "workspace": spaces.active}
 
     @app.get("/settings")
     def get_settings_route():
-        p = pipeline.params()
+        p = ctx.pipeline.params()
         return {"effective": p.__dict__, "model_id": settings.model_id, "embed_model_id": settings.embed_model_id,
                 "max_rpm": settings.max_rpm, "timeout": settings.timeout, "request_delay": settings.request_delay,
                 "features": settings.feature_status(),
+                "workspace": spaces.active,
                 "tuned_params": pipeline.tuned or "defaults (tuned_params.json missing or not from gemini)",
                 "schedules": monitor.jobs() if start_scheduler else []}
 
@@ -153,7 +175,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
                 raise HTTPException(422, "mode must be rule or hybrid")
             s.merge(store.Setting(key=k, value=str(v)))
         s.commit()
-        return pipeline.params().__dict__
+        return ctx.pipeline.params().__dict__
 
     # -- companies -----------------------------------------------------------------------------
     def _unset_baseline(s: Session, keep: int | None = None):
@@ -203,6 +225,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
 
     @app.post("/companies/{cid}/discover")
     def discover_pages(cid: int, s: Session = Depends(db)):
+        real_only("Page discovery (network)")
         c = get_or_404(s, store.Company, cid)
         res = discover(c.base_url, settings)
         if isinstance(res, Err):
@@ -243,6 +266,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
     # -- runs + SSE ----------------------------------------------------------------------------
     @app.post("/runs", status_code=202)
     def start_run(body: RunIn, s: Session = Depends(db)):
+        real_only("Running the collector")
         get_or_404(s, store.Company, body.company_id)
         run_id = pipeline.create_run(body.company_id, "manual")
         threading.Thread(target=pipeline.execute, args=(run_id, body.page_ids), daemon=True).start()
@@ -263,7 +287,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
         async def gen():
             idx = 0
             while True:
-                evs, finished = bus.since(rid, idx)
+                evs, finished = ctx.pipeline.bus.since(rid, idx)
                 for ev in evs:
                     yield {"event": "progress", "data": json.dumps(ev)}
                 idx += len(evs)
@@ -271,7 +295,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
                     yield {"event": "done", "data": "{}"}
                     return
                 if not finished and idx == 0:
-                    with sessions() as s:  # run from a previous process: replay persisted log
+                    with ctx.sessions()() as s:  # run from a previous process: replay persisted log
                         r = s.get(store.Run, rid)
                         if r is None or r.status != "running":
                             for e in s.scalars(select(store.RunEvent).where(store.RunEvent.run_id == rid)):
@@ -302,7 +326,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
     def screenshot(sid: int, s: Session = Depends(db)):
         snap = get_or_404(s, store.Snapshot, sid)
         path = Path(snap.screenshot_path or "")
-        if not snap.screenshot_path or not path.is_file() or settings.screenshot_dir.resolve() not in path.resolve().parents:
+        if not snap.screenshot_path or not path.is_file() or ctx.screenshot_dir.resolve() not in path.resolve().parents:
             raise HTTPException(404, "no screenshot for this snapshot")
         return FileResponse(path, media_type="image/png")
 
@@ -328,7 +352,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
                                               "old", "new", lineterm="", n=1))
         changes = []
         if a.profile and b.profile:
-            det = pipeline.detector(pipeline.params(mode=mode))
+            det = ctx.pipeline.detector(ctx.pipeline.params(mode=mode))
             changes = [c.to_dict() for c in det.detect(Profile.model_validate(a.profile),
                                                         Profile.model_validate(b.profile))]
         return {"old": old, "new": new, "mode": mode, "text_diff": text_diff, "changes": changes}
@@ -411,4 +435,23 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
         except (OSError, json.JSONDecodeError) as e:
             raise HTTPException(500, f"results.json unreadable: {e}") from None
 
+    for r in (moves.router, positioning.router, battlecards.router, visual_diff.router, hiring.router,
+              briefing.router, alerts.router, ask.router, competitor_discovery.router, external_router):
+        app.include_router(r)
     return app
+
+
+def after_run(ctx: Ctx, run_id: int) -> dict:
+    """Post-run intelligence for the real workspace: visual diffs, change alerts, strategic moves (+ alerts)."""
+    out: dict = {}
+    with ctx.sessions()() as s:
+        out["visual"] = visual_diff.compute_for_run(s, run_id, ctx.screenshot_dir / "diffs")
+        ids = list(s.scalars(select(store.Change.id).join(store.Snapshot, store.Change.new_snapshot_id == store.Snapshot.id)
+                             .where(store.Snapshot.run_id == run_id, store.Change.change_type.in_(MEANINGFUL))))
+        out["change_alerts"] = alerts.on_changes(s, ctx, ids)
+        cid = s.get(store.Run, run_id).company_id
+        if ids and cid:
+            mv = moves.detect(s, ctx.llm, cid)
+            out["moves"] = mv["created"]
+            out["move_alerts"] = alerts.on_moves(s, ctx, mv["created"])
+    return out

@@ -1,0 +1,175 @@
+"""Feature 16 - Ask RivalWatch: retrieval over stored evidence (embeddings kept in SQLite), answers ONLY from the
+retrieved excerpts with citations (source + excerpt + date). Says "I don't have evidence for that." when retrieval
+finds nothing relevant or the model cannot ground an answer. Without an LLM it returns the matching excerpts only."""
+from __future__ import annotations
+
+import hashlib
+import re
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from . import store
+from .api_util import Ctx, ctx_of, db
+from .change_detector import cosine
+from .errors import Err
+from .llm_client import LLM
+from .llm_tasks import run_json_task
+from .schema import Profile
+
+VERSION = "ask-p1"
+NO_EVIDENCE = "I don't have evidence for that."
+MIN_SIMILARITY = 0.60  # cosine (embedding mode); below -> refuse. Untuned default, reported as such.
+MIN_KEYWORD = 0.15  # keyword mode: fraction of question terms present
+STOP = set("a an the of for to in on at by is are was were be what which who whom how when does do did has have had "
+           "with about and or vs versus their they them it its this that these those our we us my any there".split())
+
+
+class AnswerOut(BaseModel):
+    answer: str
+    citations: list[str] = Field(default_factory=list, description="ids like K12 of the excerpts used")
+    insufficient_evidence: bool = False
+
+
+PROMPT = """Answer the question using ONLY the evidence excerpts below. Each excerpt has an id, a source and a date.
+- Cite the ids of every excerpt you use in "citations".
+- If the excerpts do not contain the answer, set insufficient_evidence=true and answer "{no}".
+- Never use outside knowledge. Mention dates when the answer could change over time.
+
+Question: {q}
+
+Evidence:
+{ev}
+"""
+
+
+def _key(*parts) -> str:
+    return hashlib.sha256("\x1f".join(str(p) for p in parts).encode()).hexdigest()
+
+
+def _chunks(s: Session) -> list[dict]:
+    """Every evidenced item of every extracted snapshot + every matched external item."""
+    names = {c.id: c.name for c in s.scalars(select(store.Company))}
+    out = []
+    q = (select(store.Snapshot, store.Page).join(store.Page, store.Snapshot.page_id == store.Page.id)
+         .where(store.Snapshot.status == "ok", store.Snapshot.profile.is_not(None)))
+    for snap, p in s.execute(q):
+        for f, key, it in Profile.model_validate(snap.profile).items():
+            if f == "pricing_tiers":
+                price = "custom pricing" if it.price is None else f"{it.currency or ''} {it.price:g} per {it.period or '?'}"
+                claim = f"plan {it.name}: {price.strip()}; includes {', '.join(it.included) or '-'}"
+            elif f == "open_roles":
+                claim = "open role: " + ", ".join(x for x in (it.title, it.department, it.location) if x)
+            else:
+                claim = f"{f.replace('_', ' ')}: {getattr(it, 'value', key)}"
+            text = f"{names.get(p.company_id, '?')} ({p.kind} page) {claim}. Evidence: \"{it.evidence}\""
+            out.append({"company_id": p.company_id, "source_type": "snapshot", "source_id": snap.id, "field": f,
+                        "text": text, "url": p.url, "ts": snap.fetched_at, "key": _key("s", snap.content_hash, f, text)})
+    for x in s.scalars(select(store.ExternalItem).where(store.ExternalItem.resolution == "matched",
+                                                        store.ExternalItem.review_status != "rejected")):
+        text = f"{names.get(x.company_id, '?')} - {x.publisher or x.source}: {x.title}. {x.summary or ''}".strip()
+        out.append({"company_id": x.company_id, "source_type": "external", "source_id": x.id, "field": x.event_type,
+                    "text": text, "url": x.url, "ts": x.published_at, "key": _key("x", x.id, text)})
+    return out
+
+
+def reindex(s: Session, llm: LLM | None) -> dict:
+    have = set(s.scalars(select(store.EvidenceChunk.key)))
+    new = [c for c in _chunks(s) if c["key"] not in have]
+    for c in new:
+        s.add(store.EvidenceChunk(**c))
+    s.flush()
+    embedded, error = 0, None
+    if llm is not None:
+        todo = list(s.scalars(select(store.EvidenceChunk).where(
+            (store.EvidenceChunk.embedding.is_(None)) | (store.EvidenceChunk.embed_model_id != llm.embed_model_id))))
+        for i in range(0, len(todo), 100):
+            batch = todo[i:i + 100]
+            res = llm.embed([c.text for c in batch])
+            if isinstance(res, Err):
+                error = res.reason
+                break
+            for c, v in zip(batch, res.value, strict=True):
+                c.embedding, c.embed_model_id = v, llm.embed_model_id
+                embedded += 1
+    s.commit()
+    total = len(list(s.scalars(select(store.EvidenceChunk.id))))
+    return {"added": len(new), "embedded": embedded, "total": total, "embed_error": error}
+
+
+def _terms(t: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", t.lower()) if w not in STOP and len(w) > 1}
+
+
+def retrieve(s: Session, llm: LLM | None, question: str, company_id: int | None, k: int = 8) -> tuple[list, str, str | None]:
+    q = select(store.EvidenceChunk)
+    if company_id:
+        q = q.where(store.EvidenceChunk.company_id == company_id)
+    chunks = list(s.scalars(q))
+    if llm is not None and chunks and all(c.embedding for c in chunks):
+        res = llm.embed([question])
+        if not isinstance(res, Err):
+            qv = res.value[0]
+            scored = sorted(((cosine(qv, c.embedding), c) for c in chunks), key=lambda x: -x[0])[:k]
+            return [(round(sc, 4), c) for sc, c in scored if sc >= MIN_SIMILARITY], "embedding", None
+        err = res.reason
+    else:
+        err = None if llm is None else "evidence index not fully embedded yet"
+    qt = _terms(question)
+    scored = sorted(((len(qt & _terms(c.text)) / max(1, len(qt)), c) for c in chunks), key=lambda x: -x[0])[:k]
+    return [(round(sc, 4), c) for sc, c in scored if sc >= MIN_KEYWORD], "keyword", err
+
+
+def cite(sc: float, c: store.EvidenceChunk) -> dict:
+    return {"id": f"K{c.id}", "score": sc, "source_type": c.source_type, "source_id": c.source_id,
+            "company_id": c.company_id, "text": c.text, "url": c.url, "date": c.ts.isoformat() if c.ts else None}
+
+
+def ask(s: Session, llm: LLM | None, question: str, company_id: int | None = None) -> dict:
+    hits, mode, err = retrieve(s, llm, question, company_id)
+    base = {"question": question, "retrieval": mode, "retrieval_note": err}
+    if not hits:
+        return {**base, "answer": NO_EVIDENCE, "grounded": False, "citations": []}
+    if llm is None:
+        return {**base, "answer": None, "grounded": False, "citations": [cite(sc, c) for sc, c in hits[:3]],
+                "setup_hint": "Add GEMINI_API_KEY for written answers; the closest stored evidence is shown instead."}
+    ids = {f"K{c.id}": (sc, c) for sc, c in hits}
+    ev = "\n".join(f"[K{c.id}] ({c.source_type}, {c.ts.date() if c.ts else 'undated'}, {c.url}) {c.text}"
+                   for _, c in hits)
+
+    def check(v: AnswerOut) -> str | None:
+        bad = [x for x in v.citations if x not in ids]
+        if bad:
+            return f"unknown excerpt ids {bad}; cite only ids from the list"
+        if not v.insufficient_evidence and not v.citations:
+            return "an answer needs citations (or insufficient_evidence=true)"
+        return None
+
+    res = run_json_task(llm, PROMPT.format(q=question, ev=ev, no=NO_EVIDENCE), AnswerOut, VERSION, check=check)
+    if res.value is None or res.value.insufficient_evidence:
+        return {**base, "answer": NO_EVIDENCE, "grounded": False, "citations": [],
+                "model_error": res.error, "candidates_considered": len(hits)}
+    return {**base, "answer": res.value.answer, "grounded": True, "model_id": llm.model_id,
+            "citations": [cite(*ids[x]) for x in dict.fromkeys(res.value.citations)]}
+
+
+router = APIRouter(tags=["ask"])
+
+
+class AskIn(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
+    company_id: int | None = None
+
+
+@router.post("/ask")
+def ask_route(body: AskIn, s: Session = Depends(db), ctx: Ctx = Depends(ctx_of)):
+    llm = ctx.llm
+    reindex(s, llm)  # cheap when nothing new; embeddings are cached on disk by content
+    return ask(s, llm, body.question, body.company_id)
+
+
+@router.post("/ask/reindex")
+def reindex_route(s: Session = Depends(db), ctx: Ctx = Depends(ctx_of)):
+    return reindex(s, ctx.llm)

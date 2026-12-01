@@ -1,0 +1,147 @@
+"""Feature 10 - positioning vs my company: feature matrix, pricing ladder, "they have / you don't", "only you",
+target-market overlap. Deterministic over the latest extracted profiles; embeddings (if available) only decide
+whether two differently-worded features are the same capability. Every cell carries its evidence."""
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from . import store
+from .api_util import Ctx, ctx_of, db
+from .change_detector import cosine, jaccard
+from .errors import Err
+from .evidence import merged_profile
+
+SIMILAR_JACCARD = 0.5
+
+
+class Matcher:
+    """Same-capability test: normalised equality, token Jaccard, or embedding cosine >= threshold."""
+
+    def __init__(self, embed=None, threshold: float = 0.80):
+        self.embed, self.threshold, self.vecs, self.mode = embed, threshold, {}, "jaccard"
+        self.error: str | None = None
+
+    def prepare(self, texts: list[str]) -> None:
+        todo = sorted({t for t in texts if t not in self.vecs})
+        if not self.embed or not todo:
+            return
+        res = self.embed(todo)
+        if isinstance(res, Err):
+            self.error = res.reason
+            return
+        self.vecs.update(zip(todo, res.value, strict=True))
+        self.mode = "embedding"
+
+    def score(self, a: str, b: str) -> tuple[float, str]:
+        if a.strip().lower() == b.strip().lower():
+            return 1.0, "exact"
+        j = jaccard(a, b)
+        if a in self.vecs and b in self.vecs:
+            c = cosine(self.vecs[a], self.vecs[b])
+            return (round(c, 4), "embedding") if c >= self.threshold else (round(max(j, 0), 4), "none")
+        return (round(j, 4), "jaccard") if j >= SIMILAR_JACCARD else (round(j, 4), "none")
+
+    def best(self, a: str, pool: list[str]) -> tuple[str | None, float, str]:
+        best = (None, 0.0, "none")
+        for b in pool:
+            sc, how = self.score(a, b)
+            if how != "none" and sc > best[1]:
+                best = (b, sc, how)
+        return best
+
+
+def monthly(t: dict) -> float | None:
+    p, per = t.get("price"), (t.get("period") or "").lower()
+    if p is None:
+        return None
+    if "year" in per or "annual" in per:
+        return round(p / 12, 2)
+    return p
+
+
+def compare(base: dict, comps: dict[int, tuple[str, dict]], matcher: Matcher, base_name: str) -> dict:
+    """base / comps values are merged profiles (evidence.merged_profile)."""
+    names = {"baseline": base_name, **{cid: n for cid, (n, _) in comps.items()}}
+    bf = [f["value"] for f in base["features"]]
+    allf = bf + [f["value"] for _, p in comps.values() for f in p["features"]]
+    matcher.prepare(allf + [x["value"] for p in [base, *[p for _, p in comps.values()]]
+                            for x in (p["target_market"], p["value_proposition"]) if x])
+    rows: list[dict] = []
+    for f in base["features"]:
+        cells = {"baseline": {"has": True, "value": f["value"], "evidence": f["evidence"], "url": f["url"]}}
+        for cid, (_, p) in comps.items():
+            m, sc, how = matcher.best(f["value"], [x["value"] for x in p["features"]])
+            hit = next((x for x in p["features"] if x["value"] == m), None)
+            cells[cid] = ({"has": True, "value": m, "evidence": hit["evidence"], "url": hit["url"], "match": how,
+                           "similarity": sc} if hit else {"has": False})
+        rows.append({"feature": f["value"], "cells": cells})
+    they_have: dict[int, list] = {}
+    for cid, (_, p) in comps.items():
+        missing = []
+        for x in p["features"]:
+            m, sc, how = matcher.best(x["value"], bf)
+            if m is None:
+                missing.append({"feature": x["value"], "evidence": x["evidence"], "url": x["url"]})
+                if not any(r["feature"] == x["value"] for r in rows):
+                    rows.append({"feature": x["value"], "cells": {"baseline": {"has": False}}})
+            for r in rows:
+                if r["feature"] == x["value"]:
+                    r["cells"][cid] = {"has": True, "value": x["value"], "evidence": x["evidence"], "url": x["url"],
+                                       "match": "exact"}
+        they_have[cid] = missing
+    for r in rows:
+        for cid in comps:
+            r["cells"].setdefault(cid, {"has": False})
+    only_you = [{"feature": r["feature"], "evidence": r["cells"]["baseline"]["evidence"],
+                 "url": r["cells"]["baseline"]["url"]}
+                for r in rows if r["cells"]["baseline"]["has"] and not any(r["cells"][c]["has"] for c in comps)]
+    ladder = []
+    for key, (name, p) in [("baseline", (base_name, base)), *comps.items()]:
+        for t in p["pricing_tiers"]:
+            ladder.append({"company": key, "company_name": name, "tier": t["name"], "price": t.get("price"),
+                           "currency": t.get("currency"), "period": t.get("period"), "monthly_price": monthly(t),
+                           "custom": t.get("price") is None, "evidence": t["evidence"], "url": t["url"]})
+    ladder.sort(key=lambda x: (x["monthly_price"] is None, x["monthly_price"] or 0))
+    overlap = {}
+    btm = base["target_market"]
+    for cid, (_, p) in comps.items():
+        ctm = p["target_market"]
+        if btm and ctm:
+            sc, how = matcher.score(btm["value"], ctm["value"])
+            overlap[cid] = {"score": sc if how != "none" else round(jaccard(btm["value"], ctm["value"]), 4),
+                            "method": matcher.mode if how == "embedding" else "jaccard",
+                            "level": "high" if sc >= 0.85 and how != "none" else "partial" if how != "none" else "low",
+                            "yours": {"value": btm["value"], "evidence": btm["evidence"], "url": btm["url"]},
+                            "theirs": {"value": ctm["value"], "evidence": ctm["evidence"], "url": ctm["url"]}}
+        else:
+            overlap[cid] = {"score": None, "level": "unknown",
+                            "note": "target market not stated on a monitored page for one of the companies"}
+    return {"companies": names, "feature_matrix": rows, "they_have_you_dont": they_have, "only_you": only_you,
+            "pricing_ladder": ladder, "target_market_overlap": overlap,
+            "matching": {"method": matcher.mode, "embedding_threshold": matcher.threshold,
+                         "jaccard_threshold": SIMILAR_JACCARD, "semantic_error": matcher.error}}
+
+
+router = APIRouter(tags=["positioning"])
+
+
+@router.get("/positioning")
+def positioning(competitor_id: int | None = None, s: Session = Depends(db), ctx: Ctx = Depends(ctx_of)):
+    base = s.scalars(select(store.Company).where(store.Company.is_baseline.is_(True))).first()
+    if base is None:
+        return {"available": False, "hint": "Mark one company as 'my company' (baseline) to compare positioning."}
+    q = select(store.Company).where(store.Company.is_baseline.is_(False)).order_by(store.Company.name)
+    if competitor_id:
+        q = q.where(store.Company.id == competitor_id)
+    comps = {c.id: (c.name, merged_profile(s, c.id)) for c in s.scalars(q)}
+    bp = merged_profile(s, base.id)
+    if not bp["sources"]:
+        return {"available": False, "hint": f"Run monitoring on {base.name} first: no extracted profile yet."}
+    p = ctx.pipeline.params() if ctx.pipeline else None
+    llm = ctx.llm
+    m = Matcher(llm.embed if llm else None, max(0.8, p.pair_threshold if p else 0.8))
+    out = compare(bp, comps, m, base.name)
+    return {"available": True, "baseline_id": base.id, **out,
+            "setup_hint": None if llm else "Add GEMINI_API_KEY to match differently-worded features semantically."}

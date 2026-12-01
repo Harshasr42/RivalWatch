@@ -1,0 +1,17 @@
+{
+  "_readme": "Ground truth for the DEVELOPMENT (not blind) mock connector responses. Same format and rules (ER1, DD1) as the blind file.",
+  "version": 1,
+  "companies": {
+    "stackpulse": {
+      "name": "Stackpulse", "domain": "stackpulse.io",
+      "context": "observability, distributed tracing, log search, anomaly alerts, platform teams, AI incident response",
+      "items": [
+        {"id": "sp-gdelt-1", "source": "gdelt", "url": "https://venturebeat.com/ai/stackpulse-raises-30m-series-b-ai-incident-response/", "label": "match", "cluster": "sp-A", "event": "funding"},
+        {"id": "sp-gdelt-2", "source": "gdelt", "url": "https://podcasts.example.net/stack-pulse/episode-112-kubernetes-at-scale", "label": "no_match"},
+        {"id": "sp-rss-1", "source": "gnews", "url": "https://news.google.com/rss/articles/STACKPULSE-SERIES-B?oc=5", "label": "match", "cluster": "sp-A", "event": "funding"},
+        {"id": "sp-rss-2", "source": "gnews", "url": "https://stackpulse.io/news/new-cro", "label": "match", "event": "leadership"},
+        {"id": "sp-hn-1", "source": "hn", "url": "hn:45300100", "label": "match", "note": "community question about this company"}
+      ]
+    }
+  }
+}

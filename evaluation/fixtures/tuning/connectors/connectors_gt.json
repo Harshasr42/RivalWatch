@@ -1,0 +1,24 @@
+{
+  "_readme": "Ground truth for the TUNING mock connector responses (used to set entity-resolution / dedupe constants and by unit tests). Same format and rules (ER1, DD1) as fixtures/blind/connectors/connectors_gt.json.",
+  "version": 1,
+  "companies": {
+    "ledgerly": {
+      "name": "Ledgerly", "domain": "ledgerly.com",
+      "context": "accounting, bank reconciliation, month-end close, finance teams, multi-currency ledgers",
+      "items": [
+        {"id": "lg-gdelt-1", "source": "gdelt", "url": "https://techcrunch.com/2026/09/02/ledgerly-raises-12m-month-end-close/", "label": "match", "cluster": "lg-A", "event": "funding"},
+        {"id": "lg-gdelt-2", "source": "gdelt", "url": "https://www.geekwire.com/2026/accounting-automation-startup-ledgerly-closes-12-million-round/", "label": "match", "cluster": "lg-A", "event": "funding"},
+        {"id": "lg-gdelt-3", "source": "gdelt", "url": "https://www.travelweekly.example/lisbon/ledgerly-hotel-named-best-boutique-stay", "label": "no_match"},
+        {"id": "lg-gdelt-4", "source": "gdelt", "url": "https://www.prnewswire.com/news-releases/ledgerly-names-priya-raman-chief-technology-officer-302200111.html", "label": "match", "event": "leadership"},
+        {"id": "lg-rss-1", "source": "gnews", "url": "https://news.google.com/rss/articles/LEDGERLY-RAISES-12M?oc=5", "label": "match", "cluster": "lg-A", "event": "funding"},
+        {"id": "lg-rss-2", "source": "gnews", "url": "https://news.google.com/rss/articles/LEDGER-LY-CRYPTO?oc=5", "label": "no_match"},
+        {"id": "lg-rss-3", "source": "gnews", "url": "https://ledgerly.com/blog/multi-entity-consolidation", "label": "match", "cluster": "lg-B", "event": "launch"},
+        {"id": "lg-hn-1", "source": "hn", "url": "https://ledgerly.com/blog/multi-entity-consolidation", "label": "match", "cluster": "lg-B", "event": "launch"},
+        {"id": "lg-hn-2", "source": "hn", "url": "hn:44900002", "label": "match", "note": "outage report about this company"},
+        {"id": "lg-wd-1", "source": "wikidata", "url": "wikidata:Q130000001", "label": "match"},
+        {"id": "lg-wd-2", "source": "wikidata", "url": "wikidata:Q130000002", "label": "no_match"},
+        {"id": "lg-gh-1", "source": "github", "url": "https://github.com/ledgerly", "label": "match"}
+      ]
+    }
+  }
+}
