@@ -14,5 +14,7 @@
         sync: false
       - key: CAPTURE_TOKEN
         generateValue: true
+      - key: API_TOKEN
+        generateValue: true
       - key: CORS_ORIGINS
         value: http://localhost:3000

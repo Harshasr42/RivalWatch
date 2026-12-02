@@ -5,14 +5,26 @@ export const API = "https://rivalwatch-4oxl.onrender.com";
 
 export type Result<V> = { ok: true; data: V } | { ok: false; error: string; status?: number };
 
-async function call<V>(path: string, init?: RequestInit & { json?: unknown }): Promise<Result<V>> {
+// Optional shared API token (backend API_TOKEN). Entered once by the user and kept in this browser only.
+const TOKEN_KEY = "rw-api-token";
+const token = () => (typeof window === "undefined" ? "" : localStorage.getItem(TOKEN_KEY) ?? "");
+let asking: Promise<boolean> | null = null; // one prompt even when many requests 401 at once
+const askToken = () => (asking ??= Promise.resolve().then(() => {
+  const t = window.prompt("This RivalWatch API needs an access token (API_TOKEN):")?.trim();
+  if (t) localStorage.setItem(TOKEN_KEY, t);
+  setTimeout(() => { asking = null; }, 0);
+  return !!t;
+}));
+/** For links the browser fetches itself (SSE, <img>, downloads), which cannot send an Authorization header. */
+const authed = (url: string) => { const t = token(); return t ? `${url}${url.includes("?") ? "&" : "?"}token=${encodeURIComponent(t)}` : url; };
+
+async function call<V>(path: string, init?: RequestInit & { json?: unknown }, retried = false): Promise<Result<V>> {
   const { json, ...rest } = init ?? {};
   try {
-    const r = await fetch(API + path, {
-      ...rest,
-      body: json === undefined ? rest.body : JSON.stringify(json),
-      headers: json === undefined ? rest.headers : { "Content-Type": "application/json", ...rest.headers },
-    });
+    const headers: Record<string, string> = { ...(json === undefined ? {} : { "Content-Type": "application/json" }), ...(rest.headers as Record<string, string>) };
+    if (token()) headers.Authorization = `Bearer ${token()}`;
+    const r = await fetch(API + path, { ...rest, body: json === undefined ? rest.body : JSON.stringify(json), headers });
+    if (r.status === 401 && !retried && typeof window !== "undefined" && await askToken()) return call<V>(path, init, true);
     if (!r.ok) {
       let msg = `${r.status} ${r.statusText}`;
       try {
@@ -117,17 +129,17 @@ export const api = {
 
 /** Direct URLs (images, downloads). */
 export const urls = {
-  screenshot: (sid: number) => `${API}/snapshots/${sid}/screenshot`,
-  visualDiffImage: (vid: number) => `${API}/visual-changes/${vid}/image`,
-  exportChanges: (format: "json" | "csv", company_id?: number) => `${API}/exports/changes${qs({ format, company_id })}`,
-  exportSnapshot: (sid: number) => `${API}/exports/snapshots/${sid}`,
-  battlecardExport: (bid: number, format: "pdf" | "html" = "pdf") => `${API}/battlecards/${bid}/export${qs({ format })}`,
-  briefingExport: (bid: number, format: "md" | "html" | "pdf" = "md") => `${API}/briefings/${bid}/export${qs({ format })}`,
+  screenshot: (sid: number) => authed(`${API}/snapshots/${sid}/screenshot`),
+  visualDiffImage: (vid: number) => authed(`${API}/visual-changes/${vid}/image`),
+  exportChanges: (format: "json" | "csv", company_id?: number) => authed(`${API}/exports/changes${qs({ format, company_id })}`),
+  exportSnapshot: (sid: number) => authed(`${API}/exports/snapshots/${sid}`),
+  battlecardExport: (bid: number, format: "pdf" | "html" = "pdf") => authed(`${API}/battlecards/${bid}/export${qs({ format })}`),
+  briefingExport: (bid: number, format: "md" | "html" | "pdf" = "md") => authed(`${API}/briefings/${bid}/export${qs({ format })}`),
 };
 
 /** Subscribe to a run's SSE stream. Returns a cleanup function. */
 export function streamRun(runId: number, onEvent: (e: T.RunEvent) => void, onDone: () => void, onError: (msg: string) => void) {
-  const es = new EventSource(`${API}/runs/${runId}/events`);
+  const es = new EventSource(authed(`${API}/runs/${runId}/events`));
   es.addEventListener("progress", (m) => {
     try { onEvent(JSON.parse((m as MessageEvent).data)); } catch { /* malformed event: skip it, the stream continues */ }
   });
