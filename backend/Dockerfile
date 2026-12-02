@@ -4,7 +4,7 @@ WORKDIR /app
 COPY backend/ /app/backend/
 WORKDIR /app/backend
 
-RUN pip install --no-cache-dir -e .
+RUN pip install --no-cache-dir -r requirements.txt
 
 EXPOSE 8000
 CMD ["sh", "-c", "python -m rivalwatch.demo.seed && uvicorn rivalwatch.api:create_app --factory --host 0.0.0.0 --port ${PORT:-8000}"]
