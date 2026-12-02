@@ -2,11 +2,12 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-import { Menu, Search } from "lucide-react";
+import { CircleHelp, Menu, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useApp } from "./app-context";
 import { CommandPalette } from "./command-palette";
 import { Logo } from "./logo";
+import { GuideDrawer } from "./onboarding";
 import { GROUPS, NAV } from "./nav";
 import { Radar } from "./signals";
 import { ThemeToggle } from "./theme-toggle";
@@ -30,7 +31,7 @@ export function WorkspaceSwitch({ compact }: { compact?: boolean }) {
           onClick={() => workspace.active !== w && switchWorkspace(w)}
           className={cn("h-full rounded-[3px] px-2.5 font-mono uppercase tracking-[0.06em] transition-colors duration-[var(--duration-quick)] disabled:opacity-40",
             workspace.active === w ? (w === "demo" ? "bg-evidence text-signal-ink" : "bg-signal text-signal-ink") : "text-ink-muted hover:text-ink")}>
-          {w}{!compact && w === "demo" && demo ? " · offline" : ""}
+          {w === "demo" ? "sandbox" : "live"}{!compact && w === "demo" && demo ? " · offline" : ""}
         </button>
       ))}
     </div>
@@ -103,17 +104,10 @@ function TopRadar() {
   );
 }
 
-const SHORTCUTS: [string, string][] = [
-  ["Ctrl K", "Command palette"], ["?", "This help"], ["g then c / m / p / r / h …", "Go to a page (letters in the palette)"],
-  ["j / k", "Next / previous item (Moves, review lists)"], ["c / r", "Confirm / reject the focused item"], ["u", "Undo last review"],
-  ["e", "Open evidence of the focused item"], ["Esc", "Close dialog or drawer"],
-];
-
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { workspace, apiError } = useApp();
+  const { workspace, apiError, openGuide } = useApp();
   const [palette, setPalette] = useState(false);
-  const [help, setHelp] = useState(false);
   const [menu, setMenu] = useState(false);
   const chord = useRef<number>(0);
 
@@ -121,7 +115,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette((p) => !p); return; }
       if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === "?") { e.preventDefault(); setHelp(true); return; }
+      if (e.key === "?") { e.preventDefault(); openGuide("shortcuts"); return; }
       if (e.key === "g") { chord.current = Date.now(); return; }
       if (Date.now() - chord.current < 900) {
         const n = NAV.find((x) => x.key === e.key);
@@ -131,7 +125,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [router]);
+  }, [router, openGuide]);
 
   return (
     <div className="flex min-h-dvh">
@@ -140,7 +134,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex h-14 items-center px-4"><Link href="/" aria-label="RivalWatch home"><Logo className="h-6" /></Link></div>
         <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3"><NavList /></div>
         <div className="border-t border-line p-3 text-2xs text-ink-faint">
-          <p className="font-mono">{workspace?.active === "demo" ? "DEMO · fictional, offline" : "REAL · public pages only"}</p>
+          <p className="font-mono">{workspace?.active === "demo" ? "SANDBOX · sample data, offline" : "LIVE · public pages only"}</p>
         </div>
       </aside>
 
@@ -155,14 +149,20 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="ml-auto hidden gap-1 sm:flex"><Kbd>Ctrl</Kbd><Kbd>K</Kbd></span>
             <span className="sr-only sm:hidden">Open command palette</span>
           </button>
-          <div className="ml-auto hidden items-center gap-2 sm:flex"><WorkspaceSwitch /></div>
+          <div className="flex items-center gap-2 sm:ml-auto">
+            <div className="hidden sm:flex"><WorkspaceSwitch /></div>
+            <button type="button" onClick={() => openGuide()} aria-label="Open guide" title="Guide (?)"
+              className="rw-press inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong px-2 text-xs text-ink-muted transition-colors hover:border-ink-faint hover:text-ink">
+              <CircleHelp className="size-4" aria-hidden /><span className="hidden font-mono uppercase tracking-[0.06em] sm:inline">Guide</span>
+            </button>
+          </div>
           <TopRadar />
           <ThemeToggle />
         </header>
 
         {workspace?.active === "demo" ? (
           <div className="border-b border-evidence/30 bg-evidence/10 px-5 py-1.5 text-xs text-ink">
-            <span className="font-mono uppercase tracking-[0.06em] text-evidence">Demo workspace</span> · fictional companies, 13 recorded weeks, offline. Collection and discovery are off. Switch to Real to watch live sites.
+            <span className="font-mono uppercase tracking-[0.06em] text-evidence">Sandbox workspace</span> · Sample SaaS data, offline. Collection and discovery are off. Switch to Live to watch live sites.
           </div>
         ) : null}
         {apiError ? (
@@ -176,13 +176,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mb-5 sm:hidden"><WorkspaceSwitch /></div>
         <NavList onNavigate={() => setMenu(false)} />
       </Dialog>
-      <Dialog open={help} onClose={() => setHelp(false)} title="Keyboard shortcuts">
-        <dl className="divide-y divide-line">
-          {SHORTCUTS.map(([k, v]) => (
-            <div key={k} className="flex items-center justify-between gap-4 py-2.5 text-sm"><dt className="font-mono text-xs">{k}</dt><dd className="text-ink-muted">{v}</dd></div>
-          ))}
-        </dl>
-      </Dialog>
+      <GuideDrawer />
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
     </div>
   );

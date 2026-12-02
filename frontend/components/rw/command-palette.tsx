@@ -29,7 +29,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     const actions: Item[] = [
       { id: "theme", label: "Toggle light / dark theme", hint: "Appearance", group: "Actions", icon: Moon,
         run: () => { setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light"); onClose(); } },
-      { id: "ws", label: workspace?.active === "demo" ? "Switch to Real workspace" : "Switch to Demo workspace", hint: "Workspace", group: "Actions", icon: RefreshCw,
+      { id: "ws", label: workspace?.active === "demo" ? "Switch to Live workspace" : "Switch to Sandbox workspace", hint: "Workspace", group: "Actions", icon: RefreshCw,
         run: () => { switchWorkspace(workspace?.active === "demo" ? "real" : "demo"); onClose(); } },
       { id: "brief", label: "Generate this week’s briefing", hint: "Briefings", group: "Actions", icon: Play,
         run: async () => { onClose(); const r = await api.createBriefing(7); if (r.ok) { toast("Briefing generated"); router.push(`/briefings?id=${r.data.id}`); } else toast(r.error, "error"); } },

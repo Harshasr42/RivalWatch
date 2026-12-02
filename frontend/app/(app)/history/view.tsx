@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useApp } from "@/components/rw/app-context";
-import { Badge, Empty, Load, PageHeader, Panel } from "@/components/rw/ui";
+import { RealEmpty } from "@/components/rw/onboarding";
+import { Badge, Load, PageHeader, Panel } from "@/components/rw/ui";
 import { api } from "@/lib/api";
 import { host } from "@/lib/format";
 import type { CompanyDetail } from "@/lib/types";
@@ -20,7 +21,7 @@ export default function HistoryIndex() {
   return (
     <div>
       <PageHeader code="Watch · history" title="History & diff" lead="Pick a tracked page to scrub its snapshot timeline and compare any two versions: changes with evidence from both sides, the text diff, and a visual before/after." />
-      <Load r={all} rows={4} empty={(xs) => xs.some((c) => c.pages.length) ? null : <Empty title="No pages tracked yet" action={<Link href="/competitors" className="text-signal">Add pages →</Link>} />}>
+      <Load r={all} rows={4} empty={(xs) => xs.some((c) => c.pages.length) ? null : <RealEmpty title="No pages tracked yet" action={<Link href="/competitors" className="text-signal">Add pages →</Link>}>Run #1 stores a baseline snapshot of each tracked page. Run #2 or a Manual Snapshot produces the first diff you can scrub here.</RealEmpty>}>
         {(xs) => (
           <div className="grid gap-4 md:grid-cols-2">
             {xs.filter((c) => c.pages.length).map((c) => (

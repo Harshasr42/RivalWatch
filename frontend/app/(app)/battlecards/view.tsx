@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Download, Pencil, RefreshCw, Save, Trash2, X } from "lucide-react";
 import { useApp } from "@/components/rw/app-context";
 import { CitedText } from "@/components/rw/evidence";
-import { Badge, Button, Empty, ErrorState, LinkButton, LoadingBlock, PageHeader, Panel } from "@/components/rw/ui";
+import { RealEmpty } from "@/components/rw/onboarding";
+import { Badge, Button, ErrorState, LinkButton, LoadingBlock, PageHeader, Panel } from "@/components/rw/ui";
 import { api, urls } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
 import type { BattleSection, Battlecard } from "@/lib/types";
@@ -79,7 +80,7 @@ function CardFor({ cid }: { cid: number }) {
   };
   if (r.state === "loading") return <LoadingBlock rows={4} />;
   if (r.state === "error") {
-    if (r.status === 404) return <Empty title="No battlecard yet" action={<Button variant="primary" busy={building} onClick={build}><RefreshCw /> Build battlecard</Button>}>Built from profile items, moves and external evidence. Every line must cite one, or it is dropped.</Empty>;
+    if (r.status === 404) return <RealEmpty title="No battlecard yet" action={<Button variant="primary" busy={building} onClick={build}><RefreshCw /> Build battlecard</Button>}>Built from profile items, moves and external evidence. Every line must cite one, or it is dropped. Richer cards follow Run #2 or a Manual Snapshot, once moves exist.</RealEmpty>;
     return <ErrorState error={r.error} onRetry={r.reload} />;
   }
   return (
@@ -100,7 +101,7 @@ export default function BattlecardsView() {
   return (
     <div>
       <PageHeader code="Understand · battlecards" title="Battlecards" lead="One page per competitor for sales: who they target, strengths, weaknesses, pricing, recent moves and how to win. Every line is cited, editable, and exports to PDF." />
-      {!rivals.length ? <Empty title="No competitors yet">Add competitors first, then build a battlecard for each.</Empty> : (
+      {!rivals.length ? <RealEmpty title="No competitors yet" action={<LinkButton href="/competitors" variant="primary">Add a competitor</LinkButton>}>Add competitors first, then build a battlecard for each. Its claims come from moves, which appear after Run #2 or a Manual Snapshot.</RealEmpty> : (
         <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
           <Panel title="Competitors" bodyClass="p-1.5">
             <ul role="listbox" aria-label="Competitor">

@@ -24,7 +24,7 @@ export function useRunNow() {
       const mine = runs.ok ? runs.data.filter((r) => r.company_id === companyId) : [];
       const pick = mine.find((r) => (r.stats?.meaningful_changes ?? 0) > 0) ?? mine[0];
       if (!pick) { toast("No recorded run for this company in the demo workspace", "error"); return; }
-      toast("Demo workspace: replaying a recorded run (collection is offline)", "info");
+      toast("Sandbox workspace: replaying a recorded run (collection is offline)", "info");
       router.push(`/runs/${pick.id}?replay=1`);
       return;
     }
@@ -247,7 +247,7 @@ export default function CompetitorsView() {
       <Load r={list} rows={4}
         empty={(xs) => xs.length ? null : (
           <Empty title="No companies yet" action={<Button variant="primary" onClick={() => setAdding(true)}><Plus /> Add your first company</Button>}>
-            Start with your own company as the baseline, then add competitors. Or switch to the Demo workspace (top bar) to explore recorded data.
+            Start with your own company as the baseline, then add competitors. Or switch to the Sandbox workspace (top bar) to explore recorded data.
           </Empty>
         )}>
         {(xs) => (

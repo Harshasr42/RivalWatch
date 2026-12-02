@@ -4,6 +4,7 @@ import { ArrowRight, Bell, Newspaper } from "lucide-react";
 import { useApp } from "@/components/rw/app-context";
 import { CitedText } from "@/components/rw/evidence";
 import { MoveCard } from "@/components/rw/items";
+import { GettingStarted, RealEmpty } from "@/components/rw/onboarding";
 import { PriceTicker } from "@/components/rw/ticker";
 import { ChangeTag } from "@/components/rw/signals";
 import { Empty, ErrorState, Load, LoadingBlock, PageHeader, Panel, Stat } from "@/components/rw/ui";
@@ -74,6 +75,8 @@ export default function CommandView() {
       <PageHeader code={`Command centre · ${workspace?.active ?? "…"}`} title="What changed, why it matters, what to do"
         lead="Competitor moves ranked by significance, alerts waiting for you, changes to review, and the health of every watched company." />
 
+      <GettingStarted moves={moves} changes={all} />
+
       {all.state === "ok" ? <div className="mb-6"><PriceTicker changes={all.data} /></div> : null}
 
       <div className="mb-6 grid grid-cols-2 gap-4 rounded-lg border border-line bg-surface p-4 sm:grid-cols-4">
@@ -92,10 +95,9 @@ export default function CommandView() {
                 {week.list.slice(0, 6).map((m) => <MoveCard key={m.id} move={m} compact={week.list.length > 3} />)}
               </div>
             ) : (
-              <Empty title="No strategic moves yet">
-                Moves are proposed after a run finds meaningful changes. A move is only shown when an evidence gate passes.
-                Run a competitor, or switch to the Demo workspace to explore 13 recorded weeks.
-              </Empty>
+              <RealEmpty title="No strategic moves yet" action={<Link className="text-signal" href="/competitors">Run a competitor →</Link>}>
+                Run #1 stores a baseline snapshot. Moves appear when Run #2 (or a Manual Snapshot) finds a meaningful diff against it, and only if the evidence gate passes.
+              </RealEmpty>
             )}
           </Load>
         </Panel>

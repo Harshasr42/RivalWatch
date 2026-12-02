@@ -220,8 +220,7 @@ function Close() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-6 gap-y-2 px-5 py-6 text-xs text-ink-muted sm:px-8">
           <Logo className="h-4" />
-          <span>Final-year project · Dept. of CSE, Global Academy of Technology, Bengaluru</span>
-          <span>Gunashreya S Budihal · Harsha S R · Jeevan Kumar H N · Guide: Prof. Ravi Babu</span>
+          <span>Evidence-gated competitive intelligence for SaaS teams.</span>
           <Link href="/methodology" className="ml-auto hover:text-ink">Methodology</Link>
           <Link href="/evaluation" className="hover:text-ink">Evaluation</Link>
         </div>

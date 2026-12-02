@@ -53,7 +53,7 @@ export function LinkButton({ href, children, variant = "secondary", className, d
 }
 
 export const Kbd = ({ children }: { children: ReactNode }) => (
-  <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-sm border border-line-strong bg-surface px-1 font-mono text-2xs text-ink-muted">{children}</kbd>
+  <kbd className="inline-flex h-5 min-w-5 shrink-0 items-center whitespace-nowrap justify-center rounded-sm border border-line-strong bg-surface px-1 font-mono text-2xs text-ink-muted">{children}</kbd>
 );
 
 /* ---------------------------------------------------------------- layout */

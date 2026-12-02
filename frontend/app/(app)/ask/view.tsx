@@ -4,8 +4,9 @@ import { ArrowUp, ShieldQuestion } from "lucide-react";
 import { useApp } from "@/components/rw/app-context";
 import { useEvidence } from "@/components/rw/evidence";
 import { EvidenceClipping } from "@/components/rw/signals";
+import { ASKED, RealEmpty, setFlag } from "@/components/rw/onboarding";
 import { VerificationBadge } from "@/components/rw/sources";
-import { Badge, Button, PageHeader, inputCls } from "@/components/rw/ui";
+import { Badge, Button, LinkButton, PageHeader, inputCls } from "@/components/rw/ui";
 import { api } from "@/lib/api";
 import { fmtDate, host } from "@/lib/format";
 import type { AskAnswer } from "@/lib/types";
@@ -13,6 +14,12 @@ import { useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
 
 type Turn = { q: string; a?: AskAnswer; error?: string };
+
+const CHIPS = [
+  (n: string) => `What changed on ${n}’s pricing recently?`,
+  (n: string) => `Is ${n} hiring, and for which teams?`,
+  (n: string) => `How does ${n} position itself against us?`,
+];
 
 /** Inline citation labels like [Acme Pricing, 2026-11-30] rendered as chips; official = verified, otherwise 3rd-party. */
 function AnswerText({ a }: { a: AskAnswer }) {
@@ -71,7 +78,8 @@ function Answer({ a }: { a: AskAnswer }) {
 }
 
 export default function AskView() {
-  const { companies, epoch } = useApp();
+  const { companies, epoch, workspace } = useApp();
+  const rivals = companies.filter((c) => !c.is_baseline);
   const ex = useResource(() => api.askExamples(), [epoch]);
   const [q, setQ] = useState("");
   const [company, setCompany] = useState<number | "">("");
@@ -88,17 +96,24 @@ export default function AskView() {
     setBusy(true);
     const r = await api.ask(text, company === "" ? undefined : company);
     setBusy(false);
+    if (r.ok) setFlag(ASKED);
     setTurns((t) => t.map((x, i) => (i === t.length - 1 ? (r.ok ? { ...x, a: r.data } : { ...x, error: r.error }) : x)));
   };
 
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader code="Understand · ask" title="Ask RivalWatch" lead="Answers come only from stored evidence: snapshots, detected changes and external items, cited inline like [Company Pricing, date]. Official-site evidence is marked verified; news and social signals are marked third-party. If nothing supports an answer, it says so." />
-      {!turns.length ? (
+      {!turns.length && workspace?.active === "real" && !companies.length ? (
+        <div className="mb-6">
+          <RealEmpty title="Nothing to ask about yet" action={<LinkButton href="/competitors" variant="primary">Add a competitor</LinkButton>}>
+            Ask answers only from stored evidence. Add a competitor and run it; Run #2 or a Manual Snapshot adds the changes and moves you can query.
+          </RealEmpty>
+        </div>
+      ) : !turns.length ? (
         <div className="mb-6">
           <p className="label-code mb-2">Try</p>
           <div className="flex flex-wrap gap-2">
-            {(ex.state === "ok" ? ex.data.map((e) => e.question) : ["How much does our closest competitor charge now?", "Who is hiring engineers?", "What changed on pricing pages this month?"]).map((x) => (
+            {(rivals.length ? CHIPS.map((f, i) => f(rivals[i % rivals.length].name)) : ex.state === "ok" ? ex.data.map((e) => e.question) : ["How much does our closest competitor charge now?", "Who is hiring engineers?", "What changed on pricing pages this month?"]).map((x) => (
               <button key={x} type="button" onClick={() => ask(x)} className="rw-press rounded-full border border-line-strong px-3 py-1.5 text-left text-sm text-ink-muted transition-colors hover:border-signal hover:text-ink">{x}</button>
             ))}
           </div>

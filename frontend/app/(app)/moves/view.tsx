@@ -5,7 +5,8 @@ import { useStaggerIn } from "@/components/motion/hooks";
 import { useApp } from "@/components/rw/app-context";
 import { useEvidence } from "@/components/rw/evidence";
 import { ChangeRow, MoveCard, useReviewList } from "@/components/rw/items";
-import { Empty, Kbd, Load, PageHeader, Tabs, inputCls } from "@/components/rw/ui";
+import { RealEmpty } from "@/components/rw/onboarding";
+import { Empty, Kbd, Load, LinkButton, PageHeader, Tabs, inputCls } from "@/components/rw/ui";
 import { api } from "@/lib/api";
 import { fieldLabel } from "@/lib/format";
 import type { Change, Move } from "@/lib/types";
@@ -29,7 +30,11 @@ function MovesList({ r, status }: { r: Resource<Move[]>; status: string }) {
     },
   });
   return (
-    <Load r={r} rows={4} empty={() => items.length ? null : (
+    <Load r={r} rows={4} empty={(all) => items.length ? null : !all.length ? (
+      <RealEmpty title="No moves yet" action={<LinkButton href="/competitors" variant="primary">Run a competitor</LinkButton>}>
+        Run #1 stores a baseline snapshot. Moves appear when Run #2 (or a Manual Snapshot) finds a meaningful diff against it, and only if the evidence gate passes.
+      </RealEmpty>
+    ) : (
       <Empty title={status === "pending" ? "No moves waiting for review" : `No ${status === "all" ? "" : status} moves`}>
         Moves come from detected changes and external news. The LLM proposes, an evidence gate decides, and weak evidence is never shown.
       </Empty>
@@ -60,7 +65,11 @@ function ChangesList({ r, status }: { r: Resource<Change[]>; status: string }) {
     onEvidence: (c) => show({ snapshotId: c.new_evidence ? c.new_snapshot_id : c.old_snapshot_id, excerpt: c.new_evidence ?? c.old_evidence, title: `${fieldLabel(c.field)}: ${c.item_key}` }),
   });
   return (
-    <Load r={r} rows={4} empty={(xs) => xs.length ? null : (
+    <Load r={r} rows={4} empty={(xs) => xs.length ? null : status === "all" ? (
+      <RealEmpty title="No changes detected yet" action={<LinkButton href="/competitors" variant="primary">Run a competitor</LinkButton>}>
+        Changes appear when Run #2 (or a Manual Snapshot) is compared with the first snapshot of a page.
+      </RealEmpty>
+    ) : (
       <Empty title={status === "pending" ? "Review queue is clear" : "Nothing here"}>
         Added, Removed and Modified changes wait here for a human decision. Reworded changes to the value proposition or target market are queued at low priority. Formatting-only changes are never shown.
       </Empty>

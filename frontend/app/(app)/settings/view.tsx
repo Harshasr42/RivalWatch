@@ -48,13 +48,13 @@ export default function SettingsView() {
   const conn = useResource(() => api.connectors(), [epoch]);
   return (
     <div>
-      <PageHeader code="System · settings" title="Settings" lead="Models, retries and delays, schedules, connectors and grounding usage, the Demo / Real switch, and exports. Secrets live only in .env and are never shown here." />
+      <PageHeader code="System · settings" title="Settings" lead="Models, retries and delays, schedules, connectors and grounding usage, the Live / Sandbox switch, and exports. Secrets live only in .env and are never shown here." />
       <Load r={s} rows={6}>
         {(d) => (
           <div className="grid gap-6 xl:grid-cols-2">
             <Panel code="01" title="Workspace">
               <div className="flex flex-wrap items-center gap-3"><WorkspaceSwitch /><span className="text-sm text-ink-muted">{workspace?.label}</span></div>
-              <p className="mt-3 text-xs text-ink-muted">Two separate databases that never mix. Demo is fictional, offline and replays recorded model outputs. Real watches live public pages.</p>
+              <p className="mt-3 text-xs text-ink-muted">Two separate databases that never mix. Sandbox is sample data, offline and replays recorded model outputs. Live watches live public pages.</p>
             </Panel>
             <Panel code="02" title="Models">
               <dl className="grid grid-cols-[150px_1fr] gap-y-2 text-sm">
@@ -107,7 +107,7 @@ export default function SettingsView() {
                 {companies.map((c) => <li key={c.id} className="flex justify-between py-2"><span>{c.name}</span><span className="font-mono text-xs text-ink-muted">{c.schedule}</span></li>)}
               </ul>
               <p className="mt-3 text-xs text-ink-muted">
-                {d.schedules.length ? `${d.schedules.length} scheduled job(s), next: ${d.schedules.map((j) => fmtDate(j.next_run, true)).join(", ")}.` : "No scheduled jobs are active in this workspace (schedules run in the Real workspace only)."} A failed run retries with exponential backoff. Edit schedules on Competitors.
+                {d.schedules.length ? `${d.schedules.length} scheduled job(s), next: ${d.schedules.map((j) => fmtDate(j.next_run, true)).join(", ")}.` : "No scheduled jobs are active in this workspace (schedules run in the Live workspace only)."} A failed run retries with exponential backoff. Edit schedules on Competitors.
               </p>
             </Panel>
             <Panel code="07" title="Export">

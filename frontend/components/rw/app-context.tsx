@@ -21,6 +21,9 @@ type Ctx = {
   reloadAlerts: () => void;
   toast: (text: string, tone?: Toast["tone"], action?: Toast["action"]) => void;
   epoch: number; // bumps on workspace switch: pages key their resources on it
+  guide: string | null; // open Guide drawer section ("top" = from the start), null = closed
+  openGuide: (section?: string) => void;
+  closeGuide: () => void;
 };
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -40,6 +43,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [pingAt, setPingAt] = useState(0);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [epoch, setEpoch] = useState(0);
+  const [guide, setGuide] = useState<string | null>(null);
+  const openGuide = useCallback((section = "top") => setGuide(section), []);
+  const closeGuide = useCallback(() => setGuide(null), []);
   const seen = useRef<Set<number> | null>(null);
   const tid = useRef(0);
 
@@ -87,15 +93,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     seen.current = null;
     setWorkspace(r.data);
     setEpoch((e) => e + 1);
-    toast(name === "demo" ? "Switched to the Demo workspace (fictional companies, offline)" : "Switched to the Real workspace");
+    toast(name === "demo" ? "Switched to the Sandbox workspace (sample data, offline)" : "Switched to the Live workspace");
   }, [toast]);
 
   const value = useMemo<Ctx>(() => ({
     workspace, apiError, companies,
     companyName: (id) => (id == null ? "—" : companies.find((c) => c.id === id)?.name ?? `#${id}`),
     baseline: companies.find((c) => c.is_baseline),
-    reloadCompanies: loadCompanies, switchWorkspace, unread, pingAt, reloadAlerts: loadAlerts, toast, epoch,
-  }), [workspace, apiError, companies, loadCompanies, switchWorkspace, unread, pingAt, loadAlerts, toast, epoch]);
+    reloadCompanies: loadCompanies, switchWorkspace, unread, pingAt, reloadAlerts: loadAlerts, toast, epoch, guide, openGuide, closeGuide,
+  }), [workspace, apiError, companies, loadCompanies, switchWorkspace, unread, pingAt, loadAlerts, toast, epoch, guide, openGuide, closeGuide]);
 
   return (
     <AppCtx.Provider value={value}>
