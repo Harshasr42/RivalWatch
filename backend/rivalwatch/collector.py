@@ -37,17 +37,18 @@ class RawPage:
 class RobotsPolicy:
     """Caches robots.txt per origin. 4xx robots = allow all; network/5xx = disallow (conservative)."""
 
-    def __init__(self, user_agent: str, timeout: float):
+    def __init__(self, user_agent: str, timeout: float, client: httpx.Client | None = None):
         self.user_agent = user_agent
         self.timeout = timeout
+        self.client = client  # injectable (tests use httpx.MockTransport)
         self._cache: dict[str, RobotFileParser | None] = {}
         self._lock = threading.Lock()
 
     def _load(self, origin: str) -> RobotFileParser | None:
         rp = RobotFileParser()
         try:
-            r = httpx.get(f"{origin}/robots.txt", timeout=self.timeout, follow_redirects=True,
-                          headers={"User-Agent": self.user_agent})
+            r = (self.client or httpx).get(f"{origin}/robots.txt", timeout=self.timeout, follow_redirects=True,
+                                           headers={"User-Agent": self.user_agent})
         except httpx.HTTPError:
             return None  # unknown -> disallow
         if 400 <= r.status_code < 500:
@@ -66,6 +67,14 @@ class RobotsPolicy:
                 self._cache[origin] = self._load(origin)
             rp = self._cache[origin]
         return rp is not None and rp.can_fetch(self.user_agent, url)
+
+    def site_maps(self, origin: str) -> list[str]:
+        """`Sitemap:` lines from robots.txt (empty if robots is missing/unreachable)."""
+        with self._lock:
+            if origin not in self._cache:
+                self._cache[origin] = self._load(origin)
+            rp = self._cache[origin]
+        return list(rp.site_maps() or []) if rp else []
 
 
 class PoliteDelay:
