@@ -18,7 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from . import store
-from .change_detector import MEANINGFUL, ChangeDetector, review_routing
+from .change_detector import MEANINGFUL, ChangeDetector, conf_key, review_routing
 from .cleaner import clean
 from .collector import Collector
 from .confidence import profile_confidence
@@ -229,10 +229,11 @@ class Pipeline:
                          page_id=page_id, step="validate", rejections=ex.rejections)
             self.log(run_id, f"validated after {ex.attempts} attempt(s)" if ex.profile is not None else
                      f"extraction failed after {ex.attempts} attempt(s)", page_id=page_id, step="validate",
-                     attempts=ex.attempts, ok=ex.profile is not None)
+                     attempts=ex.attempts, ok=ex.profile is not None, **ex.meta)
             if ex.profile is None:
                 return done(store.Snapshot(**common, status=PageStatus.EXTRACTION_FAILURE, reason=ex.error,
                                            model_id=ex.model_id, attempts=ex.attempts, rejections=ex.rejections,
+                                           extraction_meta=ex.meta,
                                            previous_snapshot_id=prev.id if prev else None),
                             PageOutcome(page_id, PageStatus.EXTRACTION_FAILURE, model_called=True))
 
@@ -241,7 +242,7 @@ class Pipeline:
             snap = store.Snapshot(**common, status=PageStatus.OK, profile=ex.profile.model_dump(),
                                   confidence=conf, model_id=ex.model_id,
                                   embed_model_id=self.llm.embed_model_id if params.mode == "hybrid" else None,
-                                  attempts=ex.attempts, rejections=ex.rejections,
+                                  attempts=ex.attempts, rejections=ex.rejections, extraction_meta=ex.meta,
                                   previous_snapshot_id=prev.id if prev else None,
                                   sampling=self.llm.sampling() if hasattr(self.llm, "sampling") else None)
             out = done(snap, PageOutcome(page_id, PageStatus.OK, model_called=True))
@@ -265,17 +266,15 @@ class Pipeline:
     def _persist_changes(self, run_id: int, page_id: int, prev: store.Snapshot, snap: store.Snapshot,
                          new_profile: Profile, conf: list[dict], params: RunParams) -> list[int]:
         det = self.detector(params)
-        changes = det.detect(Profile.model_validate(prev.profile), new_profile)
+        conf_by = {(c["field"], c["key"]): c["score"] for c in conf}
+        changes = det.detect(Profile.model_validate(prev.profile), new_profile, "web_page", conf_by)
         if det.semantic_error:
             self.log(run_id, f"semantic layer unavailable, rule-only used: {det.semantic_error}", level="warn",
                      page_id=page_id, step="compare")
-        conf_by = {(c["field"], c["key"]): c["score"] for c in conf}
         ids = []
         with self.sessions() as s:
             for ch in changes:
-                top_field = ch.field.split(".")[0]
-                key = ch.item_key.split(": ")[0] if ch.field == "pricing_tiers.included" else ch.item_key
-                c = conf_by.get((top_field, key))
+                c = conf_by.get(conf_key(ch))
                 status, priority = review_routing(ch.field, ch.change_type)
                 row = store.Change(page_id=page_id, old_snapshot_id=prev.id, new_snapshot_id=snap.id,
                                    detection_mode=det.mode, confidence=c,

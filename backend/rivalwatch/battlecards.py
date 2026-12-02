@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from . import render, store
 from .api_util import Ctx, ctx_of, db, get_or_404, row
 from .errors import Err
-from .evidence import Ev, external_evidence, merged_profile, profile_evidence
+from .evidence import VERIFIED, Ev, ev_from_public, external_evidence, gate_lines, merged_profile, profile_evidence
 from .llm_client import LLM
 from .llm_tasks import run_json_task
 from .positioning import Matcher, compare
@@ -61,7 +61,8 @@ def pool_for(s: Session, cid: int, base_id: int | None) -> list[Ev]:
                                                 store.Move.review_status != "rejected")):
         pool.append(Ev(ref=f"M{m.id}", kind="move", ref_id=m.id, text=f"move [{m.type}, {m.significance}]: {m.so_what}",
                        excerpt=m.so_what, url=None, ts=m.occurred_at, reliability=m.confidence or 0.5,
-                       source=f"RivalWatch move ({m.source})", meta={"type": m.type}))
+                       source=f"RivalWatch move ({m.source})",
+                       meta={"type": m.type, "verified": (m.gate or {}).get("evidence_gate") == VERIFIED}))
     if base_id:
         for e in profile_evidence(s, base_id):
             e.meta["ours"] = True
@@ -143,6 +144,7 @@ def build(s: Session, llm: LLM | None, cid: int) -> store.Battlecard:
         card = template_card(s, cid, base_id, pool)
         if llm is None:
             meta["setup_hint"] = "Add GEMINI_API_KEY for written battlecards; this one is a cited template."
+    card, meta["evidence_gate"] = gate_lines(card, pool)
     used = {r for lines in card.values() for ln in lines for r in ln["citations"]}
     content = {"company": c.name, "baseline": base.name if base_id else None, "sections": card,
                "evidence": {e.ref: e.public() for e in pool if e.ref in used}, "meta": meta}
@@ -189,6 +191,9 @@ def edit_route(bid: int, body: CardEdit, s: Session = Depends(db)):
     sections = {**bc.content["sections"], **{k: [ln.model_dump() for ln in v] for k, v in body.sections.items()}}
     if err := check_lines(sections, set(bc.content["evidence"])):
         raise HTTPException(422, f"every line must keep citations to this card's evidence: {err}")
+    sections, report = gate_lines(sections, [ev_from_public(d) for d in bc.content["evidence"].values()])
+    if report["dropped"]:
+        raise HTTPException(422, f"lines fail the evidence gate: {report['dropped']}")
     bc.content = {**bc.content, "sections": sections}
     bc.edited, bc.updated_at = True, datetime.now(UTC)
     s.commit()

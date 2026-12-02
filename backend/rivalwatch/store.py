@@ -105,6 +105,7 @@ class Snapshot(Base):
     elapsed_ms: Mapped[int | None] = mapped_column(Integer)
     previous_snapshot_id: Mapped[int | None] = mapped_column(Integer)
     sampling: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))  # temperature / seed / draw
+    extraction_meta: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))  # latency_ms, tokens, repaired
 
 
 class Change(Base):
@@ -130,7 +131,19 @@ class Change(Base):
     low_confidence: Mapped[bool] = mapped_column(Boolean, default=False)
     review_status: Mapped[str] = mapped_column(String(12), default="pending")  # pending|confirmed|rejected|auto
     priority: Mapped[str] = mapped_column(String(8), default="normal")  # normal | low (strategic Reworded)
+    source_type: Mapped[str] = mapped_column(String(20), default="web_page")  # ingest.SourceType lane
+    impact_severity: Mapped[str | None] = mapped_column(String(8))  # low | medium | high | critical
+    confidence_score: Mapped[float | None] = mapped_column(Float)  # detection certainty x item confidence
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+    # views matching change_detector.Change (snippets are the stored evidence excerpts)
+    @property
+    def before_snippet(self) -> str | None:
+        return self.old_evidence
+
+    @property
+    def after_snippet(self) -> str | None:
+        return self.new_evidence
 
 
 class Review(Base):
@@ -163,6 +176,7 @@ class Move(Base):
     model_id: Mapped[str | None] = mapped_column(String(100))
     gate_passed: Mapped[bool] = mapped_column(Boolean, default=False)
     gate: Mapped[dict] = mapped_column(JSON, default=dict)  # checks + reasons
+    # pending = pending human review: every generated move starts here; only a human confirms or rejects it
     review_status: Mapped[str] = mapped_column(String(12), default="pending")  # pending|confirmed|rejected
     occurred_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

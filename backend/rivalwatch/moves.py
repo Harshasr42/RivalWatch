@@ -1,6 +1,9 @@
 """Feature 9 - strategic move detection. The LLM proposes moves over the evidence pool; deterministic rules + an
 evidence gate decide what is shown. Weak or unsupported proposals are stored with gate_passed=False and never shown.
-Without an LLM, the rule engine below proposes the moves itself (source='rules')."""
+Without an LLM, the rule engine below proposes the moves itself (source='rules').
+Every move also passes evidence.verify_citations (require_change): no timestamped citation -> hidden; no Change
+citation (external-only, e.g. funding news) -> kept but gate['evidence_gate'] = 'downgraded'. All stored moves start
+pending human review; nothing is auto-confirmed."""
 from __future__ import annotations
 
 from collections import defaultdict
@@ -15,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from . import store
 from .api_util import Ctx, ctx_of, db, get_or_404, row
-from .evidence import Ev, change_evidence, external_evidence
+from .evidence import PENDING_HUMAN_REVIEW, REJECTED, Ev, change_evidence, external_evidence, verify_citations
 from .llm_client import LLM
 from .llm_tasks import run_json_task
 
@@ -222,16 +225,19 @@ def detect(s: Session, llm: LLM | None, company_id: int, since: datetime | None 
         if any((d.type, e.kind, e.ref_id) in existing for e in evs):
             continue  # already reported
         when = max((e.ts for e in evs if e.ts), default=None)
+        v = verify_citations(d.refs, pd, require_change=True)  # Evidence Gate: timestamped Change citations
+        passed = d.gate_passed and v.status != REJECTED
+        g = {**d.gate, "evidence_gate": v.status, "evidence_gate_reasons": v.reasons}
         mv = store.Move(company_id=company_id, type=d.type, significance=d.significance, so_what=d.so_what,
                         confidence=d.confidence, source=d.source, model_id=llm.model_id if d.source != "rules" else None,
-                        gate_passed=d.gate_passed, gate=d.gate, occurred_at=when)
+                        gate_passed=passed, gate=g, occurred_at=when, review_status=PENDING_HUMAN_REVIEW)
         s.add(mv)
         s.flush()
         for e in evs:
             s.add(store.MoveEvidence(move_id=mv.id, kind=e.kind, ref_id=e.ref_id, excerpt=e.excerpt, url=e.url,
                                      ts=e.ts, reliability=e.reliability))
             existing.add((d.type, e.kind, e.ref_id))
-        if d.gate_passed:
+        if passed:
             created.append(mv.id)
         else:
             hidden += 1

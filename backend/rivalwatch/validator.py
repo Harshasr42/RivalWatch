@@ -36,6 +36,33 @@ def excerpt_match(evidence: str, page_text: str) -> float:
     return m.size / len(ev)
 
 
+_FENCE = re.compile(r"^\s*```(?:json)?\s*|\s*```\s*$", re.IGNORECASE)
+_TRAILING_COMMA = re.compile(r",\s*([}\]])")
+
+
+def repair_json(raw: str) -> str | None:
+    """Local, content-preserving repair of common wrapper damage (code fences, prose around the object, trailing
+    commas). Returns the repaired JSON text, or None when the input is already valid or not repairable.
+    Never invents content: only removes characters outside / between JSON tokens."""
+    if not isinstance(raw, str):
+        return None
+    try:
+        json.loads(raw)
+        return None
+    except json.JSONDecodeError:
+        pass
+    s = _FENCE.sub("", raw)
+    start, end = s.find("{"), s.rfind("}")
+    if start < 0 or end <= start:
+        return None
+    s = _TRAILING_COMMA.sub(r"\1", s[start:end + 1])
+    try:
+        json.loads(s)
+    except json.JSONDecodeError:
+        return None
+    return s
+
+
 def validate(raw: str, page_text: str) -> Result[Profile]:
     try:
         data = json.loads(raw)

@@ -16,7 +16,7 @@ from . import render, store
 from .api_util import Ctx, ctx_of, db, get_or_404, row
 from .battlecards import Line, check_lines
 from .errors import Err
-from .evidence import Ev, change_evidence, external_evidence
+from .evidence import VERIFIED, Ev, change_evidence, external_evidence, gate_lines
 from .llm_client import LLM
 from .llm_tasks import run_json_task
 
@@ -61,7 +61,8 @@ def pool_for(s: Session, start: datetime, end: datetime) -> list[Ev]:
                 pool.append(Ev(ref=f"M{m.id}", kind="move", ref_id=m.id,
                                text=f"{c.name}: move [{m.type}, {m.significance}]: {m.so_what}", excerpt=m.so_what,
                                url=None, ts=ts, reliability=m.confidence or 0.5, source="RivalWatch move",
-                               meta={"type": m.type, "significance": m.significance, "company": c.name}))
+                               meta={"type": m.type, "significance": m.significance, "company": c.name,
+                                     "verified": (m.gate or {}).get("evidence_gate") == VERIFIED}))
     return pool
 
 
@@ -99,6 +100,7 @@ def build(s: Session, llm: LLM | None, days: int = 7, end: datetime | None = Non
         sections = digest(pool)
         if llm is None:
             meta["setup_hint"] = "Add GEMINI_API_KEY for a written briefing; this is a cited digest."
+    sections, meta["evidence_gate"] = gate_lines(sections, pool)
     used = {r for lines in sections.values() for ln in lines for r in ln["citations"]}
     content = {"sections": sections, "evidence": {e.ref: e.public() for e in pool if e.ref in used}, "meta": meta,
                "baseline": base.name if base else None}

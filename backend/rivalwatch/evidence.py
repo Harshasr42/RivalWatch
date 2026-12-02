@@ -1,7 +1,16 @@
 """Evidence pool shared by moves, battlecards, briefings and Ask: every claim those features make must cite one of these.
 
 Refs: C<id> = detected change (official site, both snapshots), X<id> = external item (matched, primary, not rejected),
-P<snapshot>.<n> = an item of the latest extracted profile.
+P<snapshot>.<n> = an item of the latest extracted profile, M<id> = a stored move (battlecards / briefings).
+
+Evidence Gate (verify_citations / gate_lines), applied before a move, battlecard or briefing is saved:
+  * a citation is valid only if its ref is in the pool AND carries a timestamp (snapshot fetched_at / published_at)
+  * rejected   - no valid citation: the claim is dropped (moves: stored hidden, gate_passed=False)
+  * downgraded - valid citations, but none anchored on an official-site snapshot (only external items, or only moves
+                 that were not themselves verified): kept, flagged for the reviewer
+  * verified   - at least one valid anchor: a Change (moves require this), or for card / briefing lines a Change,
+                 a profile item of a timestamped snapshot, or a verified move
+Nothing the gate passes is published: moves stay pending human review until a person confirms them.
 """
 from __future__ import annotations
 
@@ -42,6 +51,66 @@ class Ev:
         d = asdict(self)
         d["ts"] = self.ts.isoformat() if self.ts else None
         return d
+
+
+def ev_from_public(d: dict) -> Ev:
+    """Inverse of Ev.public(), for re-gating evidence stored inside a battlecard / briefing."""
+    return Ev(**{**d, "ts": datetime.fromisoformat(d["ts"]) if d.get("ts") else None})
+
+
+VERIFIED, DOWNGRADED, REJECTED = "verified", "downgraded", "rejected"
+PENDING_HUMAN_REVIEW = "pending"  # stored review_status of every new strategic output
+
+
+@dataclass
+class Verdict:
+    status: str  # verified | downgraded | rejected
+    valid: list[str]  # cited refs that resolve and carry a timestamp
+    reasons: list[str] = dc_field(default_factory=list)
+
+    def public(self) -> dict:
+        return asdict(self)
+
+
+def _anchors(e: Ev, require_change: bool) -> bool:
+    if e.kind == "change":
+        return True
+    if require_change:
+        return False
+    return e.kind == "profile" or (e.kind == "move" and bool(e.meta.get("verified")))
+
+
+def verify_citations(refs: list[str], pool: dict[str, Ev], require_change: bool = False) -> Verdict:
+    refs = list(dict.fromkeys(refs or []))
+    reasons = []
+    if unknown := [r for r in refs if r not in pool]:
+        reasons.append(f"unknown refs {unknown}")
+    if undated := [r for r in refs if r in pool and pool[r].ts is None]:
+        reasons.append(f"refs without a timestamp {undated}")
+    valid = [r for r in refs if r in pool and pool[r].ts is not None]
+    if not valid:
+        return Verdict(REJECTED, [], reasons or ["no citation"])
+    if any(_anchors(pool[r], require_change) for r in valid):
+        return Verdict(VERIFIED, valid, reasons)
+    need = "a detected change (C ref)" if require_change else "an official-site snapshot (C / P ref or verified move)"
+    return Verdict(DOWNGRADED, valid, [*reasons, f"no citation of {need}"])
+
+
+def gate_lines(sections: dict[str, list[dict]], pool: list[Ev]) -> tuple[dict[str, list[dict]], dict]:
+    """Drop rejected lines, keep only valid citations, tag each kept line with its verification status."""
+    pd = {e.ref: e for e in pool}
+    out: dict[str, list[dict]] = {}
+    report = {"dropped": [], "downgraded": 0, "verified": 0}
+    for sec, lines in sections.items():
+        out[sec] = []
+        for ln in lines:
+            v = verify_citations(ln.get("citations") or [], pd)
+            if v.status == REJECTED:
+                report["dropped"].append({"section": sec, "text": (ln.get("text") or "")[:120], "reasons": v.reasons})
+                continue
+            report[v.status] += 1
+            out[sec].append({**ln, "citations": v.valid, "verification": v.status})
+    return out, report
 
 
 def change_evidence(s: Session, company_id: int, since: datetime | None = None,
@@ -130,13 +199,14 @@ def merged_profile(s: Session, company_id: int) -> dict:
         prof = snap.profile
         out["sources"].append({"page_id": p.id, "url": p.url, "kind": p.kind, "snapshot_id": snap.id,
                                "fetched_at": snap.fetched_at.isoformat()})
+        cite = {"snapshot_id": snap.id, "snapshot_ts": snap.fetched_at.isoformat(), "url": p.url}
         for f in ("value_proposition", "target_market"):
-            if out[f] is None and prof.get(f):
-                out[f] = {**prof[f], "snapshot_id": snap.id, "url": p.url}
+            if out[f] is None and prof.get(f) and prof[f].get("evidence"):
+                out[f] = {**prof[f], **cite}
         for f, k in (("features", "value"), ("pricing_tiers", "name"), ("open_roles", "title")):
             for it in prof.get(f) or []:
                 key = (it.get(k) or "").strip().lower()
-                if key and key not in seen[f]:
+                if key and key not in seen[f] and it.get("evidence"):  # evidence gate: uncited items never surface
                     seen[f].add(key)
-                    out[f].append({**it, "snapshot_id": snap.id, "url": p.url})
+                    out[f].append({**it, **cite})
     return out

@@ -1,10 +1,14 @@
-"""Intelligence layer: schema-constrained extraction with evidence, validated, retried up to n times."""
+"""Intelligence layer: schema-constrained extraction with evidence, validated, retried up to n times.
+
+Before a validator rejection is spent on a retry, wrapper damage (code fences, prose, trailing commas) is repaired
+locally (validator.repair_json). Latency and token usage are recorded per extraction (Extraction.meta)."""
+import time
 from dataclasses import dataclass, field
 
 from .errors import Err
 from .llm_client import LLM
 from .schema import PROMPT_VERSION, SCHEMA_VERSION, Profile
-from .validator import validate
+from .validator import repair_json, validate
 
 MAX_CHARS = 40_000
 
@@ -18,8 +22,13 @@ Rules:
 - value_proposition: the main promise the company makes (usually the hero headline / subheadline).
 - target_market: who the product is explicitly for (only if the page says so).
 - features: distinct product capabilities named on the page (short names, no marketing filler).
-- pricing_tiers: each plan with name, numeric price (null for "contact sales"/custom), ISO currency,
-  period ("month", "year", "one-time" or null), and the included items listed for that plan.
+- pricing_tiers: each plan with name, numeric price (null for "contact sales"/custom), ISO 4217 currency code
+  (USD, EUR, INR, GBP, ...; null if the page shows only an ambiguous symbol such as a bare "$"),
+  period ("month", "year", "one-time", "custom" or null), and the included items / limits listed for that plan.
+- Optional qualifiers, ONLY when the page states them, otherwise null: pricing usage_unit (e.g. "per user"),
+  pricing target_segment (who the plan is for); for value_proposition, target_market and features:
+  category (short, e.g. "security"), claim (the page's own wording if it differs from value), target_persona,
+  differentiator_tag ("unique", "parity" or "table_stakes" only if the page itself frames it so).
 - Never copy pricing-plan contents into "features": what a plan includes goes ONLY in that plan's "included".
 - Use a different evidence excerpt for each field; one sentence must not be the evidence for two different fields.
 - open_roles: job openings listed on the page (title, department, location if stated).
@@ -47,6 +56,8 @@ class Extraction:
     model_id: str = ""
     prompt_version: str = PROMPT_VERSION
     schema_version: str = SCHEMA_VERSION
+    # latency_ms, prompt/output/total tokens (summed over attempts), cached_calls, repaired (local JSON repairs)
+    meta: dict = field(default_factory=dict)
 
 
 def extract(text: str, url: str, kind: str, llm: LLM, retry_limit: int = 2) -> Extraction:
@@ -55,14 +66,30 @@ def extract(text: str, url: str, kind: str, llm: LLM, retry_limit: int = 2) -> E
     version = f"{PROMPT_VERSION}/{SCHEMA_VERSION}"
     prompt = base
     rejections: list[str] = []
+    meta = {"latency_ms": 0, "prompt_tokens": 0, "output_tokens": 0, "total_tokens": 0, "cached_calls": 0,
+            "repaired": 0}
+    last_usage = getattr(llm, "last_usage", None)
+
+    def done(profile, attempts, error=None) -> Extraction:
+        return Extraction(profile, attempts, rejections, error, llm.model_id, meta=meta)
+
     for attempt in range(1, retry_limit + 2):
+        t0 = time.monotonic()
         res = llm.generate_json(prompt, schema, version)
+        meta["latency_ms"] += int((time.monotonic() - t0) * 1000)
+        if (u := last_usage() if last_usage else None):
+            for k in ("prompt_tokens", "output_tokens", "total_tokens"):
+                meta[k] += u.get(k) or 0
+            meta["cached_calls"] += int(bool(u.get("cached")))
         if isinstance(res, Err):  # API failure is not a validator rejection; stop immediately
-            return Extraction(None, attempt, rejections, f"model call failed: {res.reason}", llm.model_id)
-        checked = validate(res.value, text)
+            return done(None, attempt, f"model call failed: {res.reason}")
+        raw = res.value
+        if (fixed := repair_json(raw)) is not None:
+            raw = fixed
+            meta["repaired"] += 1
+        checked = validate(raw, text)
         if not isinstance(checked, Err):
-            return Extraction(checked.value, attempt, rejections, None, llm.model_id)
+            return done(checked.value, attempt)
         rejections.append(f"{checked.kind}: {checked.reason}")
         prompt = base + RETRY_SUFFIX.format(reason=checked.reason)
-    return Extraction(None, retry_limit + 1, rejections,
-                      f"invalid after {retry_limit + 1} attempts: {rejections[-1]}", llm.model_id)
+    return done(None, retry_limit + 1, f"invalid after {retry_limit + 1} attempts: {rejections[-1]}")

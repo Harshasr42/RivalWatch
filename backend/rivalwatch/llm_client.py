@@ -105,6 +105,12 @@ class GeminiClient:
         self.stats = {"api_calls": 0, "cache_hits": 0, "retries_429_503": 0}
         self._stats_lock = threading.Lock()
 
+    _local = threading.local()  # per-thread usage of the last generate_json call
+
+    def last_usage(self) -> dict | None:
+        """Token usage of this thread's last generate_json call ({prompt,output,total}_tokens, cached)."""
+        return getattr(self._local, "usage", None)
+
     def sampling(self) -> dict:
         """Settings recorded in results.json / snapshot metadata."""
         return {"temperature": self.temperature, "seed": self.seed, "seed_supported": self.seed_supported,
@@ -156,8 +162,10 @@ class GeminiClient:
 
     def generate_json(self, prompt: str, json_schema: dict, version: str) -> Result[str]:
         key = DiskCache.key("gen", self.model_id, version, f"draw{self.draw}", prompt)
+        self._local.usage = None
         if (hit := self.cache.get(key)) is not None:
             self._bump("cache_hits")
+            self._local.usage = {"prompt_tokens": 0, "output_tokens": 0, "total_tokens": 0, "cached": True}
             return Ok(hit)
         types = self._genai.types
 
@@ -178,6 +186,10 @@ class GeminiClient:
         if self.seed is not None:
             self.seed_supported = True
         text = res.value.text or ""
+        um = getattr(res.value, "usage_metadata", None)
+        self._local.usage = {"prompt_tokens": getattr(um, "prompt_token_count", None) or 0,
+                             "output_tokens": getattr(um, "candidates_token_count", None) or 0,
+                             "total_tokens": getattr(um, "total_token_count", None) or 0, "cached": False}
         self.cache.put(key, text)
         return Ok(text)
 

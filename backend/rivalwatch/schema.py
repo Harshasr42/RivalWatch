@@ -1,51 +1,126 @@
 """Intelligence layer: the profile schema. Every item carries its verbatim evidence excerpt.
-Absent fields stay empty (None / []), never inferred."""
-from pydantic import BaseModel, Field, field_validator
+Absent fields stay empty (None / []), never inferred.
 
-PROMPT_VERSION = "p2"  # p2 (Sprint 2): R5 rules stated in the prompt
-SCHEMA_VERSION = "s1"
+Stored / evaluated keys are stable (name, price, period, included, evidence). Alternative names are accepted on
+input and readable as properties: plan_name, amount, billing_period, included_limits, source_quote.
+"""
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
+
+PROMPT_VERSION = "p3"  # p3: multi-currency pricing qualifiers + feature/positioning tags
+SCHEMA_VERSION = "s2"  # s2: additive optional fields over s1 (s1 profiles still validate)
+
+_SOURCE_QUOTE = Field(min_length=1, validation_alias=AliasChoices("evidence", "source_quote"),
+                      description="Verbatim excerpt copied from the page text")
+# unambiguous symbols only: a bare "$", "¥" or "kr" names several currencies and is rejected (never guessed)
+_CURRENCY_SYMBOLS = {"US$": "USD", "€": "EUR", "£": "GBP", "₹": "INR", "A$": "AUD", "C$": "CAD", "R$": "BRL"}
+# canonical stored period -> billing_period vocabulary
+_PERIODS = {"month": ("month", "monthly", "mo", "/mo", "per month", "a month"),
+            "year": ("year", "yearly", "annual", "annually", "yr", "/yr", "per year", "a year"),
+            "one-time": ("one-time", "one time", "once", "lifetime"),
+            "custom": ("custom", "contact sales", "quote")}
+_BILLING = {"month": "monthly", "year": "annual", "one-time": "one_time", "custom": "custom"}
 
 
-class Evidenced(BaseModel):
+def norm_period(v: str | None) -> str | None:
+    if v is None or not v.strip():
+        return None
+    s = v.strip().lower()
+    return next((k for k, syn in _PERIODS.items() if s in syn), s)
+
+
+class _Fact(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
     value: str = Field(min_length=1)
-    evidence: str = Field(min_length=1, description="Verbatim excerpt copied from the page text")
+    evidence: str = _SOURCE_QUOTE
     self_confidence: float | None = Field(default=None, ge=0, le=1)
+    category: str | None = Field(default=None, description="Short category, e.g. security, analytics, integrations")
+    claim: str | None = Field(default=None, description="The claim as the page states it, if different from value")
+    target_persona: str | None = Field(default=None, description="Who this is aimed at, only if stated")
+    differentiator_tag: str | None = Field(default=None, description="e.g. unique | parity | table_stakes; null if unclear")
+
+    @property
+    def source_quote(self) -> str:
+        return self.evidence
+
+
+class FeatureFact(_Fact):
+    pass
+
+
+class PositioningFact(_Fact):
+    pass
 
 
 class PricingTier(BaseModel):
-    name: str = Field(min_length=1)
-    price: float | None = Field(default=None, ge=0, description="Numeric price; null if not stated")
-    currency: str | None = Field(default=None, description="ISO 4217 code, e.g. USD")
-    period: str | None = Field(default=None, description="month | year | one-time | null")
-    included: list[str] = Field(default_factory=list)
-    evidence: str = Field(min_length=1)
+    model_config = ConfigDict(populate_by_name=True)
+
+    name: str = Field(min_length=1, validation_alias=AliasChoices("name", "plan_name"))
+    price: float | None = Field(default=None, ge=0, validation_alias=AliasChoices("price", "amount"),
+                                description="Numeric price; null if not stated / contact sales")
+    currency: str | None = Field(default=None, description="ISO 4217 code: USD, EUR, INR, GBP, ...")
+    period: str | None = Field(default=None, validation_alias=AliasChoices("period", "billing_period"),
+                               description="month | year | one-time | custom | null")
+    usage_unit: str | None = Field(default=None, description="Billing unit if stated, e.g. per user, per 1k events")
+    included: list[str] = Field(default_factory=list, validation_alias=AliasChoices("included", "included_limits"))
+    target_segment: str | None = Field(default=None, description="Who the plan is for, only if stated")
+    evidence: str = _SOURCE_QUOTE
     self_confidence: float | None = Field(default=None, ge=0, le=1)
 
-    @field_validator("currency")
+    @field_validator("currency", mode="before")
     @classmethod
-    def _currency(cls, v: str | None) -> str | None:
+    def _currency(cls, v):
         if v is None or v == "":
             return None
+        if not isinstance(v, str):
+            raise ValueError("currency must be a 3-letter ISO code")
         v = v.strip().upper()
+        v = _CURRENCY_SYMBOLS.get(v, v)
         if len(v) != 3 or not v.isalpha():
             raise ValueError("currency must be a 3-letter ISO code")
         return v
 
+    @field_validator("period", mode="before")
+    @classmethod
+    def _period(cls, v):
+        return norm_period(v) if isinstance(v, str) else v
+
+    @property
+    def plan_name(self) -> str:
+        return self.name
+
+    @property
+    def amount(self) -> float | None:
+        return self.price
+
+    @property
+    def billing_period(self) -> str | None:
+        return _BILLING.get(self.period, self.period) if self.period else None
+
+    @property
+    def included_limits(self) -> list[str]:
+        return self.included
+
+    @property
+    def source_quote(self) -> str:
+        return self.evidence
+
 
 class Role(BaseModel):
     """Open role on a careers page (extension used by the hiring-signal feature)."""
+    model_config = ConfigDict(populate_by_name=True)
 
     title: str = Field(min_length=1)
     department: str | None = None
     location: str | None = None
-    evidence: str = Field(min_length=1)
+    evidence: str = _SOURCE_QUOTE
     self_confidence: float | None = Field(default=None, ge=0, le=1)
 
 
 class Profile(BaseModel):
-    value_proposition: Evidenced | None = None
-    target_market: Evidenced | None = None
-    features: list[Evidenced] = Field(default_factory=list)
+    value_proposition: PositioningFact | None = None
+    target_market: PositioningFact | None = None
+    features: list[FeatureFact] = Field(default_factory=list)
     pricing_tiers: list[PricingTier] = Field(default_factory=list)
     open_roles: list[Role] = Field(default_factory=list)
 

@@ -52,6 +52,12 @@ class Matcher:
         return best
 
 
+def cite(x: dict) -> dict:
+    """Evidence + snapshot citation (id, timestamp) carried by every comparison cell."""
+    return {"evidence": x["evidence"], "url": x["url"], "snapshot_id": x.get("snapshot_id"),
+            "snapshot_ts": x.get("snapshot_ts")}
+
+
 def monthly(t: dict) -> float | None:
     p, per = t.get("price"), (t.get("period") or "").lower()
     if p is None:
@@ -70,11 +76,11 @@ def compare(base: dict, comps: dict[int, tuple[str, dict]], matcher: Matcher, ba
                             for x in (p["target_market"], p["value_proposition"]) if x])
     rows: list[dict] = []
     for f in base["features"]:
-        cells = {"baseline": {"has": True, "value": f["value"], "evidence": f["evidence"], "url": f["url"]}}
+        cells = {"baseline": {"has": True, "value": f["value"], **cite(f)}}
         for cid, (_, p) in comps.items():
             m, sc, how = matcher.best(f["value"], [x["value"] for x in p["features"]])
             hit = next((x for x in p["features"] if x["value"] == m), None)
-            cells[cid] = ({"has": True, "value": m, "evidence": hit["evidence"], "url": hit["url"], "match": how,
+            cells[cid] = ({"has": True, "value": m, **cite(hit), "match": how,
                            "similarity": sc} if hit else {"has": False})
         rows.append({"feature": f["value"], "cells": cells})
     they_have: dict[int, list] = {}
@@ -83,26 +89,24 @@ def compare(base: dict, comps: dict[int, tuple[str, dict]], matcher: Matcher, ba
         for x in p["features"]:
             m, sc, how = matcher.best(x["value"], bf)
             if m is None:
-                missing.append({"feature": x["value"], "evidence": x["evidence"], "url": x["url"]})
+                missing.append({"feature": x["value"], **cite(x)})
                 if not any(r["feature"] == x["value"] for r in rows):
                     rows.append({"feature": x["value"], "cells": {"baseline": {"has": False}}})
             for r in rows:
                 if r["feature"] == x["value"]:
-                    r["cells"][cid] = {"has": True, "value": x["value"], "evidence": x["evidence"], "url": x["url"],
-                                       "match": "exact"}
+                    r["cells"][cid] = {"has": True, "value": x["value"], **cite(x), "match": "exact"}
         they_have[cid] = missing
     for r in rows:
         for cid in comps:
             r["cells"].setdefault(cid, {"has": False})
-    only_you = [{"feature": r["feature"], "evidence": r["cells"]["baseline"]["evidence"],
-                 "url": r["cells"]["baseline"]["url"]}
+    only_you = [{"feature": r["feature"], **cite(r["cells"]["baseline"])}
                 for r in rows if r["cells"]["baseline"]["has"] and not any(r["cells"][c]["has"] for c in comps)]
     ladder = []
     for key, (name, p) in [("baseline", (base_name, base)), *comps.items()]:
         for t in p["pricing_tiers"]:
             ladder.append({"company": key, "company_name": name, "tier": t["name"], "price": t.get("price"),
                            "currency": t.get("currency"), "period": t.get("period"), "monthly_price": monthly(t),
-                           "custom": t.get("price") is None, "evidence": t["evidence"], "url": t["url"]})
+                           "custom": t.get("price") is None, **cite(t)})
     ladder.sort(key=lambda x: (x["monthly_price"] is None, x["monthly_price"] or 0))
     overlap = {}
     btm = base["target_market"]
@@ -113,8 +117,8 @@ def compare(base: dict, comps: dict[int, tuple[str, dict]], matcher: Matcher, ba
             overlap[cid] = {"score": sc if how != "none" else round(jaccard(btm["value"], ctm["value"]), 4),
                             "method": matcher.mode if how == "embedding" else "jaccard",
                             "level": "high" if sc >= 0.85 and how != "none" else "partial" if how != "none" else "low",
-                            "yours": {"value": btm["value"], "evidence": btm["evidence"], "url": btm["url"]},
-                            "theirs": {"value": ctm["value"], "evidence": ctm["evidence"], "url": ctm["url"]}}
+                            "yours": {"value": btm["value"], **cite(btm)},
+                            "theirs": {"value": ctm["value"], **cite(ctm)}}
         else:
             overlap[cid] = {"score": None, "level": "unknown",
                             "note": "target market not stated on a monitored page for one of the companies"}

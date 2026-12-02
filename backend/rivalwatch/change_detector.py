@@ -12,6 +12,14 @@ Open roles are identity items: only Added / Removed, never paired (job titles em
 Strategic single fields (value_proposition, target_market) are never auto-hidden: a Reworded verdict there
 still goes to human review at low priority (see STRATEGIC_FIELDS / review_routing).
 If no item-level change is found the comparison yields a single "No meaningful change".
+
+Every change also carries (any SourceType lane):
+  * impact_severity low | medium | high | critical - deterministic rules over field + change type (SEVERITY below)
+  * confidence_score - detection certainty x the extraction confidence of the item (when known). Detection
+    certainty is 1.0 for exact numeric pricing diffs, 0.9 for Added / Removed (absence may be an extraction miss),
+    and for similarity-paired items grows with the distance of the cosine/Jaccard from the Modified/Reworded
+    boundary. Heuristic, NOT yet calibrated against labels (calibration needs the tuning split).
+  * before_snippet / after_snippet / diff_type - views over old_evidence / new_evidence / change_type.
 """
 from __future__ import annotations
 
@@ -54,9 +62,51 @@ class Change:
     price_new: float | None = None
     price_pct: float | None = None
     detail: str | None = None
+    source_type: str = "web_page"
+    impact_severity: str | None = None
+    confidence_score: float | None = None
+
+    @property
+    def before_snippet(self) -> str | None:
+        return self.old_evidence
+
+    @property
+    def after_snippet(self) -> str | None:
+        return self.new_evidence
+
+    @property
+    def diff_type(self) -> str:
+        return DIFF_TYPE.get(self.change_type, "none")
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+DIFF_TYPE = {ADDED: "added", REMOVED: "removed", MODIFIED: "modified", REWORDED: "reworded"}
+SEVERITIES = ("low", "medium", "high", "critical")
+
+
+def impact_severity(ch: Change) -> str:
+    f, t = ch.field, ch.change_type
+    if t not in MEANINGFUL:
+        return "medium" if t == REWORDED and f in STRATEGIC_FIELDS else "low"
+    if f == "pricing_tiers":
+        if t == REMOVED or abs(ch.price_pct or 0) >= 25:
+            return "critical"
+        return "high"
+    if f in STRATEGIC_FIELDS:
+        return "high"
+    if f == "features":
+        return "high" if t == REMOVED else "medium"
+    if f == "pricing_tiers.included":
+        return "medium" if t == REMOVED else "low"
+    return "low"  # open_roles: one role is weak alone; hiring moves aggregate them
+
+
+def conf_key(ch: Change) -> tuple[str, str]:
+    """(field, key) of the extracted item a change is about, as profile_confidence() keys its scores."""
+    key = ch.item_key.split(": ")[0] if ch.field == "pricing_tiers.included" else ch.item_key
+    return ch.field.split(".")[0], key
 
 
 @dataclass
@@ -112,6 +162,30 @@ class ChangeDetector:
         if self.mode == "hybrid" and a in self._vecs and b in self._vecs:
             return round(cosine(self._vecs[a], self._vecs[b]), 4)
         return round(jaccard(a, b), 4)
+
+    def _certainty(self, ch: Change) -> float | None:
+        if ch.change_type == NO_CHANGE:
+            return None
+        if ch.change_type in (ADDED, REMOVED):
+            return 0.9
+        if ch.similarity is None:  # rule-keyed diff (pricing price/period/currency): exact
+            return 1.0
+        lo, hi = (self.pt, self.rt) if self.mode == "hybrid" else (0.5, 1.0)
+        if ch.change_type == REWORDED:
+            margin = (ch.similarity - hi) / max(1e-6, 1 - hi)
+        else:  # Modified: most certain far below the Reworded boundary, least right at it
+            margin = (hi - ch.similarity) / max(1e-6, hi - lo)
+        return round(0.5 + 0.5 * min(1.0, max(0.0, margin)), 4)
+
+    def annotate(self, changes: list[Change], source_type: str = "web_page",
+                 item_conf: dict[tuple[str, str], float] | None = None) -> list[Change]:
+        for ch in changes:
+            ch.source_type = str(source_type)
+            ch.impact_severity = impact_severity(ch)
+            cert = self._certainty(ch)
+            ic = (item_conf or {}).get(conf_key(ch))
+            ch.confidence_score = None if cert is None else round(cert * (ic if ic is not None else 1.0), 4)
+        return changes
 
     # -- diff primitives ------------------------------------------------------------------------
     def _single(self, field: str, old, new) -> list[Change]:
@@ -177,6 +251,10 @@ class ChangeDetector:
                 diffs.append(f"period {o.period} -> {n.period}")
             if (o.currency or "") != (n.currency or ""):
                 diffs.append(f"currency {o.currency} -> {n.currency}")
+            for q in ("usage_unit", "target_segment"):  # s2 qualifiers: compared only when both snapshots state
+                a, b = getattr(o, q), getattr(n, q)       # them, so pre-s2 snapshots never yield false changes
+                if a and b and norm(a) != norm(b):
+                    diffs.append(f"{q} {a} -> {b}")
             if diffs:
                 out.append(Change("pricing_tiers", MODIFIED, n.name, _tier_str(o), _tier_str(n), o.evidence,
                                   n.evidence, None, o.price, n.price, pct, "; ".join(diffs)))
@@ -188,7 +266,8 @@ class ChangeDetector:
         return out
 
     # -- entry point ----------------------------------------------------------------------------
-    def detect(self, old: Profile, new: Profile) -> list[Change]:
+    def detect(self, old: Profile, new: Profile, source_type: str = "web_page",
+               item_conf: dict[tuple[str, str], float] | None = None) -> list[Change]:
         self.mode = self.requested_mode if self.embed else "rule"
         self.semantic_error = None
         texts = [x.value for p in (old, new) for x in (p.value_proposition, p.target_market) if x]
@@ -206,7 +285,7 @@ class ChangeDetector:
                                [_Item(r.title, r.title, r.evidence) for r in new.open_roles], pair=False)
         if not changes:
             changes = [Change("*", NO_CHANGE, "*", detail="text changed (formatting/ordering) but no profile change")]
-        return changes
+        return self.annotate(changes, source_type, item_conf)
 
 
 def _fmt(p: float | None) -> str:
