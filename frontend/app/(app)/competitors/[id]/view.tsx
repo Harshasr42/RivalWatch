@@ -146,9 +146,9 @@ function HiringTab({ cid }: { cid: number }) {
           <div className="space-y-6">
             <div className="grid grid-cols-2 gap-4 rounded-lg border border-line bg-surface p-4 sm:grid-cols-4">
               <Stat label="Open roles now" value={d.current_roles.length} />
-              <Stat label="Trend" value={d.trend.label} tone={d.trend.label === "growing" ? "signal" : d.trend.label === "shrinking" ? "removed" : undefined} note={`${d.trend.delta >= 0 ? "+" : ""}${d.trend.delta} (${d.trend.delta_pct}%)`} />
-              <Stat label="New departments" value={d.trend.new_departments.length} note={d.trend.new_departments.join(", ") || "none"} />
-              <Stat label="New locations" value={d.trend.new_locations.length} note={d.trend.new_locations.join(", ") || "none"} />
+              <Stat label="Trend" value={d.trend?.label} tone={d.trend?.label === "growing" ? "signal" : d.trend?.label === "shrinking" ? "removed" : undefined} note={`${d.trend?.delta >= 0 ? "+" : ""}${d.trend?.delta} (${d.trend?.delta_pct}%)`} />
+              <Stat label="New departments" value={d.trend?.new_departments.length} note={d.trend?.new_departments.join(", ") || "none"} />
+              <Stat label="New locations" value={d.trend?.new_locations.length} note={d.trend?.new_locations.join(", ") || "none"} />
             </div>
             <Panel title="Open roles over time">
               <ChartFrame title="Total open roles per snapshot" table={<DataTable head={["Date", "Open roles", "Departments"]} rows={d.series.map((s) => [s.date, s.total, Object.entries(s.by_department).map(([k, v]) => `${k} ${v}`).join(", ")])} />}>
@@ -160,7 +160,7 @@ function HiringTab({ cid }: { cid: number }) {
                 <Panel title="By department (now)">
                   <ul className="space-y-2">{depts.map(([k, v]) => (
                     <li key={k} className="grid grid-cols-[1fr_auto] items-center gap-3 text-sm">
-                      <span className="truncate">{k}{d.trend?.department_deltas[k] ? <span className="ml-2 font-mono text-2xs text-signal">{d.trend.department_deltas[k] > 0 ? "+" : ""}{d.trend.department_deltas[k]}</span> : null}</span>
+                      <span className="truncate">{k}{d.trend?.department_deltas[k] ? <span className="ml-2 font-mono text-2xs text-signal">{d.trend?.department_deltas[k] > 0 ? "+" : ""}{d.trend?.department_deltas[k]}</span> : null}</span>
                       <span className="font-mono tnum">{v}</span>
                     </li>
                   ))}</ul>
