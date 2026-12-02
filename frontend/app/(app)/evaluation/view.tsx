@@ -37,9 +37,9 @@ function Body({ r }: { r: EvalResults }) {
       <p className="max-w-[90ch] text-sm text-ink-muted">{r.split_note}</p>
 
       <div className="grid grid-cols-2 gap-4 rounded-lg border border-line bg-surface p-4 md:grid-cols-4">
-        <Stat label="Extraction F1 (micro)" value={f3(m("end_to_end.extraction.micro.f1"))} tone="signal" note={`P ${f3(m("end_to_end.extraction.micro.precision"))} · R ${f3(m("end_to_end.extraction.micro.recall"))}`} />
-        <Stat label="Change detection F1" value={f3(m("end_to_end.change_detection.hybrid.f1"))} note={`hybrid, end to end · rule-only ${f3(m("end_to_end.change_detection.rule.f1"))}`} />
-        <Stat label="Model calls saved" value={`${m("end_to_end.hashing.saved_pct")}%`} tone="evidence" note={`${m("end_to_end.hashing.total_saved")} of ${m("end_to_end.hashing.total_without_hashing")} by hashing`} />
+        <Stat label="Extraction F1 (micro)" value={f3(m("end_to_end.extraction.micro.f1"))} count={m("end_to_end.extraction.micro.f1")} decimals={3} tone="signal" note={`P ${f3(m("end_to_end.extraction.micro.precision"))} · R ${f3(m("end_to_end.extraction.micro.recall"))}`} />
+        <Stat label="Change detection F1" value={f3(m("end_to_end.change_detection.hybrid.f1"))} count={m("end_to_end.change_detection.hybrid.f1")} decimals={3} note={`hybrid, end to end · rule-only ${f3(m("end_to_end.change_detection.rule.f1"))}`} />
+        <Stat label="Model calls saved" value={`${m("end_to_end.hashing.saved_pct")}%`} count={m("end_to_end.hashing.saved_pct")} decimals={1} suffix="%" tone="evidence" note={`${m("end_to_end.hashing.total_saved")} of ${m("end_to_end.hashing.total_without_hashing")} by hashing`} />
         <Stat label="Validator" value={`${v.malformed_rejected}/${v.malformed_cases}`} note={`malformed rejected · ${v.valid_falsely_rejected}/${v.valid_cases} valid wrongly rejected`} />
       </div>
 

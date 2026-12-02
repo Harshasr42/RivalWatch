@@ -23,7 +23,7 @@ export function PriceTicker({ changes }: { changes: Change[] }) {
   );
   return (
     <div className="rw-ticker relative overflow-hidden rounded-md border border-line bg-surface py-2" role="region" aria-label="Recent price moves">
-      <span className="absolute inset-y-0 left-0 z-10 flex items-center bg-surface pl-3 pr-3 label-code text-evidence">Price moves</span>
+      <span className="absolute inset-y-0 left-0 z-10 flex items-center bg-surface pl-3 pr-2 label-code text-evidence after:absolute after:inset-y-0 after:left-full after:w-8 after:bg-gradient-to-r after:from-surface after:to-transparent after:content-['']">Price moves</span>
       <div className="rw-ticker-track flex w-max pl-32">{row(false)}{moves.length > 2 ? row(true) : null}</div>
     </div>
   );

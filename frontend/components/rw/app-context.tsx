@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import type { Alert, Company, Workspace } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-type Toast = { id: number; tone: "ok" | "info" | "error"; text: string; action?: { label: string; run: () => void } };
+type Toast = { id: number; tone: "ok" | "info" | "error"; text: string; action?: { label: string; run: () => void }; leaving?: boolean };
 
 type Ctx = {
   workspace: Workspace | null;
@@ -46,7 +46,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const toast = useCallback((text: string, tone: Toast["tone"] = "ok", action?: Toast["action"]) => {
     const id = ++tid.current;
     setToasts((t) => [...t.slice(-3), { id, tone, text, action }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), action ? 7000 : 4500);
+    setTimeout(() => setToasts((t) => t.map((x) => (x.id === id ? { ...x, leaving: true } : x))), action ? 7000 : 4500);
   }, []);
 
   const loadCompanies = useCallback(async () => {
@@ -101,20 +101,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
     <AppCtx.Provider value={value}>
       {children}
       <div aria-live="polite" aria-atomic="false" className="pointer-events-none fixed inset-x-3 bottom-3 z-[60] flex flex-col items-end gap-2 sm:inset-x-auto sm:right-5 sm:bottom-5">
-        {toasts.map((t) => (
-          <div key={t.id} role={t.tone === "error" ? "alert" : "status"}
-            className={cn("rw-toast pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border bg-surface px-4 py-3 text-sm shadow-[var(--rw-shadow)] sm:w-auto",
-              t.tone === "error" ? "border-removed/50" : "border-line-strong")}>
-            {t.tone === "ok" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-signal" /> : t.tone === "error" ? <TriangleAlert className="mt-0.5 size-4 shrink-0 text-removed" /> : <Info className="mt-0.5 size-4 shrink-0 text-evidence" />}
-            <p className="min-w-0 flex-1 break-words">{t.text}</p>
-            {t.action ? (
-              <button type="button" onClick={() => { t.action!.run(); setToasts((x) => x.filter((y) => y.id !== t.id)); }}
-                className="rw-press inline-flex items-center gap-1 rounded-sm font-medium text-signal hover:underline"><Undo2 className="size-3.5" />{t.action.label}</button>
-            ) : null}
-            <button type="button" aria-label="Dismiss" onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))} className="text-ink-faint hover:text-ink"><X className="size-4" /></button>
-          </div>
-        ))}
+        {toasts.map((t) => <ToastItem key={t.id} t={t} onGone={() => setToasts((x) => x.filter((y) => y.id !== t.id))} />)}
       </div>
     </AppCtx.Provider>
+  );
+}
+
+/** transitions-dev toast: .is-open rises it in (open clock); removing .is-open sends it out (close clock), then unmount. */
+function ToastItem({ t, onGone }: { t: Toast; onGone: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [leaving, setLeaving] = useState(false);
+  const out = leaving || t.leaving;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (!out) { const r = requestAnimationFrame(() => el.classList.add("is-open")); return () => cancelAnimationFrame(r); }
+    el.classList.remove("is-open");
+    const ms = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--toast-close")) || 250;
+    const timer = setTimeout(onGone, ms);
+    return () => clearTimeout(timer);
+  }, [out, onGone]);
+  return (
+    <div ref={ref} role={t.tone === "error" ? "alert" : "status"}
+      className={cn("t-toast pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border bg-surface px-4 py-3 text-sm shadow-[var(--rw-shadow)] sm:w-auto",
+        t.tone === "error" ? "border-removed/50" : "border-line-strong")}>
+      {t.tone === "ok" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-signal" /> : t.tone === "error" ? <TriangleAlert className="mt-0.5 size-4 shrink-0 text-removed" /> : <Info className="mt-0.5 size-4 shrink-0 text-evidence" />}
+      <p className="min-w-0 flex-1 break-words">{t.text}</p>
+      {t.action ? (
+        <button type="button" onClick={() => { t.action!.run(); setLeaving(true); }}
+          className="rw-press inline-flex items-center gap-1 rounded-sm font-medium text-signal hover:underline"><Undo2 className="size-3.5" />{t.action.label}</button>
+      ) : null}
+      <button type="button" aria-label="Dismiss" onClick={() => setLeaving(true)} className="text-ink-faint hover:text-ink"><X className="size-4" /></button>
+    </div>
   );
 }

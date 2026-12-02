@@ -13,25 +13,43 @@ import { Badge, Button } from "./ui";
 
 const STATUS_TONE = { confirmed: "signal", rejected: "removed", pending: "evidence", auto: "neutral" } as const;
 
-export function StatusBadge({ status }: { status: string }) {
-  return <Badge tone={STATUS_TONE[status as keyof typeof STATUS_TONE] ?? "neutral"}>{status}</Badge>;
+/** transitions-dev success check: plays once when a review lands (path length ≈12.75 → dasharray 14). */
+function SuccessCheck({ tone }: { tone: "signal" | "removed" }) {
+  return (
+    <span className="t-success-check" data-state="in" aria-hidden>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        {tone === "signal"
+          ? <path d="M4 8.5 L7 11.5 L12.5 5" stroke="var(--rw-signal)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ strokeDasharray: 14, strokeDashoffset: 14 }} />
+          : <path d="M5 5 L11 11 M11 5 L5 11" stroke="var(--rw-removed)" strokeWidth="1.8" strokeLinecap="round" style={{ strokeDasharray: 18, strokeDashoffset: 18 }} />}
+      </svg>
+    </span>
+  );
 }
 
-type ReviewProps = { onReview?: (action: "confirm" | "reject") => void; busy?: boolean; focused?: boolean };
+export function StatusBadge({ status, fresh }: { status: string; fresh?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {fresh && (status === "confirmed" || status === "rejected") ? <SuccessCheck key={status} tone={status === "confirmed" ? "signal" : "removed"} /> : null}
+      <Badge tone={STATUS_TONE[status as keyof typeof STATUS_TONE] ?? "neutral"}>{status}</Badge>
+    </span>
+  );
+}
 
-export function MoveCard({ move, onReview, busy, focused, compact }: { move: Move; compact?: boolean } & ReviewProps) {
+type ReviewProps = { onReview?: (action: "confirm" | "reject") => void; busy?: boolean; focused?: boolean; fresh?: boolean };
+
+export function MoveCard({ move, onReview, busy, focused, compact, fresh }: { move: Move; compact?: boolean } & ReviewProps) {
   const { companyName } = useApp();
   const pending = move.review_status === "pending";
   return (
     <article data-focused={focused || undefined}
-      className={cn("rw-item rounded-lg border bg-surface p-4 transition-[border-color,box-shadow] duration-[120ms]",
+      className={cn("rw-item rounded-lg border bg-surface p-4 transition-[border-color,box-shadow] duration-[var(--duration-quick)]",
         focused ? "border-signal shadow-[0_0_0_1px_var(--rw-signal)]" : "border-line")}>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <SignalStrength level={move.significance} ping={pending && move.significance === "high"} />
         <span className="label-code">{moveLabel(move.type)} · {move.significance}</span>
         <Link href={`/competitors/${move.company_id}`} className="text-sm font-medium hover:text-signal">{companyName(move.company_id)}</Link>
         <span className="ml-auto flex items-center gap-2">
-          <StatusBadge status={move.review_status} />
+          <StatusBadge status={move.review_status} fresh={fresh} />
           <time className="label-code">{fmtDate(move.occurred_at)}</time>
         </span>
       </header>
@@ -58,14 +76,14 @@ export function MoveCard({ move, onReview, busy, focused, compact }: { move: Mov
   );
 }
 
-export function ChangeRow({ change, onReview, busy, focused, showCompany = true }: { change: Change; showCompany?: boolean } & ReviewProps) {
+export function ChangeRow({ change, onReview, busy, focused, fresh, showCompany = true }: { change: Change; showCompany?: boolean } & ReviewProps) {
   const { companyName } = useApp();
   const show = useEvidence();
   const pending = change.review_status === "pending";
   const price = change.price_old != null && change.price_new != null;
   return (
     <article data-focused={focused || undefined}
-      className={cn("rw-item rounded-lg border bg-surface p-4 transition-[border-color,box-shadow] duration-[120ms]",
+      className={cn("rw-item rounded-lg border bg-surface p-4 transition-[border-color,box-shadow] duration-[var(--duration-quick)]",
         focused ? "border-signal shadow-[0_0_0_1px_var(--rw-signal)]" : "border-line")}>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <ChangeTag type={change.change_type} />
@@ -74,7 +92,7 @@ export function ChangeRow({ change, onReview, busy, focused, showCompany = true 
         <span className="ml-auto flex items-center gap-2">
           {change.priority === "low" ? <Badge tone="reworded">low priority</Badge> : null}
           {change.low_confidence ? <Badge tone="removed">low confidence</Badge> : null}
-          <StatusBadge status={change.review_status} />
+          <StatusBadge status={change.review_status} fresh={fresh} />
         </span>
       </header>
       <p className="mt-2 font-display text-base">{change.item_key}</p>
@@ -124,6 +142,7 @@ export function useReviewList<T extends { id: number; review_status: string }>(o
   const { toast } = useApp();
   const [focus, setFocus] = useState(0);
   const [busy, setBusy] = useState<number | null>(null);
+  const [fresh, setFresh] = useState<number | null>(null);
   const last = useRef<number | null>(null);
   const o = useRef(opts);
   useLayoutEffect(() => { o.current = opts; });
@@ -140,6 +159,7 @@ export function useReviewList<T extends { id: number; review_status: string }>(o
     setBusy(null);
     if (err) { toast(err, "error"); return; }
     last.current = id;
+    setFresh(id);
     toast(a === "confirm" ? "Confirmed" : "Rejected", "ok", o.current.undo ? { label: "Undo", run: () => doUndo(id) } : undefined);
   }, [toast, doUndo]);
 
@@ -167,5 +187,5 @@ export function useReviewList<T extends { id: number; review_status: string }>(o
     document.querySelector<HTMLElement>(".rw-item[data-focused]")?.scrollIntoView({ block: "nearest" });
   }, [focus]);
 
-  return { focus: Math.min(focus, Math.max(0, opts.items.length - 1)), setFocus, busy, act };
+  return { focus: Math.min(focus, Math.max(0, opts.items.length - 1)), setFocus, busy, act, fresh };
 }

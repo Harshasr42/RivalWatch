@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./transitions.css";
 
 /* RivalWatch tokens: "Signal Room". See /DESIGN.md. Dark is primary; light via [data-theme="light"]. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -83,11 +84,9 @@
   --text-6xl: 7.5rem;      --text-6xl--line-height: 6.75rem;   /* 120 hero XL */
 
   /* motion tokens (see DESIGN.md §Motion) */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-instrument: cubic-bezier(0.32, 0.72, 0, 1);
   --animate-sweep: rw-sweep 4s linear infinite;
-  --animate-ping-signal: rw-ping 1.6s var(--ease-out) 1;
+  --animate-ping-signal: rw-ping 1.6s var(--ease-smooth-out) 1;
 }
 
 :root,
@@ -214,29 +213,25 @@
 .rw-ticker-track { animation: rw-ticker 40s linear infinite; }
 .rw-ticker:hover .rw-ticker-track { animation-play-state: paused; }
 
-/* ---- interaction primitives (tokens: DESIGN.md §6) ---- */
-.rw-press:active:not(:disabled) { transform: scale(0.97); }
+/* ---- interaction primitives: transitions-dev motion tokens (app/transitions.css) ---- */
+.rw-press { transition-property: transform, background-color, border-color, color; transition-duration: var(--duration-micro); }
+.rw-press:active:not(:disabled) { transform: scale(var(--scale-medium)); }
 
 @keyframes rw-shimmer { from { opacity: 0.55; } 50% { opacity: 1; } to { opacity: 0.55; } }
-.rw-skeleton { animation: rw-shimmer 1.4s var(--ease-in-out) infinite; }
+.rw-skeleton { animation: rw-shimmer 1.4s var(--ease-linear) infinite; }
 
-.rw-tab-ind { transition: transform 240ms var(--ease-instrument), width 240ms var(--ease-instrument); }
+/* tabs sliding: pill travels on the tabs clock */
+.rw-tab-ind { transition: transform var(--duration-fast) var(--ease-smooth-out), width var(--duration-fast) var(--ease-smooth-out); }
 
+/* native <dialog> surfaces. Modal + palette use .t-modal (is-open / is-closing); the drawer uses the panel clock. */
 .rw-dialog::backdrop { background: rgb(10 12 11 / 0.55); }
 [data-theme="light"] .rw-dialog::backdrop { background: rgb(40 32 20 / 0.28); }
 @keyframes rw-fade-in { from { opacity: 0; } }
-@keyframes rw-modal-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
-@keyframes rw-drawer-in { from { transform: translateX(100%); } }
-@keyframes rw-palette-in { from { opacity: 0; transform: translateY(-6px) scale(0.985); } }
-.rw-dialog[open]::backdrop { animation: rw-fade-in 200ms var(--ease-out); }
-.rw-modal[open] { animation: rw-modal-in 240ms var(--ease-instrument); }
-.rw-drawer[open] { animation: rw-drawer-in 280ms var(--ease-instrument); }
-.rw-palette[open] { animation: rw-palette-in 180ms var(--ease-instrument); }
-.rw-modal[data-closing] { opacity: 0; transform: translateY(4px) scale(0.985); transition: opacity 160ms var(--ease-in-out), transform 160ms var(--ease-in-out); }
-.rw-drawer[data-closing] { transform: translateX(100%); transition: transform 160ms var(--ease-in-out); }
-
-@keyframes rw-toast-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
-.rw-toast { animation: rw-toast-in 240ms var(--ease-instrument); }
+.rw-dialog[open]::backdrop { animation: rw-fade-in var(--duration-fast) var(--ease-smooth-out); }
+.rw-dialog.is-closing::backdrop { opacity: 0; transition: opacity var(--duration-quick) var(--ease-smooth-out); }
+.rw-drawer { transform: translateX(100%); transition: transform var(--duration-medium) var(--ease-smooth-out); }
+.rw-drawer.is-open { transform: translateX(0); transition: transform var(--duration-slow) var(--ease-smooth-out); }
+@media (prefers-reduced-motion: reduce) { .rw-drawer, .rw-dialog::backdrop { transition: none !important; animation: none !important; } }
 
 /* range input (timeline scrub, before/after) */
 .rw-range { -webkit-appearance: none; appearance: none; height: 20px; background: transparent; cursor: pointer; }
@@ -245,20 +240,16 @@
 .rw-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -7px; border-radius: 50%; background: var(--rw-signal); border: 3px solid var(--rw-surface); box-shadow: 0 0 0 1px var(--rw-signal); }
 .rw-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--rw-signal); border: 3px solid var(--rw-surface); }
 
-/* diff expand: grid-rows 0fr → 1fr */
-.rw-expand { grid-template-rows: 0fr; transition: grid-template-rows 240ms var(--ease-instrument); }
-.rw-expand[data-open] { grid-template-rows: 1fr; }
-
 /* live run: the active step breathes */
 @keyframes rw-breathe { 50% { opacity: 0.55; } }
 .rw-cell-active { animation: rw-breathe 1s var(--ease-in-out) infinite; }
 
 /* link underline draws */
-.rw-underline { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 240ms var(--ease-out), color 120ms; }
+.rw-underline { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size var(--duration-fast) var(--ease-smooth-out), color var(--duration-quick); }
 .rw-underline:hover { background-size: 100% 1px; }
 
 /* landing nav gains a ground once scrolled (class set by JS) */
-.rw-nav { transition: background-color 240ms, border-color 240ms; }
+.rw-nav { transition: background-color var(--duration-fast) var(--ease-smooth-out), border-color var(--duration-fast) var(--ease-smooth-out); }
 .rw-nav[data-scrolled] { background: color-mix(in oklab, var(--rw-bg) 88%, transparent); border-color: var(--rw-line); backdrop-filter: blur(6px); }
 
 /* Ask: thinking */
@@ -266,8 +257,8 @@
 .rw-thinking span { animation: rw-dots 1.2s infinite; }
 
 /* signal arrival: new items ping in */
-@keyframes rw-arrive { from { opacity: 0; transform: scale(0.96); } }
-.rw-arrive { animation: rw-arrive 260ms var(--ease-out) both; }
+@keyframes rw-arrive { from { opacity: 0; transform: scale(var(--scale-large)); } }
+.rw-arrive { animation: rw-arrive var(--duration-fast) var(--ease-smooth-out) both; }
 
 @keyframes rw-sweep { to { transform: rotate(360deg); } }
 @keyframes rw-ping {
@@ -283,3 +274,7 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* landing: story visuals stack (no JS / mobile / reduced motion); overlap only when the pinned story runs */
+.rw-story-visual + .rw-story-visual { margin-top: 1.5rem; }
+.rw-story[data-pinned] .rw-story-visual { grid-area: 1 / 1; margin-top: 0; }

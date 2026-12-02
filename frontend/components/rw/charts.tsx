@@ -1,7 +1,9 @@
 "use client";
 // Chart kit (dataviz skill rules): one axis, thin marks, recessive grid, hover by default, table view always available,
 // direct labels, text in text tokens. Palette: --rw-viz-1..5 (validated per mode).
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { gsap, MQ, useGSAP } from "@/components/motion/gsap";
+import { useBarsIn } from "@/components/motion/hooks";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Table2, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -52,8 +54,14 @@ function TipBox({ title, rows }: { title: string; rows: [string, ReactNode][] })
 export function TrendArea({ data, x, y, label, height = 200, format = (v: number) => String(v) }: {
   data: Record<string, string | number>[]; x: string; y: string; label: string; height?: number; format?: (v: number) => string;
 }) {
+  const box = useRef<HTMLDivElement>(null);
+  useGSAP(() => {
+    const mm = gsap.matchMedia();
+    mm.add(MQ.motion, () => { gsap.from(box.current, { opacity: 0, y: 8, duration: 0.6, ease: "power3.out" }); });
+    return () => mm.revert();
+  }, { scope: box });
   return (
-    <div style={{ height }} className="rw-chart">
+    <div ref={box} style={{ height }} className="rw-chart">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
           <defs>
@@ -79,8 +87,10 @@ export function TrendArea({ data, x, y, label, height = 200, format = (v: number
 export function MetricBars({ items, max = 1, format = (v: number) => v.toFixed(3) }: {
   items: { label: string; value: number; min?: number; max?: number; note?: string; color?: string }[]; max?: number; format?: (v: number) => string;
 }) {
+  const list = useRef<HTMLUListElement>(null);
+  useBarsIn(list, items.length);
   return (
-    <ul className="space-y-2.5">
+    <ul ref={list} className="space-y-2.5">
       {items.map((it, i) => {
         const w = Math.max(0, Math.min(1, it.value / max));
         return (

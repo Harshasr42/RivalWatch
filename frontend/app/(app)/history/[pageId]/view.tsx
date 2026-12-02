@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { gsap, MQ, useGSAP } from "@/components/motion/gsap";
+import { useStaggerIn } from "@/components/motion/hooks";
 import { ArrowLeftRight, ImageOff } from "lucide-react";
 import { useApp } from "@/components/rw/app-context";
 import { useEvidence } from "@/components/rw/evidence";
@@ -19,12 +21,18 @@ const TYPE_ORDER = ["Added", "Removed", "Modified", "Reworded", "No meaningful c
 function Timeline({ snaps, a, b, onPick }: { snaps: Snapshot[]; a: number; b: number; onPick: (side: "a" | "b", idx: number) => void }) {
   const n = snaps.length;
   const pos = (i: number) => (n === 1 ? 50 : (i / (n - 1)) * 100);
+  const bar = useRef<HTMLDivElement>(null);
+  // Scrub: the A–B span travels on transforms (x + scaleX), never left/width.
+  useGSAP(() => {
+    const x = pos(Math.min(a, b)), w = Math.abs(pos(b) - pos(a)) / 100;
+    const reduce = !matchMedia(MQ.motion).matches;
+    gsap.to(bar.current, { xPercent: x, scaleX: w, duration: reduce ? 0 : 0.35, ease: "power3.out", overwrite: true });
+  }, { dependencies: [a, b, n] });
   return (
     <div className="px-2 pb-2 pt-8">
       <div className="relative h-10">
         <div className="absolute inset-x-0 top-1/2 h-px bg-line-strong" aria-hidden />
-        <div className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-signal/60 transition-[left,width] duration-[240ms]" aria-hidden
-          style={{ left: `${pos(Math.min(a, b))}%`, width: `${Math.abs(pos(b) - pos(a))}%` }} />
+        <div ref={bar} className="absolute inset-x-0 top-1/2 h-0.5 origin-left -translate-y-1/2 bg-signal/60 will-change-transform" aria-hidden />
         {snaps.map((s, i) => {
           const failed = !s.profile;
           return (
@@ -32,7 +40,7 @@ function Timeline({ snaps, a, b, onPick }: { snaps: Snapshot[]; a: number; b: nu
               aria-label={`Snapshot #${s.id}, ${fmtDate(s.fetched_at)}, ${s.status}${i === a ? ", compare from" : ""}${i === b ? ", compare to" : ""}`}
               title={`#${s.id} · ${fmtDate(s.fetched_at, true)} · ${s.status}`}
               className="group absolute top-1/2 -translate-x-1/2 -translate-y-1/2 p-2 disabled:cursor-not-allowed" style={{ left: `${pos(i)}%` }}>
-              <span className={cn("block size-2.5 rounded-full border transition-transform duration-[120ms] group-hover:scale-150",
+              <span className={cn("block size-2.5 rounded-full border transition-transform duration-[var(--duration-quick)] group-hover:scale-150",
                 failed ? "border-removed bg-ground" : s.status === "unchanged" ? "border-line-strong bg-raised" : "border-signal bg-signal",
                 (i === a || i === b) && "scale-150")} />
               {i === a || i === b ? (
@@ -116,21 +124,23 @@ function TextDiff({ lines }: { lines: string[] }) {
 function DiffChanges({ diff, a, b }: { diff: Diff; a: Snapshot; b: Snapshot }) {
   const show = useEvidence();
   const [open, setOpen] = useState<Record<number, boolean>>({});
+  const list = useRef<HTMLDivElement>(null);
+  useStaggerIn(list, ".rw-diff-row, .rw-diff-verdict", `${diff.old}-${diff.new}-${diff.mode}`);
   const meaningful = diff.changes.filter((c) => c.change_type !== "No meaningful change");
   if (!meaningful.length) {
     return (
-      <div className="rounded-md border border-line bg-ground p-4">
+      <div ref={list}><div className="rw-diff-verdict rounded-md border border-line bg-ground p-4">
         <ChangeTag type="No meaningful change" />
         <p className="mt-2 text-sm text-ink-muted">
           {a.content_hash === b.content_hash ? "The page text is byte-identical (same hash)." : "The text differs, but only in formatting, ordering or wording the detector treats as the same items."}
           {diff.changes.length ? ` ${diff.changes.length} item(s) were matched as unchanged.` : ""}
         </p>
-      </div>
+      </div></div>
     );
   }
   const sorted = [...meaningful].sort((x, y) => TYPE_ORDER.indexOf(x.change_type) - TYPE_ORDER.indexOf(y.change_type));
   return (
-    <div>
+    <div ref={list}>
       <div className="mb-3 flex flex-wrap gap-2">
         {TYPE_ORDER.slice(0, 4).map((t) => {
           const n = meaningful.filter((c) => c.change_type === t).length;
@@ -139,7 +149,7 @@ function DiffChanges({ diff, a, b }: { diff: Diff; a: Snapshot; b: Snapshot }) {
       </div>
       <ul className="divide-y divide-line rounded-md border border-line">
         {sorted.map((c, i) => (
-          <li key={i} className="rw-arrive" style={{ animationDelay: `${Math.min(i, 6) * 40}ms` }}>
+          <li key={i} className="rw-diff-row t-acc" data-open={open[i] ? "true" : "false"}>
             <button type="button" onClick={() => setOpen((o) => ({ ...o, [i]: !o[i] }))} aria-expanded={!!open[i]}
               className="flex w-full flex-wrap items-center gap-3 px-3 py-2.5 text-left hover:bg-raised/50">
               <ChangeTag type={c.change_type} />
@@ -147,9 +157,12 @@ function DiffChanges({ diff, a, b }: { diff: Diff; a: Snapshot; b: Snapshot }) {
               <span className="min-w-0 flex-1 truncate text-sm">{c.item_key}</span>
               {c.price_old != null && c.price_new != null ? <PriceDelta from={c.price_old} to={c.price_new} /> : null}
               {c.similarity != null ? <span className="font-mono text-2xs text-ink-muted">sim {c.similarity.toFixed(3)}</span> : null}
+              <span className="t-acc-chevron text-ink-faint" aria-hidden>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6 L8 10 L12 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </span>
             </button>
-            <div className="rw-expand grid" data-open={open[i] || undefined}>
-              <div className="overflow-hidden">
+            <div className="t-acc-panel">
+              <div className="t-acc-panel-inner">
                 <div className="grid gap-2 px-3 pb-3 md:grid-cols-2">
                   {c.old_evidence ? <EvidenceClipping excerpt={c.old_evidence} url={`A · #${a.id}`} fetchedAt={fmtDate(a.fetched_at)} /> : <p className="rounded-sm border border-dashed border-line px-3 py-2 text-xs text-ink-faint">Not in A</p>}
                   {c.new_evidence ? <EvidenceClipping excerpt={c.new_evidence} url={`B · #${b.id}`} fetchedAt={fmtDate(b.fetched_at)} /> : <p className="rounded-sm border border-dashed border-line px-3 py-2 text-xs text-ink-faint">Not in B</p>}

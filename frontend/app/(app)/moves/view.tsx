@@ -1,5 +1,7 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRef } from "react";
+import { useStaggerIn } from "@/components/motion/hooks";
 import { useApp } from "@/components/rw/app-context";
 import { useEvidence } from "@/components/rw/evidence";
 import { ChangeRow, MoveCard, useReviewList } from "@/components/rw/items";
@@ -15,6 +17,8 @@ const STATUSES = ["pending", "confirmed", "rejected", "all"] as const;
 
 function MovesList({ r, status }: { r: Resource<Move[]>; status: string }) {
   const items = r.state === "ok" ? r.data.filter((m) => status === "all" || m.review_status === status) : [];
+  const ul = useRef<HTMLUListElement>(null);
+  useStaggerIn(ul, ".rw-item", `${r.state}-${status}`);
   const list = useReviewList({
     items,
     review: async (id, a) => {
@@ -31,10 +35,10 @@ function MovesList({ r, status }: { r: Resource<Move[]>; status: string }) {
       </Empty>
     )}>
       {() => (
-        <ul className="space-y-3">
+        <ul ref={ul} className="space-y-3">
           {items.map((m, i) => (
             <li key={m.id} onClick={() => list.setFocus(i)}>
-              <MoveCard move={m} focused={i === list.focus} busy={list.busy === m.id} onReview={(a) => list.act(m.id, a)} />
+              <MoveCard move={m} focused={i === list.focus} busy={list.busy === m.id} fresh={list.fresh === m.id} onReview={(a) => list.act(m.id, a)} />
             </li>
           ))}
         </ul>
@@ -46,6 +50,8 @@ function MovesList({ r, status }: { r: Resource<Move[]>; status: string }) {
 function ChangesList({ r, status }: { r: Resource<Change[]>; status: string }) {
   const show = useEvidence();
   const items = r.state === "ok" ? r.data : [];
+  const ul = useRef<HTMLUListElement>(null);
+  useStaggerIn(ul, ".rw-item", `${r.state}-${status}`);
   const patch = (c: Change) => r.state === "ok" && r.setData((xs) => xs.map((x) => (x.id === c.id ? { ...x, ...c } : x)));
   const list = useReviewList({
     items,
@@ -60,10 +66,10 @@ function ChangesList({ r, status }: { r: Resource<Change[]>; status: string }) {
       </Empty>
     )}>
       {() => (
-        <ul className="space-y-3">
+        <ul ref={ul} className="space-y-3">
           {items.map((c, i) => (
             <li key={c.id} onClick={() => list.setFocus(i)}>
-              <ChangeRow change={c} focused={i === list.focus} busy={list.busy === c.id} onReview={(a) => list.act(c.id, a)} />
+              <ChangeRow change={c} focused={i === list.focus} busy={list.busy === c.id} fresh={list.fresh === c.id} onReview={(a) => list.act(c.id, a)} />
             </li>
           ))}
         </ul>

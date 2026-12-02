@@ -213,7 +213,7 @@ function ScreensTab({ company }: { company: CompanyDetail }) {
                 <li key={x.id} className="overflow-hidden rounded-lg border border-line bg-surface">
                   <a href={urls.screenshot(x.id)} target="_blank" rel="noreferrer" className="block">
                     {/* eslint-disable-next-line @next/next/no-img-element -- API-served screenshot */}
-                    <img src={urls.screenshot(x.id)} alt={`Screenshot of ${host(x.url)}, ${fmtDate(x.fetched_at)}`} loading="lazy" className="aspect-[4/5] w-full object-cover object-top transition-transform duration-[240ms] hover:scale-[1.02]" />
+                    <img src={urls.screenshot(x.id)} alt={`Screenshot of ${host(x.url)}, ${fmtDate(x.fetched_at)}`} loading="lazy" className="aspect-[4/5] w-full object-cover object-top transition-transform duration-[var(--duration-fast)] hover:scale-[1.02]" />
                   </a>
                   <p className="truncate p-2 font-mono text-2xs text-ink-muted">{host(x.url)} · {fmtShort(x.fetched_at)}</p>
                 </li>

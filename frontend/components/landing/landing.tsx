@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRef } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Architecture } from "@/components/rw/architecture";
 import { Logo } from "@/components/rw/logo";
@@ -8,6 +9,7 @@ import { ThemeToggle } from "@/components/rw/theme-toggle";
 import { api } from "@/lib/api";
 import { fmtDate, moveLabel } from "@/lib/format";
 import { useResource } from "@/lib/use-resource";
+import { useLandingMotion } from "./motion";
 
 const NAV = [["#story", "How it works"], ["#architecture", "Architecture"], ["#demo", "Live demo"], ["/methodology", "Methodology"]] as const;
 
@@ -124,7 +126,7 @@ function ArchitectureSection() {
         <p className="label-code">Architecture</p>
         <h2 id="arch-title" className="mt-3 max-w-[22ch] text-[clamp(2rem,4.5vw,3.5rem)] leading-[1.02]">Four layers. Each talks only to the next.</h2>
         <p className="mt-4 max-w-[62ch] text-ink-muted">Collection never touches the model, and the model never touches the page. The LLM is the only non-deterministic step, and a schema validator stands between it and your data. Pick a layer to see what it does and what it hands on.</p>
-        <Architecture className="rw-arch-live mt-10" />
+        <Architecture className="rw-arch-live mt-10" live />
       </div>
     </section>
   );
@@ -229,9 +231,11 @@ function Close() {
 }
 
 export function Landing({ headline }: { headline: React.ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
+  useLandingMotion(root);
   return (
-    <div className="rw-landing">
-      <a href="#story" className="fixed left-3 top-3 z-[70] -translate-y-20 rounded-md bg-signal px-3 py-2 text-sm font-medium text-signal-ink focus:translate-y-0">Skip to content</a>
+    <div ref={root} className="rw-landing">
+      <a href="#story" className="sr-only rounded-md bg-signal px-3 py-2 text-sm font-medium text-signal-ink focus-visible:not-sr-only focus-visible:fixed focus-visible:left-3 focus-visible:top-3 focus-visible:z-[70]">Skip to content</a>
       <Nav />
       <main>
         <Hero headline={headline} />

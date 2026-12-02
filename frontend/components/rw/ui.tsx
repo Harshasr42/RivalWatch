@@ -3,6 +3,8 @@
 import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { AlertTriangle, Loader2, RotateCw, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSurface } from "@/components/motion/surface";
+import CountUp from "@/components/react-bits/CountUp";
 import type { Resource } from "@/lib/use-resource";
 
 /* ---------------------------------------------------------------- buttons */
@@ -20,7 +22,7 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button(
       aria-busy={busy || undefined}
       className={cn(
         "rw-press inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium",
-        "transition-[background-color,border-color,color,transform] duration-[120ms] ease-[var(--ease-instrument)]",
+        "transition-[background-color,border-color,color,transform] duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]",
         "disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
         size === "sm" ? "h-8 px-2.5 text-sm" : "h-9 px-3.5 text-sm",
         variant === "primary" && "bg-signal text-signal-ink hover:bg-[color-mix(in_oklab,var(--rw-signal),var(--rw-fg)_14%)]",
@@ -41,7 +43,7 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button(
 export function LinkButton({ href, children, variant = "secondary", className, download }: { href: string; children: ReactNode; variant?: "primary" | "secondary" | "ghost"; className?: string; download?: boolean }) {
   return (
     <a href={href} download={download || undefined}
-      className={cn("rw-press inline-flex h-9 items-center gap-2 rounded-md px-3.5 text-sm font-medium transition-colors duration-[120ms] [&_svg]:size-4",
+      className={cn("rw-press inline-flex h-9 items-center gap-2 rounded-md px-3.5 text-sm font-medium transition-colors duration-[var(--duration-quick)] [&_svg]:size-4",
         variant === "primary" && "bg-signal text-signal-ink",
         variant === "secondary" && "border border-line-strong bg-surface hover:bg-raised",
         variant === "ghost" && "text-ink-muted hover:bg-raised hover:text-ink", className)}>
@@ -85,11 +87,14 @@ export function Panel({ title, code, actions, children, className, bodyClass }: 
   );
 }
 
-export function Stat({ label, value, note, tone }: { label: string; value: ReactNode; note?: ReactNode; tone?: "signal" | "evidence" | "removed" }) {
+/** Stat tile. `count` animates a number up once (React Bits CountUp; static under reduced motion). */
+export function Stat({ label, value, note, tone, count, decimals = 0, suffix }: { label: string; value: ReactNode; note?: ReactNode; tone?: "signal" | "evidence" | "removed"; count?: number; decimals?: number; suffix?: string }) {
   return (
     <div className="min-w-0">
       <p className="label-code">{label}</p>
-      <p className={cn("mt-1 font-display text-2xl tnum", tone === "signal" && "text-signal", tone === "evidence" && "text-evidence", tone === "removed" && "text-removed")}>{value}</p>
+      <p className={cn("mt-1 font-display text-2xl tnum", tone === "signal" && "text-signal", tone === "evidence" && "text-evidence", tone === "removed" && "text-removed")}>
+        {count != null && Number.isFinite(count) ? <><CountUp to={count} decimals={decimals} duration={1.1} trigger="view" />{suffix}</> : value}
+      </p>
       {note ? <p className="mt-0.5 text-xs text-ink-muted">{note}</p> : null}
     </div>
   );
@@ -181,9 +186,9 @@ export const inputCls = "h-9 w-full rounded-md border border-line-strong bg-grou
 export function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => onChange(!checked)}
-      className={cn("relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-[180ms] disabled:opacity-50",
+      className={cn("relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-[var(--duration-fast)] disabled:opacity-50",
         checked ? "border-signal bg-signal" : "border-line-strong bg-raised")}>
-      <span className={cn("absolute left-0.5 size-3.5 rounded-full transition-transform duration-[180ms] ease-[var(--ease-instrument)]",
+      <span className={cn("absolute left-0.5 size-3.5 rounded-full transition-transform duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]",
         checked ? "translate-x-4 bg-signal-ink" : "bg-ink-faint")} />
     </button>
   );
@@ -216,7 +221,7 @@ export function Tabs<K extends string>({ tabs, value, onChange, label }: { tabs:
       {tabs.map((t) => (
         <button key={t.key} ref={(el) => { refs.current[t.key] = el; }} role="tab" type="button" aria-selected={t.key === value}
           tabIndex={t.key === value ? 0 : -1} onClick={() => onChange(t.key)}
-          className={cn("flex h-10 shrink-0 items-center gap-2 px-3 text-sm transition-colors duration-[120ms]",
+          className={cn("flex h-10 shrink-0 items-center gap-2 px-3 text-sm transition-colors duration-[var(--duration-quick)]",
             t.key === value ? "text-ink" : "text-ink-muted hover:text-ink")}>
           {t.label}
           {t.count != null ? <span className="font-mono text-2xs text-ink-faint tnum">{t.count}</span> : null}
@@ -230,31 +235,20 @@ export function Tabs<K extends string>({ tabs, value, onChange, label }: { tabs:
 /* ---------------------------------------------------------------- dialog + drawer (native <dialog>: focus trap, Esc, inert page) */
 export function Dialog({ open, onClose, title, children, variant = "modal", footer, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; variant?: "modal" | "drawer"; footer?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [closing, setClosing] = useState(false);
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) { d.showModal(); setClosing(false); }
-    if (!open && d.open) {
-      setClosing(true);
-      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const t = setTimeout(() => { d.close(); setClosing(false); }, reduce ? 0 : 160);
-      return () => clearTimeout(t);
-    }
-  }, [open]);
+  useSurface(ref, open, variant === "drawer" ? "--duration-medium" : "--modal-close-dur");
   return (
     <dialog ref={ref} onCancel={(e) => { e.preventDefault(); onClose(); }}
       onClick={(e) => { if (e.target === ref.current) onClose(); }}
-      aria-label={title} data-closing={closing || undefined}
+      aria-label={title}
       className={cn("rw-dialog m-0 max-h-none max-w-none bg-transparent p-0 text-ink backdrop:bg-transparent",
-        variant === "drawer" ? "rw-drawer ml-auto h-dvh w-full sm:w-[min(560px,100vw)]" : cn("rw-modal m-auto w-[calc(100vw-2rem)]", wide ? "max-w-3xl" : "max-w-lg"))}>
+        variant === "drawer" ? "rw-drawer ml-auto h-dvh w-full sm:w-[min(560px,100vw)]" : cn("t-modal m-auto w-[calc(100vw-2rem)]", wide ? "max-w-3xl" : "max-w-lg"))}>
       <div className={cn("flex flex-col border border-line-strong bg-surface shadow-[var(--rw-shadow)]",
         variant === "drawer" ? "h-full border-y-0 border-r-0" : "max-h-[85dvh] rounded-2xl")}>
         <header className="flex items-center justify-between gap-4 border-b border-line px-5 py-4">
           <h2 className="text-lg">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="rw-press inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-raised hover:text-ink"><X className="size-4" /></button>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{open || closing ? children : null}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
         {footer ? <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">{footer}</footer> : null}
       </div>
     </dialog>

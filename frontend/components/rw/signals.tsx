@@ -113,7 +113,7 @@ export function Radar({ pings = [], size = 160, className }: { pings?: { a: numb
         return (
           <span key={i} className="absolute" style={{ left: `${x}%`, top: `${y}%` }}>
             <span className={cn("absolute -left-1 -top-1 size-2 rounded-full", p.hot ? "bg-evidence" : "bg-signal")} />
-            {p.hot && <span className="absolute -left-1 -top-1 size-2 rounded-full bg-evidence animate-[rw-ping_1.6s_var(--ease-out)_infinite]" />}
+            {p.hot && <span className="absolute -left-1 -top-1 size-2 rounded-full bg-evidence animate-[rw-ping_1.6s_var(--ease-smooth-out)_infinite]" />}
           </span>
         );
       })}

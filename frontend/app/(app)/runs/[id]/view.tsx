@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { gsap, MQ, useGSAP } from "@/components/motion/gsap";
 import { FastForward, Pause, Play, RotateCcw } from "lucide-react";
 import { useApp } from "@/components/rw/app-context";
 import { Badge, Button, ErrorState, LoadingBlock, PageHeader, Panel, Stat } from "@/components/rw/ui";
@@ -23,8 +24,23 @@ const GLYPH: Record<Cell, string> = { idle: "·", active: "●", done: "✓", sk
 
 function Lane({ lane, index }: { lane: PageLane; index: number }) {
   const final = lane.status;
+  const root = useRef<HTMLLIElement>(null);
+  const prev = useRef<Record<string, Cell> | null>(null);
+  const sig = STEPS.map((s) => lane.cells[s.key]).join(",");
+  // Step animation: a lane rises in when its page starts; each cell pops as its state changes (transform/opacity only).
+  useGSAP(() => {
+    if (!matchMedia(MQ.motion).matches) { prev.current = lane.cells; return; }
+    const cells = gsap.utils.toArray<HTMLElement>(".rw-cell", root.current);
+    if (!prev.current) gsap.from(root.current, { opacity: 0, y: 8, duration: 0.35, ease: "power3.out" });
+    else STEPS.forEach((s, i) => {
+      if (prev.current![s.key] !== lane.cells[s.key] && lane.cells[s.key] !== "idle") {
+        gsap.fromTo(cells[i], { scale: 0.86 }, { scale: 1, duration: 0.45, ease: "back.out(2.2)", overwrite: true });
+      }
+    });
+    prev.current = lane.cells;
+  }, { scope: root, dependencies: [sig] });
   return (
-    <li className="rw-lane grid gap-3 border-t border-line py-3 first:border-t-0 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-center" style={{ ["--i" as string]: index }}>
+    <li ref={root} className="rw-lane grid gap-3 border-t border-line py-3 first:border-t-0 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-center" style={{ ["--i" as string]: index }}>
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <Badge>{lane.kind ?? "page"}</Badge>
@@ -38,7 +54,7 @@ function Lane({ lane, index }: { lane: PageLane; index: number }) {
           const c = lane.cells[s.key];
           return (
             <li key={s.key} title={`${s.label}: ${c}`} aria-label={`${s.label}: ${c}`}
-              className={cn("rw-cell relative flex h-11 flex-col items-center justify-center rounded-md border transition-[background-color,border-color,color] duration-[240ms]", CELL[c])}>
+              className={cn("rw-cell relative flex h-11 flex-col items-center justify-center rounded-md border transition-[background-color,border-color,color] duration-[var(--duration-fast)]", CELL[c])}>
               <span className="font-mono text-2xs opacity-70 tnum">{String(i + 1).padStart(2, "0")}</span>
               <span aria-hidden className="font-mono text-sm leading-none">{i === 6 && lane.meaningful != null && c === "done" ? lane.meaningful : GLYPH[c]}</span>
             </li>
@@ -57,7 +73,7 @@ function StepLegend({ model }: { model: RunModel }) {
         const n = (st: Cell) => lanes.filter((l) => l.cells[s.key] === st).length;
         const active = n("active") > 0;
         return (
-          <li key={s.key} className={cn("rounded-md border p-3 transition-colors duration-[240ms]", active ? "border-signal bg-signal-wash" : "border-line bg-surface")} title={s.desc}>
+          <li key={s.key} className={cn("rounded-md border p-3 transition-colors duration-[var(--duration-fast)]", active ? "border-signal bg-signal-wash" : "border-line bg-surface")} title={s.desc}>
             <p className="label-code"><span className="text-signal">{String(i + 1).padStart(2, "0")}</span> {s.label}</p>
             <p className="mt-1 font-mono text-sm tnum">{n("done") + n("warn")}<span className="text-ink-faint">/{lanes.length || "—"}</span></p>
             <p className="mt-0.5 font-mono text-2xs text-ink-muted tnum">
@@ -158,7 +174,7 @@ export default function LiveRunView() {
 
       <div className="mb-4 h-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Run progress"
         aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((lanes.filter((l) => l.cells.persist === "done").length / Math.max(1, model.total ?? lanes.length)) * 100)}>
-        <div className="h-full origin-left bg-signal transition-transform duration-[240ms]" style={{ transform: `scaleX(${lanes.filter((l) => l.cells.persist === "done").length / Math.max(1, model.total ?? lanes.length)})` }} />
+        <div className="h-full origin-left bg-signal transition-transform duration-[var(--duration-fast)]" style={{ transform: `scaleX(${lanes.filter((l) => l.cells.persist === "done").length / Math.max(1, model.total ?? lanes.length)})` }} />
       </div>
 
       <StepLegend model={model} />

@@ -77,10 +77,10 @@ export default function CommandView() {
       {all.state === "ok" ? <div className="mb-6"><PriceTicker changes={all.data} /></div> : null}
 
       <div className="mb-6 grid grid-cols-2 gap-4 rounded-lg border border-line bg-surface p-4 sm:grid-cols-4">
-        <Stat label="Companies watched" value={companies.filter((c) => !c.is_baseline).length} note={companies.some((c) => c.is_baseline) ? "+ your baseline" : "no baseline set"} />
-        <Stat label="Moves to review" value={pendingMoves ?? "—"} tone="evidence" />
-        <Stat label="Changes to review" value={pending.state === "ok" ? pending.data.length : "—"} />
-        <Stat label="Model calls saved" value={saved ?? "—"} tone="signal" note={calls != null ? `by hashing · ${calls} made` : undefined} />
+        <Stat label="Companies watched" value={companies.filter((c) => !c.is_baseline).length} count={companies.filter((c) => !c.is_baseline).length} note={companies.some((c) => c.is_baseline) ? "+ your baseline" : "no baseline set"} />
+        <Stat label="Moves to review" value={pendingMoves ?? "—"} count={pendingMoves ?? undefined} tone="evidence" />
+        <Stat label="Changes to review" value={pending.state === "ok" ? pending.data.length : "—"} count={pending.state === "ok" ? pending.data.length : undefined} />
+        <Stat label="Model calls saved" value={saved ?? "—"} count={saved ?? undefined} tone="signal" note={calls != null ? `by hashing · ${calls} made` : undefined} />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Building2, CornerDownLeft, Moon, Play, RefreshCw, Search } from "lucide-react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { useSurface } from "@/components/motion/surface";
 import { useApp } from "./app-context";
 import { NAV } from "./nav";
 import { setTheme } from "./theme-toggle";
@@ -18,12 +19,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
 
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) { d.showModal(); requestAnimationFrame(() => input.current?.focus()); }
-    if (!open && d.open) d.close();
-  }, [open]);
+  useSurface(ref, open);
+  useEffect(() => { if (open) requestAnimationFrame(() => input.current?.focus()); }, [open]);
 
   const items = useMemo<Item[]>(() => {
     const go = (href: string) => () => { router.push(href); onClose(); };
@@ -59,7 +56,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   return (
     <dialog ref={ref} aria-label="Command palette" onCancel={(e) => { e.preventDefault(); onClose(); }} onClose={() => { setQ(""); setSel(0); }}
       onClick={(e) => { if (e.target === ref.current) onClose(); }}
-      className="rw-dialog rw-palette m-0 mx-auto mt-[12vh] w-[calc(100vw-2rem)] max-w-xl bg-transparent p-0 text-ink backdrop:bg-transparent">
+      className="rw-dialog t-modal m-0 mx-auto mt-[12vh] w-[calc(100vw-2rem)] max-w-xl bg-transparent p-0 text-ink backdrop:bg-transparent">
       <div className="overflow-hidden rounded-xl border border-line-strong bg-surface shadow-[var(--rw-shadow)]" onKeyDown={onKey}>
         <div className="flex items-center gap-3 border-b border-line px-4">
           <Search className="size-4 text-ink-faint" aria-hidden />

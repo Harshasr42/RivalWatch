@@ -28,7 +28,7 @@ export function WorkspaceSwitch({ compact }: { compact?: boolean }) {
           disabled={w === "demo" && !workspace.demo_available}
           title={w === "demo" && !workspace.demo_available ? "Build it: backend\\.venv\\Scripts\\python -m rivalwatch.demo.seed" : undefined}
           onClick={() => workspace.active !== w && switchWorkspace(w)}
-          className={cn("h-full rounded-[3px] px-2.5 font-mono uppercase tracking-[0.06em] transition-colors duration-[120ms] disabled:opacity-40",
+          className={cn("h-full rounded-[3px] px-2.5 font-mono uppercase tracking-[0.06em] transition-colors duration-[var(--duration-quick)] disabled:opacity-40",
             workspace.active === w ? (w === "demo" ? "bg-evidence text-signal-ink" : "bg-signal text-signal-ink") : "text-ink-muted hover:text-ink")}>
           {w}{!compact && w === "demo" && demo ? " · offline" : ""}
         </button>
@@ -60,7 +60,7 @@ function NavLinks({ onNavigate, path }: { onNavigate?: () => void; path: string 
               return (
                 <li key={n.href}>
                   <Link href={n.href} onClick={onNavigate} aria-current={active ? "page" : undefined}
-                    className={cn("group flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors duration-[120ms]",
+                    className={cn("group flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors duration-[var(--duration-quick)]",
                       active ? "bg-raised text-ink" : "text-ink-muted hover:bg-raised/60 hover:text-ink")}>
                     <Icon className={cn("size-4 shrink-0", active ? "text-signal" : "text-ink-faint group-hover:text-ink-muted")} aria-hidden />
                     <span className="truncate">{n.label}</span>
@@ -76,22 +76,29 @@ function NavLinks({ onNavigate, path }: { onNavigate?: () => void; path: string 
   );
 }
 
-/** Radar in the top bar: pings (amber) on alert arrival; click → alerts. */
+/** Radar in the top bar: pings (amber) on alert arrival; the unread badge slides in (transitions-dev badge). Click → alerts. */
 function TopRadar() {
   const { pingAt, unread } = useApp();
   const [hot, setHot] = useState(false);
+  const badge = useRef<HTMLSpanElement>(null);
   const prev = useRef(pingAt);
   useEffect(() => {
     if (pingAt === prev.current) return;
     prev.current = pingAt;
+    const b = badge.current;
+    if (b) { b.dataset.open = "false"; void b.offsetWidth; b.dataset.open = "true"; } // replay the slide-in
     const on = setTimeout(() => setHot(true), 0);
     const off = setTimeout(() => setHot(false), 6000);
     return () => { clearTimeout(on); clearTimeout(off); };
   }, [pingAt]);
   return (
-    <Link href="/alerts" aria-label={`Alerts: ${unread.length} unread`} className="rw-press relative flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-raised">
-      <Radar size={28} pings={unread.slice(0, 4).map((a, i) => ({ a: (a.id * 137) % 360, r: 0.45 + (i % 3) * 0.18, hot: hot && i === 0 }))} />
-      <span className="hidden font-mono text-2xs text-ink-muted tnum sm:inline">{unread.length ? `${unread.length} new` : "quiet"}</span>
+    <Link href="/alerts" aria-label={`Alerts: ${unread.length} unread`} className="rw-press relative flex items-center rounded-md px-1.5 py-1 hover:bg-raised">
+      <span className="relative">
+        <Radar size={28} pings={unread.slice(0, 4).map((a, i) => ({ a: (a.id * 137) % 360, r: 0.45 + (i % 3) * 0.18, hot: hot && i === 0 }))} />
+        <span ref={badge} className="t-badge" data-open={unread.length ? "true" : "false"} aria-hidden>
+          <span className="t-badge-dot min-w-4 rounded-full bg-evidence px-1 text-center font-mono text-[10px] leading-4 text-signal-ink tnum">{unread.length > 99 ? "99+" : unread.length}</span>
+        </span>
+      </span>
     </Link>
   );
 }
@@ -128,7 +135,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh">
-      <a href="#main" className="fixed left-3 top-3 z-[70] -translate-y-20 rounded-md bg-signal px-3 py-2 text-sm font-medium text-signal-ink focus:translate-y-0">Skip to content</a>
+      <a href="#main" className="sr-only rounded-md bg-signal px-3 py-2 text-sm font-medium text-signal-ink focus-visible:not-sr-only focus-visible:fixed focus-visible:left-3 focus-visible:top-3 focus-visible:z-[70]">Skip to content</a>
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-ground lg:flex">
         <div className="flex h-14 items-center px-4"><Link href="/" aria-label="RivalWatch home"><Logo className="h-6" /></Link></div>
         <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3"><NavList /></div>
