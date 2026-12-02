@@ -1,7 +1,7 @@
 ﻿// Typed client for the RivalWatch API. Every call returns a Result; nothing throws to the UI.
 import type * as T from "./types";
 
-export const API = "https://rivalwatch-4ox1.onrender.com";
+export const API = "https://rivalwatch-4oxl.onrender.com";
 
 export type Result<V> = { ok: true; data: V } | { ok: false; error: string; status?: number };
 
