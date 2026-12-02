@@ -1,7 +1,7 @@
-// Typed client for the RivalWatch API. Every call returns a Result; nothing throws to the UI.
+﻿// Typed client for the RivalWatch API. Every call returns a Result; nothing throws to the UI.
 import type * as T from "./types";
 
-export const API = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+export const API = "https://rivalwatch-4ox1.onrender.com";
 
 export type Result<V> = { ok: true; data: V } | { ok: false; error: string; status?: number };
 
