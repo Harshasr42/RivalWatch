@@ -2,12 +2,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Globe, Play, Plus, Radar as RadarIcon, Trash2 } from "lucide-react";
+import { Globe, Play, Plus, Radar as RadarIcon, Rss, Trash2 } from "lucide-react";
 import { useApp } from "@/components/rw/app-context";
+import { CompanySourceBadges, DiscoveredSources, LaneBadge, SourceStatusBadge, sourceState } from "@/components/rw/sources";
 import { Badge, Button, Dialog, Empty, Field, Load, PageHeader, Toggle, inputCls } from "@/components/rw/ui";
 import { api } from "@/lib/api";
 import { ago, host } from "@/lib/format";
-import type { Company, CompanyDetail, Page, Run } from "@/lib/types";
+import type { Company, CompanyDetail, Page, Run, SourceDiscovery } from "@/lib/types";
 import { useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
 
@@ -34,9 +35,11 @@ export function useRunNow() {
 }
 
 /** Pages panel: discovered + custom pages, tick to track. Shared by Add and the company detail. */
-export function PagePicker({ company, onChange }: { company: CompanyDetail; onChange: (pages: Page[]) => void }) {
+export function PagePicker({ company, onChange, discovery }: { company: CompanyDetail; onChange: (pages: Page[]) => void; discovery?: SourceDiscovery | null }) {
   const { workspace, toast } = useApp();
   const [discovering, setDiscovering] = useState(false);
+  const [probing, setProbing] = useState(false);
+  const [report, setReport] = useState<SourceDiscovery | null>(discovery ?? null);
   const [url, setUrl] = useState("");
   const [kind, setKind] = useState("other");
   const [err, setErr] = useState<string | null>(null);
@@ -48,6 +51,15 @@ export function PagePicker({ company, onChange }: { company: CompanyDetail; onCh
     setDiscovering(false);
     if (r.ok) { onChange(r.data); toast(`Found ${r.data.length} page(s) via sitemap and navigation. Tick the ones to track.`); }
     else toast(r.error, "error");
+  };
+  const probeSources = async () => {
+    setProbing(true);
+    const r = await api.discoverSources(company.id);
+    setProbing(false);
+    if (!r.ok) { toast(r.error, "error"); return; }
+    setReport(r.data);
+    onChange([...company.pages, ...r.data.added]);
+    toast(`${r.data.sources.length} source(s) found, ${r.data.added.length} new. Enable the ones to track.`);
   };
   const track = async (p: Page, tracked: boolean) => {
     const r = await api.updatePage(p.id, { tracked });
@@ -72,17 +84,32 @@ export function PagePicker({ company, onChange }: { company: CompanyDetail; onCh
         <p className="text-sm text-ink-muted">
           {company.pages.filter((p) => p.tracked).length} of {company.pages.length} page(s) tracked. Discovery reads the sitemap and nav links on the same origin and respects robots.txt.
         </p>
-        <Button onClick={discover} busy={discovering} disabled={demo} title={demo ? "Discovery uses the network, so it is off in the demo workspace" : undefined}>
-          <RadarIcon /> Auto-discover pages
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={probeSources} busy={probing} disabled={demo} title={demo ? "Discovery uses the network, so it is off in the demo workspace" : "Allowed sitemap pages, RSS / changelog feeds and public Greenhouse / Lever / Ashby boards"}>
+            <Rss /> Discover feeds & job boards
+          </Button>
+          <Button onClick={discover} busy={discovering} disabled={demo} title={demo ? "Discovery uses the network, so it is off in the demo workspace" : undefined}>
+            <RadarIcon /> Auto-discover pages
+          </Button>
+        </div>
       </div>
+      {report ? (
+        <p className="text-xs text-ink-muted">
+          Probed {report.sitemaps_checked?.length ?? 0} sitemap(s), robots.txt {report.robots_status ?? "unknown"}: {report.sources.length} source(s) found.
+          {report.skipped.length ? <span title={report.skipped.join("\n")}> {report.skipped.length} probe(s) skipped (robots.txt or not found).</span> : null}
+          {report.error ? <span className="text-removed"> {report.error}</span> : null}
+        </p>
+      ) : null}
+      <DiscoveredSources pages={company.pages} onTrack={track} />
       {company.pages.length ? (
         <ul className="divide-y divide-line rounded-md border border-line">
           {company.pages.map((p) => (
             <li key={p.id} className="flex items-center gap-3 px-3 py-2">
               <Toggle checked={p.tracked} onChange={(v) => track(p, v)} label={`Track ${p.url}`} />
               <Badge>{p.kind}</Badge>
+              {p.source_type && p.source_type !== "web_page" ? <LaneBadge type={p.source_type} /> : null}
               <span className="min-w-0 flex-1 truncate font-mono text-xs" title={p.url}>{host(p.url)}</span>
+              {p.tracked ? <span className="hidden md:inline" title={p.latest?.reason ?? undefined}><SourceStatusBadge state={sourceState(p)} /></span> : null}
               <span className="hidden font-mono text-2xs text-ink-faint sm:inline">{p.discovered_via ?? (p.custom ? "custom" : "")}</span>
               <Link href={`/history/${p.id}`} className="text-xs text-ink-muted hover:text-ink">History</Link>
               <button type="button" onClick={() => remove(p)} aria-label={`Remove ${p.url}`} className="text-ink-faint hover:text-removed"><Trash2 className="size-4" /></button>
@@ -111,15 +138,20 @@ function AddCompany({ open, onClose, onDone }: { open: boolean; onClose: () => v
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [created, setCreated] = useState<CompanyDetail | null>(null);
+  const [discovery, setDiscovery] = useState<SourceDiscovery | null>(null);
+  const { workspace } = useApp();
 
-  const reset = () => { setName(""); setUrl("https://"); setIsBaseline(false); setErr(null); setCreated(null); };
+  const reset = () => { setName(""); setUrl("https://"); setIsBaseline(false); setErr(null); setCreated(null); setDiscovery(null); };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true); setErr(null);
-    const r = await api.createCompany({ name: name.trim(), base_url: url.trim(), is_baseline: isBaseline, schedule });
+    // real workspace: probe allowed sitemap pages, feeds and public ATS boards while creating (robots.txt respected)
+    const r = await api.createCompany({ name: name.trim(), base_url: url.trim(), is_baseline: isBaseline, schedule, discover_sources: workspace?.active === "real" });
     setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
-    setCreated({ ...r.data, pages: [] });
+    const { discovery: found, ...company } = r.data;
+    setDiscovery(found ?? null);
+    setCreated({ ...company, pages: found?.added ?? [] });
     onDone(r.data);
     toast(`${r.data.name} added`);
   };
@@ -128,10 +160,10 @@ function AddCompany({ open, onClose, onDone }: { open: boolean; onClose: () => v
   return (
     <Dialog open={open} onClose={close} title={created ? `Pages to track · ${created.name}` : "Add a company"} wide={!!created}
       footer={created ? <Button variant="primary" onClick={close}>Done</Button> : null}>
-      {created ? <PagePicker company={created} onChange={(pages) => setCreated({ ...created, pages })} /> : (
+      {created ? <PagePicker company={created} discovery={discovery} onChange={(pages) => setCreated({ ...created, pages })} /> : (
         <form id="add-company" onSubmit={submit} className="space-y-4">
           <Field label="Company name">{(id) => <input id={id} className={inputCls} value={name} onChange={(e) => setName(e.target.value)} required maxLength={200} autoFocus />}</Field>
-          <Field label="Website" hint="Public pages only. RivalWatch respects robots.txt and waits politely between requests.">
+          <Field label="Website" hint="Public pages only. RivalWatch respects robots.txt, waits politely between requests, and checks for allowed sitemap pages, RSS / changelog feeds and public job boards.">
             {(id) => <input id={id} className={inputCls} type="url" value={url} onChange={(e) => setUrl(e.target.value)} required aria-invalid={!!err || undefined} />}
           </Field>
           <Field label="Schedule">{(id) => (
@@ -168,6 +200,7 @@ function CompanyRow({ c, run, onSchedule, onDelete }: { c: Company; run: Run | u
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-muted">
         <span className="font-mono tnum">{pages ? `${pages.filter((p) => p.tracked).length}/${pages.length} pages tracked` : "…"}</span>
+        {pages ? <CompanySourceBadges pages={pages} /> : null}
         <span className="font-mono">last run {run ? ago(run.started_at) : "never"}{run?.status === "failed" ? " · failed" : ""}</span>
         <label className="flex items-center gap-2">
           <span className="sr-only">Schedule for {c.name}</span>

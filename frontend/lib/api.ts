@@ -46,7 +46,9 @@ export const api = {
 
   companies: () => get<T.Company[]>("/companies"),
   company: (id: number) => get<T.CompanyDetail>(`/companies/${id}`),
-  createCompany: (b: { name: string; base_url: string; is_baseline?: boolean; schedule?: string }) => post<T.Company>("/companies", b),
+  createCompany: (b: { name: string; base_url: string; is_baseline?: boolean; schedule?: string; discover_sources?: boolean }) => post<T.Company & { discovery?: T.SourceDiscovery }>("/companies", b),
+  discoverSources: (id: number) => post<T.SourceDiscovery>(`/companies/${id}/sources/discover`),
+  manualSnapshot: (b: { url: string; content: string; title?: string; page_id?: number; company_id?: number }) => post<T.ManualSnapshotResult>("/snapshots/manual", b),
   updateCompany: (id: number, b: Partial<Pick<T.Company, "name" | "is_baseline" | "schedule">>) => patch<T.Company>(`/companies/${id}`, b),
   deleteCompany: (id: number) => del(`/companies/${id}`),
   discoverPages: (id: number) => post<T.Page[]>(`/companies/${id}/discover`),

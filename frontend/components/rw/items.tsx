@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { useApp } from "./app-context";
 import { useEvidence } from "./evidence";
 import { ChangeTag, Confidence, EvidenceClipping, PriceDelta, SignalStrength } from "./signals";
+import { LaneBadge, SeverityBadge, VerificationBadge } from "./sources";
 import { Badge, Button } from "./ui";
 
 const STATUS_TONE = { confirmed: "signal", rejected: "removed", pending: "evidence", auto: "neutral" } as const;
@@ -58,7 +59,12 @@ export function MoveCard({ move, onReview, busy, focused, compact, fresh }: { mo
         <Confidence value={move.confidence} />
         <span className="font-mono">{move.source}</span>
         <span className="font-mono">gate {move.gate_passed ? "passed" : "held"} · {move.gate.supporting.join(", ") || "—"}</span>
+        <VerificationBadge status={move.gate.evidence_gate} />
+        {pending ? <span className="text-evidence">awaiting human review</span> : null}
       </div>
+      {move.gate.evidence_gate === "downgraded" && !compact ? (
+        <p className="mt-1.5 text-xs text-evidence">Downgraded: {move.gate.evidence_gate_reasons?.join("; ") || "no official-site change cited"}. Treat as a third-party signal until confirmed.</p>
+      ) : null}
       {!compact && move.evidence.length ? (
         <div className="mt-3 grid gap-2 md:grid-cols-2">
           {move.evidence.slice(0, 2).map((e) => (
@@ -90,6 +96,8 @@ export function ChangeRow({ change, onReview, busy, focused, fresh, showCompany 
         <span className="label-code">{fieldLabel(change.field)}{change.page_kind ? ` · ${change.page_kind} page` : ""}</span>
         {showCompany && change.company_id ? <Link href={`/competitors/${change.company_id}`} className="text-sm font-medium hover:text-signal">{companyName(change.company_id)}</Link> : null}
         <span className="ml-auto flex items-center gap-2">
+          <SeverityBadge level={change.impact_severity} />
+          {change.source_type && change.source_type !== "web_page" ? <LaneBadge type={change.source_type} /> : null}
           {change.priority === "low" ? <Badge tone="reworded">low priority</Badge> : null}
           {change.low_confidence ? <Badge tone="removed">low confidence</Badge> : null}
           <StatusBadge status={change.review_status} fresh={fresh} />
@@ -106,12 +114,12 @@ export function ChangeRow({ change, onReview, busy, focused, fresh, showCompany 
       <div className="mt-3 grid gap-2 md:grid-cols-2">
         <div>
           <p className="label-code mb-1">Before · #{change.old_snapshot_id}</p>
-          {change.old_evidence ? <EvidenceClipping excerpt={change.old_evidence} url={host(change.url)} fetchedAt="previous snapshot" />
+          {(change.before_snippet ?? change.old_evidence) ? <EvidenceClipping excerpt={(change.before_snippet ?? change.old_evidence)!} url={host(change.url)} fetchedAt="previous snapshot" />
             : <p className="rounded-sm border border-dashed border-line px-3 py-2 text-xs text-ink-faint">Absent in the previous snapshot</p>}
         </div>
         <div>
           <p className="label-code mb-1">After · #{change.new_snapshot_id}</p>
-          {change.new_evidence ? <EvidenceClipping excerpt={change.new_evidence} url={host(change.url)} fetchedAt={fmtDate(change.created_at, true)} />
+          {(change.after_snippet ?? change.new_evidence) ? <EvidenceClipping excerpt={(change.after_snippet ?? change.new_evidence)!} url={host(change.url)} fetchedAt={fmtDate(change.created_at, true)} />
             : <p className="rounded-sm border border-dashed border-line px-3 py-2 text-xs text-ink-faint">Absent in the new snapshot</p>}
         </div>
       </div>

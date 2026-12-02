@@ -235,12 +235,12 @@ export function Tabs<K extends string>({ tabs, value, onChange, label }: { tabs:
 /* ---------------------------------------------------------------- dialog + drawer (native <dialog>: focus trap, Esc, inert page) */
 export function Dialog({ open, onClose, title, children, variant = "modal", footer, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; variant?: "modal" | "drawer"; footer?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useSurface(ref, open, variant === "drawer" ? "--duration-medium" : "--modal-close-dur");
+  const phase = useSurface(ref, open, variant === "drawer" ? "--duration-medium" : "--modal-close-dur");
   return (
     <dialog ref={ref} onCancel={(e) => { e.preventDefault(); onClose(); }}
       onClick={(e) => { if (e.target === ref.current) onClose(); }}
       aria-label={title}
-      className={cn("rw-dialog m-0 max-h-none max-w-none bg-transparent p-0 text-ink backdrop:bg-transparent",
+      className={cn("rw-dialog m-0 max-h-none max-w-none bg-transparent p-0 text-ink backdrop:bg-transparent", phase,
         variant === "drawer" ? "rw-drawer ml-auto h-dvh w-full sm:w-[min(560px,100vw)]" : cn("t-modal m-auto w-[calc(100vw-2rem)]", wide ? "max-w-3xl" : "max-w-lg"))}>
       <div className={cn("flex flex-col border border-line-strong bg-surface shadow-[var(--rw-shadow)]",
         variant === "drawer" ? "h-full border-y-0 border-r-0" : "max-h-[85dvh] rounded-2xl")}>

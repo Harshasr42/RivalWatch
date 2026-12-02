@@ -17,6 +17,8 @@ API = {
 }
 BOARD_HOSTS = {"boards.greenhouse.io": "greenhouse", "job-boards.greenhouse.io": "greenhouse",
                "jobs.lever.co": "lever", "jobs.ashbyhq.com": "ashby"}
+# the API URLs in API (what discovery stores): token is the 3rd path segment of each
+API_HOSTS = {"boards-api.greenhouse.io": "greenhouse", "api.lever.co": "lever", "api.ashbyhq.com": "ashby"}
 SENIORITY = (  # first match wins, most senior first
     ("exec", r"\b(chief|cto|cfo|coo|ceo|cmo|cpo|vp|vice president|svp|evp)\b"),
     ("director", r"\b(director|head of)\b"), ("principal", r"\b(principal|distinguished|fellow)\b"),
@@ -36,8 +38,11 @@ def parse_target(target: str) -> tuple[str, str]:
         provider, token = target.split(":", 1)
     else:
         parts = urlsplit(target)
-        provider = BOARD_HOSTS.get(parts.netloc.lower(), "")
-        token = parts.path.strip("/").split("/")[0]
+        host, segs = parts.netloc.lower(), parts.path.strip("/").split("/")
+        if host in API_HOSTS:
+            provider, token = API_HOSTS[host], segs[2] if len(segs) > 2 else ""
+        else:
+            provider, token = BOARD_HOSTS.get(host, ""), segs[0]
     if provider not in API or not re.fullmatch(r"[A-Za-z0-9_.-]+", token or ""):
         raise ValueError(f"unrecognised ATS target: {target!r}")
     return provider, token

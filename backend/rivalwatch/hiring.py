@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from . import store
 from .api_util import db, get_or_404
+from .ingest.connectors.ats import seniority  # same title rules for ATS boards and careers pages
 
 # Only used when the page states no department; inferred values are marked as such.
 DEPT_RULES = [
@@ -38,7 +39,9 @@ def department(role: dict) -> tuple[str, bool]:
 def summarize(roles: list[dict]) -> dict:
     depts = Counter(department(r)[0] for r in roles)
     locs = Counter((r.get("location") or "unspecified").strip() for r in roles)
+    levels = Counter(seniority(r.get("title") or "") for r in roles)
     return {"total": len(roles), "by_department": dict(depts.most_common()), "by_location": dict(locs.most_common()),
+            "by_seniority": dict(levels.most_common()),
             "inferred_departments": sum(1 for r in roles if department(r)[1])}
 
 
@@ -69,13 +72,16 @@ def company_hiring(s: Session, cid: int) -> dict:
         latest_by_page.update(by_day[day])  # carry forward pages not re-checked that day
         roles = [r | {"snapshot_id": sn.id} for sn, rs in latest_by_page.values() for r in rs]
         series.append({"date": day, **summarize(roles), "snapshots": sorted(sn.id for sn, _ in latest_by_page.values())})
-    out = {"company_id": cid, "careers_pages": [p.url for p in pages], "series": series}
+    out = {"company_id": cid, "careers_pages": [p.url for p in pages],
+           "sources": [{"url": p.url, "source_type": p.source_type, "tracked": p.tracked} for p in pages], "series": series}
     if not pages:
-        out["hint"] = "No careers page is tracked for this company (discover pages and tick the careers page)."
+        out["hint"] = "No careers page or job board is tracked for this company (discover sources and enable one)."
     if series:
-        last_roles = [r | {"snapshot_id": sn.id} for sn, rs in latest_by_page.values() for r in rs]
-        out["current_roles"] = [{**r, "department_resolved": department(r)[0], "department_inferred": department(r)[1]}
-                                for r in last_roles]
+        lane = {p.id: p.source_type for p in pages}
+        last_roles = [r | {"snapshot_id": sn.id, "source_type": sn.source_type or lane.get(sn.page_id)}
+                      for sn, rs in latest_by_page.values() for r in rs]
+        out["current_roles"] = [{**r, "department_resolved": department(r)[0], "department_inferred": department(r)[1],
+                                 "seniority": seniority(r.get("title") or "")} for r in last_roles]
         out["trend"] = trend(series[0], series[-1]) if len(series) > 1 else None
     return out
 

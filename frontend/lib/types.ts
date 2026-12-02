@@ -6,11 +6,27 @@ export type Company = {
   id: number; name: string; base_url: string; is_baseline: boolean; schedule: "manual" | "daily" | "weekly";
   created_at: string; domain: string | null; aliases: string[] | null;
 };
+export type SourceType = "web_page" | "sitemap_page" | "rss_changelog" | "ats_jobs" | "user_snapshot";
+export type CollectionStatus = "fetched" | "robots_disallowed" | "http_blocked" | "timeout" | "parse_error";
+export type LatestSnapshot = {
+  id: number; status: string; collection_status: CollectionStatus | null; source_type: SourceType; reason: string | null; fetched_at: string;
+};
 export type Page = {
   id: number; company_id: number; url: string; kind: string; tracked: boolean; custom: boolean;
-  discovered_via: string | null; created_at: string;
+  discovered_via: string | null; created_at: string; source_type: SourceType; latest?: LatestSnapshot | null;
 };
 export type CompanyDetail = Company & { pages: Page[] };
+export type DiscoveredSource = { source_type: SourceType; url: string; kind: string; evidence: string };
+export type SourceDiscovery = {
+  ok: boolean; error: string | null; robots_status?: string; sitemaps_checked?: string[]; skipped: string[];
+  sources: DiscoveredSource[]; added: Page[];
+};
+export type ManualSnapshotResult = {
+  run_id: number; page_id: number; company_id: number; status: string; snapshot: Snapshot | null;
+  changes: Change[]; meaningful_changes: number;
+};
+export type Verification = "verified" | "downgraded";
+export type Severity = "low" | "medium" | "high" | "critical";
 
 export type RunStats = {
   attempted: number; ok: number; unchanged: number; collection_failure: number; robots_blocked: number;
@@ -43,7 +59,7 @@ export type Snapshot = {
   title: string | null; content_hash: string | null; profile: Profile | null; confidence: FieldConfidence[] | null;
   model_id: string | null; embed_model_id: string | null; prompt_version: string; schema_version: string;
   attempts: number; rejections: unknown[]; screenshot_path: string | null; elapsed_ms: number | null;
-  previous_snapshot_id: number | null; text?: string;
+  previous_snapshot_id: number | null; text?: string; source_type?: SourceType; collection_status?: CollectionStatus | null;
 };
 export type EvidenceDoc = {
   snapshot_id: number; url: string; fetched_at: string; text: string;
@@ -57,6 +73,8 @@ export type Change = {
   similarity: number | null; price_old: number | null; price_new: number | null; price_pct: number | null; detail: string | null;
   detection_mode: string; confidence: number | null; low_confidence: boolean;
   review_status: "pending" | "confirmed" | "rejected" | "auto"; priority: "normal" | "low"; created_at: string;
+  source_type?: SourceType; impact_severity?: Severity | null; confidence_score?: number | null;
+  before_snippet?: string | null; after_snippet?: string | null;
   url?: string; page_kind?: string; company_id?: number;
 };
 export type Diff = { old: number; new: number; mode: string; text_diff: string[]; changes: Omit<Change, "id" | "page_id">[] };
@@ -66,7 +84,7 @@ export type MoveEvidence = { id: number; move_id: number; kind: string; ref_id: 
 export type Move = {
   id: number; company_id: number; type: string; significance: Significance; so_what: string; confidence: number;
   source: string; model_id: string | null; gate_passed: boolean;
-  gate: { passed: boolean; checks: Record<string, boolean>; supporting: string[] };
+  gate: { passed: boolean; checks: Record<string, boolean>; supporting: string[]; evidence_gate?: Verification | "rejected"; evidence_gate_reasons?: string[] };
   review_status: "pending" | "confirmed" | "rejected"; occurred_at: string; created_at: string; evidence: MoveEvidence[];
 };
 
@@ -82,7 +100,7 @@ export type AlertRule = {
 export type FeatureFlag = { enabled: boolean; hint: string | null };
 export type AlertRules = { rules: AlertRule[]; channels: Record<Channel, FeatureFlag> };
 
-export type CitedLine = { text: string; citations: string[] };
+export type CitedLine = { text: string; citations: string[]; verification?: Verification };
 export type EvidenceRef = {
   ref: string; kind: string; ref_id: number; text: string; excerpt: string; url: string | null; ts: string;
   reliability: number; source: string; field: string | null; change_type: string | null; meta: Record<string, unknown>;
@@ -98,13 +116,17 @@ export type Battlecard = {
   content: { company: string; baseline: string; sections: Record<BattleSection, CitedLine[]>; evidence: Record<string, EvidenceRef> };
 };
 
-export type Citation = { id: string; score: number; source_type: string; source_id: number; company_id: number | null; text: string; url: string | null; date: string };
+export type Citation = {
+  id: string; score: number; source_type: string; source_id: number; company_id: number | null; text: string; url: string | null; date: string;
+  label?: string; verification?: Verification; third_party?: boolean;
+};
 export type AskAnswer = {
-  question: string; answer: string; grounded: boolean; retrieval: string; retrieval_note?: string | null;
+  question: string; answer: string | null; grounded: boolean; retrieval: string; retrieval_note?: string | null;
   model_id: string | null; citations: Citation[]; insufficient_evidence?: boolean;
+  evidence_level?: "verified" | "third_party_only"; caveat?: string | null;
 };
 
-export type MatrixCell = { has: boolean; value?: string; evidence?: string | null; url?: string | null };
+export type MatrixCell = { has: boolean; value?: string; evidence?: string | null; url?: string | null; verification?: Verification };
 export type Positioning = {
   available: boolean; hint?: string; baseline_id?: number; companies: Record<string, string>;
   feature_matrix: { feature: string; cells: Record<string, MatrixCell> }[];
@@ -120,9 +142,9 @@ export type HiringSummary = {
   by_department: Record<string, number>;
 };
 export type HiringDetail = {
-  company_id: number; careers_pages: string[];
-  series: { date: string; total: number; by_department: Record<string, number>; by_location: Record<string, number>; snapshots: number[] }[];
-  current_roles: (Role & { snapshot_id: number; department_resolved: string | null; department_inferred: boolean })[];
+  company_id: number; careers_pages: string[]; sources?: { url: string; source_type: SourceType; tracked: boolean }[];
+  series: { date: string; total: number; by_department: Record<string, number>; by_location: Record<string, number>; by_seniority?: Record<string, number>; snapshots: number[] }[];
+  current_roles: (Role & { snapshot_id: number; department_resolved: string | null; department_inferred: boolean; seniority?: string; source_type?: SourceType })[];
   trend: HiringSummary["trend"];
 };
 

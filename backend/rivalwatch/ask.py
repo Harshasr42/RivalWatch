@@ -15,11 +15,12 @@ from . import store
 from .api_util import Ctx, ctx_of, db
 from .change_detector import cosine
 from .errors import Err
+from .evidence import change_evidence
 from .llm_client import LLM
 from .llm_tasks import run_json_task
 from .schema import Profile
 
-VERSION = "ask-p1"
+VERSION = "ask-p2"  # p2: trust levels, inline [K] marks, change evidence
 NO_EVIDENCE = "I don't have evidence for that."
 MIN_SIMILARITY = 0.60  # cosine (embedding mode); below -> refuse. Untuned default, reported as such.
 MIN_KEYWORD = 0.15  # keyword mode: fraction of question terms present
@@ -33,9 +34,13 @@ class AnswerOut(BaseModel):
     insufficient_evidence: bool = False
 
 
-PROMPT = """Answer the question using ONLY the evidence excerpts below. Each excerpt has an id, a source and a date.
-- Cite the ids of every excerpt you use in "citations".
-- If the excerpts do not contain the answer, set insufficient_evidence=true and answer "{no}".
+PROMPT = """Answer the question using ONLY the evidence excerpts below. Each excerpt has an id, a trust level, a source
+type and a date. Trust "official" = verified on the competitor's own website (a stored snapshot or a detected change);
+"third-party" = news / social / other sites, NOT verified on the official site.
+- Put the id of each excerpt you rely on inline, right after the sentence it supports, e.g. "... per month [K12]."
+  and list every id you used in "citations".
+- Prefer official evidence. When a statement rests only on third-party evidence, say it was reported by a third party.
+- If the excerpts do not contain the answer, set insufficient_evidence=true and answer "{no}". Never guess or speculate.
 - Never use outside knowledge. Mention dates when the answer could change over time.
 
 Question: {q}
@@ -43,6 +48,9 @@ Question: {q}
 Evidence:
 {ev}
 """
+MARK = re.compile(r"\[(K\d+(?:\s*,\s*K\d+)*)\]")  # inline marks: [K12] or grouped [K12, K40]
+KID = re.compile(r"K\d+")
+OFFICIAL_TYPES = ("snapshot", "change")  # official-site evidence -> verified; external -> downgraded (third-party)
 
 
 def _key(*parts) -> str:
@@ -67,6 +75,11 @@ def _chunks(s: Session) -> list[dict]:
             text = f"{names.get(p.company_id, '?')} ({p.kind} page) {claim}. Evidence: \"{it.evidence}\""
             out.append({"company_id": p.company_id, "source_type": "snapshot", "source_id": snap.id, "field": f,
                         "text": text, "url": p.url, "ts": snap.fetched_at, "key": _key("s", snap.content_hash, f, text)})
+    for cid, name in names.items():  # detected changes (official site, both snapshots, not rejected by a reviewer)
+        for e in change_evidence(s, cid):
+            text = f"{name} - {e.text}. Evidence: \"{e.excerpt}\""
+            out.append({"company_id": cid, "source_type": "change", "source_id": e.ref_id, "field": e.field,
+                        "text": text, "url": e.url, "ts": e.ts, "key": _key("c", e.ref_id, text)})
     for x in s.scalars(select(store.ExternalItem).where(store.ExternalItem.resolution == "matched",
                                                         store.ExternalItem.review_status != "rejected")):
         text = f"{names.get(x.company_id, '?')} - {x.publisher or x.source}: {x.title}. {x.summary or ''}".strip()
@@ -122,27 +135,45 @@ def retrieve(s: Session, llm: LLM | None, question: str, company_id: int | None,
     return [(round(sc, 4), c) for sc, c in scored if sc >= MIN_KEYWORD], "keyword", err
 
 
-def cite(sc: float, c: store.EvidenceChunk) -> dict:
+def _label(s: Session, c: store.EvidenceChunk) -> str:
+    """Human citation label: [Company Pricing, YYYY-MM-DD] (official) or [Company via Publisher, YYYY-MM-DD]."""
+    co = s.get(store.Company, c.company_id) if c.company_id else None
+    name, day = (co.name if co else "?"), (c.ts.date().isoformat() if c.ts else "undated")
+    if c.source_type in OFFICIAL_TYPES:
+        src = s.get(store.Snapshot if c.source_type == "snapshot" else store.Change, c.source_id)
+        page = s.get(store.Page, src.page_id) if src else None
+        return f"[{name} {(page.kind if page else 'page').replace('_', ' ').title()}, {day}]"
+    x = s.get(store.ExternalItem, c.source_id)
+    return f"[{name} via {(x.publisher or x.source) if x else 'third party'}, {day}]"
+
+
+def cite(s: Session, sc: float, c: store.EvidenceChunk) -> dict:
+    official = c.source_type in OFFICIAL_TYPES
     return {"id": f"K{c.id}", "score": sc, "source_type": c.source_type, "source_id": c.source_id,
-            "company_id": c.company_id, "text": c.text, "url": c.url, "date": c.ts.isoformat() if c.ts else None}
+            "company_id": c.company_id, "text": c.text, "url": c.url, "date": c.ts.isoformat() if c.ts else None,
+            "label": _label(s, c), "verification": "verified" if official else "downgraded", "third_party": not official}
+
+
+def _evidence_level(cits: list[dict]) -> str:
+    return "verified" if any(c["verification"] == "verified" for c in cits) else "third_party_only"
 
 
 def ask(s: Session, llm: LLM | None, question: str, company_id: int | None = None) -> dict:
     hits, mode, err = retrieve(s, llm, question, company_id)
     base = {"question": question, "retrieval": mode, "retrieval_note": err}
     if not hits:
-        return {**base, "answer": NO_EVIDENCE, "grounded": False, "citations": []}
+        return {**base, "answer": NO_EVIDENCE, "grounded": False, "insufficient_evidence": True, "citations": []}
     if llm is None:
-        return {**base, "answer": None, "grounded": False, "citations": [cite(sc, c) for sc, c in hits[:3]],
+        return {**base, "answer": None, "grounded": False, "citations": [cite(s, sc, c) for sc, c in hits[:3]],
                 "setup_hint": "Add GEMINI_API_KEY for written answers; the closest stored evidence is shown instead."}
     ids = {f"K{c.id}": (sc, c) for sc, c in hits}
-    ev = "\n".join(f"[K{c.id}] ({c.source_type}, {c.ts.date() if c.ts else 'undated'}, {c.url}) {c.text}"
-                   for _, c in hits)
+    ev = "\n".join(f"[K{c.id}] ({'official' if c.source_type in OFFICIAL_TYPES else 'third-party'}, {c.source_type}, "
+                   f"{c.ts.date() if c.ts else 'undated'}, {c.url}) {c.text}" for _, c in hits)
 
     def check(v: AnswerOut) -> str | None:
-        bad = [x for x in v.citations if x not in ids]
+        bad = [x for x in [*v.citations, *KID.findall(" ".join(MARK.findall(v.answer)))] if x not in ids]
         if bad:
-            return f"unknown excerpt ids {bad}; cite only ids from the list"
+            return f"unknown excerpt ids {sorted(set(bad))}; cite only ids from the list"
         if not v.insufficient_evidence and not v.citations:
             return "an answer needs citations (or insufficient_evidence=true)"
         return None
@@ -150,13 +181,22 @@ def ask(s: Session, llm: LLM | None, question: str, company_id: int | None = Non
     res = run_json_task(llm, PROMPT.format(q=question, ev=ev, no=NO_EVIDENCE), AnswerOut, VERSION, check=check)
     if res.value is None and res.error and res.error.startswith("model call failed"):
         # the model is unavailable (quota, outage, offline demo): show the matching evidence instead of guessing
-        return {**base, "answer": None, "grounded": False, "citations": [cite(sc, c) for sc, c in hits[:3]],
+        return {**base, "answer": None, "grounded": False, "citations": [cite(s, sc, c) for sc, c in hits[:3]],
                 "model_error": res.error}
     if res.value is None or res.value.insufficient_evidence:
-        return {**base, "answer": NO_EVIDENCE, "grounded": False, "citations": [],
+        return {**base, "answer": NO_EVIDENCE, "grounded": False, "insufficient_evidence": True, "citations": [],
                 "model_error": res.error, "candidates_considered": len(hits)}
-    return {**base, "answer": res.value.answer, "grounded": True, "model_id": llm.model_id,
-            "citations": [cite(*ids[x]) for x in dict.fromkeys(res.value.citations)]}
+    marks = KID.findall(" ".join(MARK.findall(res.value.answer)))
+    cits = [cite(s, *ids[x]) for x in dict.fromkeys([*marks, *res.value.citations])]
+    label = {c["id"]: c["label"] for c in cits}
+    answer = MARK.sub(lambda m: " ".join(dict.fromkeys(label[x] for x in KID.findall(m.group(1)))), res.value.answer)
+    if not marks:  # the model listed citations but placed none inline: attach them to the end
+        answer = f"{answer.rstrip()} {' '.join(dict.fromkeys(label.values()))}"
+    level = _evidence_level(cits)
+    return {**base, "answer": answer, "answer_raw": res.value.answer, "grounded": True, "model_id": llm.model_id,
+            "evidence_level": level, "citations": cits,
+            "caveat": None if level == "verified" else
+            "Only third-party signals support this answer; nothing here was verified on the competitor's own site."}
 
 
 router = APIRouter(tags=["ask"])

@@ -5,6 +5,7 @@ import { Check, Minus } from "lucide-react";
 import { useApp } from "@/components/rw/app-context";
 import { ChartFrame, DataTable, Legend, VIZ } from "@/components/rw/charts";
 import { EvidenceClipping } from "@/components/rw/signals";
+import { VerificationBadge } from "@/components/rw/sources";
 import { Badge, Empty, Load, PageHeader, Panel } from "@/components/rw/ui";
 import { api } from "@/lib/api";
 import { host, money } from "@/lib/format";
@@ -59,7 +60,12 @@ function Matrix({ p }: { p: Positioning }) {
           </tbody>
         </table>
       </div>
-      {sel && cell?.evidence ? <EvidenceClipping className="rw-arrive mt-3" excerpt={cell.evidence} url={host(cell.url)} fetchedAt={`${p.companies[sel.c]} · ${sel.f}`} /> : <p className="mt-2 text-xs text-ink-muted">Click a ✓ to see the excerpt it rests on.</p>}
+      {sel && cell?.evidence ? (
+        <div className="rw-arrive mt-3">
+          <EvidenceClipping excerpt={cell.evidence} url={host(cell.url)} fetchedAt={`${p.companies[sel.c]} · ${sel.f}`} />
+          <p className="mt-1.5"><VerificationBadge status={cell.verification} /></p>
+        </div>
+      ) : <p className="mt-2 text-xs text-ink-muted">Click a ✓ to see the excerpt it rests on.</p>}
     </div>
   );
 }

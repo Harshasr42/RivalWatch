@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>RivalWatch Capture · Options</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; max-width: 520px; margin: 32px auto; padding: 0 16px; color: #111; }
+    label { display: block; margin: 14px 0 4px; font-weight: 600; }
+    input { width: 100%; box-sizing: border-box; height: 34px; padding: 0 8px; border: 1px solid #bbb; border-radius: 6px; font: inherit; }
+    button { margin-top: 16px; height: 34px; padding: 0 16px; border: 0; border-radius: 6px; background: #111; color: #fff; font-weight: 600; cursor: pointer; }
+    small, #saved { color: #555; }
+  </style>
+</head>
+<body>
+  <h1>RivalWatch Capture</h1>
+  <label for="apiUrl">RivalWatch API URL</label>
+  <input id="apiUrl" type="url" placeholder="http://127.0.0.1:8000">
+  <small>The backend, not the web app. A non-local URL asks for permission to reach that origin.</small>
+  <label for="token">Capture token</label>
+  <input id="token" type="password" autocomplete="off" placeholder="CAPTURE_TOKEN from RivalWatch's .env">
+  <small>Only lets this extension post manual snapshots. Stored in Chrome sync storage for this profile.</small>
+  <div><button id="save" type="button">Save</button> <span id="saved" role="status"></span></div>
+  <script src="options.js"></script>
+</body>
+</html>

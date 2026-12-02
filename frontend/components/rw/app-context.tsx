@@ -109,21 +109,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
 /** transitions-dev toast: .is-open rises it in (open clock); removing .is-open sends it out (close clock), then unmount. */
 function ToastItem({ t, onGone }: { t: Toast; onGone: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
   const [leaving, setLeaving] = useState(false);
+  const [shown, setShown] = useState(false); // rendered into className (never toggled imperatively)
   const out = leaving || t.leaving;
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (!out) { const r = requestAnimationFrame(() => el.classList.add("is-open")); return () => cancelAnimationFrame(r); }
-    el.classList.remove("is-open");
+    if (!out) { const r = requestAnimationFrame(() => setShown(true)); return () => cancelAnimationFrame(r); }
     const ms = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--toast-close")) || 250;
     const timer = setTimeout(onGone, ms);
     return () => clearTimeout(timer);
   }, [out, onGone]);
   return (
-    <div ref={ref} role={t.tone === "error" ? "alert" : "status"}
-      className={cn("t-toast pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border bg-surface px-4 py-3 text-sm shadow-[var(--rw-shadow)] sm:w-auto",
+    <div role={t.tone === "error" ? "alert" : "status"}
+      className={cn("t-toast pointer-events-auto", shown && !out && "is-open", "flex w-full max-w-sm items-start gap-3 rounded-lg border bg-surface px-4 py-3 text-sm shadow-[var(--rw-shadow)] sm:w-auto",
         t.tone === "error" ? "border-removed/50" : "border-line-strong")}>
       {t.tone === "ok" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-signal" /> : t.tone === "error" ? <TriangleAlert className="mt-0.5 size-4 shrink-0 text-removed" /> : <Info className="mt-0.5 size-4 shrink-0 text-evidence" />}
       <p className="min-w-0 flex-1 break-words">{t.text}</p>

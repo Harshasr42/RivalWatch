@@ -2,16 +2,17 @@
 import Link from "next/link";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Check, ExternalLink, Play, RefreshCw, ScanSearch, Swords, X } from "lucide-react";
+import { Camera, Check, ExternalLink, Play, RefreshCw, ScanSearch, ShieldAlert, Swords, X } from "lucide-react";
 import { useApp } from "@/components/rw/app-context";
 import { ChartFrame, DataTable, TrendArea } from "@/components/rw/charts";
 import { useEvidence } from "@/components/rw/evidence";
 import { MoveCard } from "@/components/rw/items";
 import { Confidence, Coverage, EvidenceClipping, SignalStrength } from "@/components/rw/signals";
+import { CompanySourceBadges, LaneBadge, ManualSnapshotDialog, needsSnapshot } from "@/components/rw/sources";
 import { Badge, Button, Empty, ErrorState, Load, LoadingBlock, PageHeader, Panel, Stat, Tabs } from "@/components/rw/ui";
 import { api, urls } from "@/lib/api";
 import { fmtDate, fmtShort, host, money } from "@/lib/format";
-import type { CompanyDetail, ExternalItem, FieldConfidence, Snapshot } from "@/lib/types";
+import type { CompanyDetail, ExternalItem, FieldConfidence, Page, Snapshot } from "@/lib/types";
 import { useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
 import { PagePicker, useRunNow } from "../view";
@@ -128,6 +129,7 @@ function MovesTab({ cid }: { cid: number }) {
 }
 
 /* ------------------------------------------------------------ hiring */
+const SENIORITY = ["exec", "director", "principal", "staff", "lead", "senior", "mid", "junior", "intern"];
 function HiringTab({ cid }: { cid: number }) {
   const { epoch } = useApp();
   const h = useResource(() => api.companyHiring(cid), [cid, epoch]);
@@ -135,6 +137,11 @@ function HiringTab({ cid }: { cid: number }) {
     <Load r={h} rows={4} empty={(d) => d.careers_pages.length ? null : <Empty title="No careers page tracked">Track this company’s careers page to see roles, departments and counts over time.</Empty>}>
       {(d) => {
         const depts = Object.entries(d.series[d.series.length - 1]?.by_department ?? {}).sort((a, b) => b[1] - a[1]);
+        const levels = Object.entries(d.series[d.series.length - 1]?.by_seniority ?? {}).sort((a, b) => SENIORITY.indexOf(a[0]) - SENIORITY.indexOf(b[0]));
+        const groups = Object.entries((d.current_roles ?? []).reduce<Record<string, typeof d.current_roles>>((m, r) => {
+          const k = r.department_resolved ?? "Other"; (m[k] ??= []).push(r); return m;
+        }, {})).sort((a, b) => b[1].length - a[1].length);
+        const lanes = new Set((d.current_roles ?? []).map((r) => r.source_type).filter(Boolean));
         return (
           <div className="space-y-6">
             <div className="grid grid-cols-2 gap-4 rounded-lg border border-line bg-surface p-4 sm:grid-cols-4">
@@ -149,22 +156,38 @@ function HiringTab({ cid }: { cid: number }) {
               </ChartFrame>
             </Panel>
             <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-              <Panel title="By department (now)">
-                <ul className="space-y-2">{depts.map(([k, v]) => (
-                  <li key={k} className="grid grid-cols-[1fr_auto] items-center gap-3 text-sm">
-                    <span className="truncate">{k}{d.trend.department_deltas[k] ? <span className="ml-2 font-mono text-2xs text-signal">{d.trend.department_deltas[k] > 0 ? "+" : ""}{d.trend.department_deltas[k]}</span> : null}</span>
-                    <span className="font-mono tnum">{v}</span>
-                  </li>
-                ))}</ul>
-              </Panel>
-              <Panel title="Current roles · with evidence">
-                <ul className="divide-y divide-line">{d.current_roles.map((r, i) => (
-                  <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                    <span className="font-medium">{r.title}</span>
-                    <span className="text-xs text-ink-muted">{[r.department_resolved, r.location].filter(Boolean).join(" · ")}{r.department_inferred ? " (dept inferred)" : ""}</span>
-                    <mark className="ml-auto font-mono text-2xs">{r.evidence}</mark>
-                  </li>
-                ))}</ul>
+              <div className="space-y-6">
+                <Panel title="By department (now)">
+                  <ul className="space-y-2">{depts.map(([k, v]) => (
+                    <li key={k} className="grid grid-cols-[1fr_auto] items-center gap-3 text-sm">
+                      <span className="truncate">{k}{d.trend?.department_deltas[k] ? <span className="ml-2 font-mono text-2xs text-signal">{d.trend.department_deltas[k] > 0 ? "+" : ""}{d.trend.department_deltas[k]}</span> : null}</span>
+                      <span className="font-mono tnum">{v}</span>
+                    </li>
+                  ))}</ul>
+                </Panel>
+                {levels.length ? (
+                  <Panel title="By seniority (now)">
+                    <ul className="space-y-2">{levels.map(([k, v]) => (
+                      <li key={k} className="grid grid-cols-[1fr_auto] items-center gap-3 text-sm"><span className="capitalize">{k}</span><span className="font-mono tnum">{v}</span></li>
+                    ))}</ul>
+                    <p className="mt-3 font-mono text-2xs text-ink-faint">from job titles (same rules for job boards and careers pages)</p>
+                  </Panel>
+                ) : null}
+              </div>
+              <Panel title="Current roles · by department, with evidence" actions={<span className="flex gap-1.5">{[...lanes].map((l) => <LaneBadge key={l} type={l} />)}</span>}>
+                <div className="space-y-5">{groups.map(([dept, roles]) => (
+                  <section key={dept}>
+                    <h4 className="label-code mb-1">{dept} · {roles.length}</h4>
+                    <ul className="divide-y divide-line">{roles.map((r, i) => (
+                      <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                        <span className="font-medium">{r.title}</span>
+                        {r.seniority ? <Badge>{r.seniority}</Badge> : null}
+                        <span className="text-xs text-ink-muted">{r.location}{r.department_inferred ? " (dept inferred)" : ""}</span>
+                        <mark className="ml-auto font-mono text-2xs">{r.evidence}</mark>
+                      </li>
+                    ))}</ul>
+                  </section>
+                ))}</div>
               </Panel>
             </div>
           </div>
@@ -343,11 +366,13 @@ export default function CompetitorView() {
   const tab = (params.get("tab") as TabKey) ?? "profile";
   const setTab = (k: TabKey) => router.replace(`${path}${k === "profile" ? "" : `?tab=${k}`}`, { scroll: false });
   const [busy, setBusy] = useState(false);
+  const [snapFor, setSnapFor] = useState<Page | null | undefined>(undefined); // undefined = closed, null = no page
 
   if (c.state === "loading") return <LoadingBlock rows={6} />;
   if (c.state === "error") return <ErrorState error={c.error} onRetry={c.reload} title={c.status === 404 ? "Company not found in this workspace" : undefined} />;
   const co = c.data;
   const top = moves.state === "ok" ? moves.data.find((m) => m.significance === "high" && m.review_status !== "rejected") : undefined;
+  const blocked = co.pages.filter((p) => p.tracked && needsSnapshot(p));
 
   return (
     <div>
@@ -355,8 +380,26 @@ export default function CompetitorView() {
         lead={<a href={co.base_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-sm hover:text-ink">{host(co.base_url)} <ExternalLink className="size-3" /></a>}
         actions={<>
           {!co.is_baseline ? <Link href={`/battlecards?company=${co.id}`} className="inline-flex h-9 items-center gap-2 rounded-md border border-line-strong px-3.5 text-sm hover:bg-raised"><Swords className="size-4" /> Battlecard</Link> : null}
+          <Button onClick={() => setSnapFor(blocked[0] ?? null)} disabled={workspace?.active === "demo"} title={workspace?.active === "demo" ? "Manual snapshots run the real pipeline, so they are off in the demo workspace" : "Paste page copy or upload a saved .html page"}><Camera /> Manual snapshot</Button>
           <Button variant="primary" busy={busy} onClick={async () => { setBusy(true); await runNow(co.id); setBusy(false); }}><Play /> {workspace?.active === "demo" ? "Replay run" : "Run now"}</Button>
         </>} />
+      <div className="-mt-3 mb-5"><CompanySourceBadges pages={co.pages} /></div>
+      {blocked.length && workspace?.active !== "demo" ? (
+        <div role="status" className="mb-5 rounded-lg border border-removed/40 bg-removed/5 px-4 py-3 text-sm">
+          <p className="flex items-center gap-2 font-medium"><ShieldAlert className="size-4 text-removed" aria-hidden /> {blocked.length} tracked page(s) need a manual snapshot</p>
+          <p className="mt-1 text-ink-muted">robots.txt disallows RivalWatch or the site blocked the request. RivalWatch does not work around blocks; capture the page from your own browser instead.</p>
+          <ul className="mt-2 space-y-1">
+            {blocked.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-xs">{host(p.url)}</span>
+                <span className="font-mono text-2xs text-ink-faint">{p.latest?.collection_status?.replace("_", " ")}{p.latest?.reason ? ` · ${p.latest.reason}` : ""}</span>
+                <Button size="sm" onClick={() => setSnapFor(p)}><Camera /> Snapshot / bookmarklet</Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <ManualSnapshotDialog open={snapFor !== undefined} onClose={() => setSnapFor(undefined)} company={co} page={snapFor} onDone={() => c.reload()} />
       {top ? (
         <div className="mb-5 flex items-center gap-3 rounded-lg border border-evidence/40 bg-evidence/5 px-4 py-3 text-sm">
           <SignalStrength level="high" ping={top.review_status === "pending"} />

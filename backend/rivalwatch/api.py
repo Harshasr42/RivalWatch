@@ -4,15 +4,18 @@ from __future__ import annotations
 import asyncio
 import csv
 import difflib
+import hmac
 import io
 import json
 import re
 import threading
+from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field, field_validator
@@ -28,6 +31,9 @@ from .config import ROOT, Settings, get_settings
 from .discovery import discover, normalize_url
 from .errors import Err
 from .external.service import router as external_router
+from .ingest import UserSnapshotConnector, discover_competitor_sources
+from .ingest.discover import _kind_of
+from .ingest.models import CollectionStatus, DiscoveryReport, SourceType
 from .llm_client import LLM, make_llm
 from .pipeline import EventBus, Pipeline
 from .scheduler import Monitor
@@ -36,6 +42,30 @@ from .workspace import Workspaces
 
 TUNABLE = {"retry_limit": int, "request_delay": float, "reworded_threshold": float, "pair_threshold": float,
            "low_confidence_threshold": float, "mode": str}
+MAX_SNAPSHOT_CHARS = 5_000_000
+CAPTURE_PATH = "/api/snapshots/manual"  # token-authenticated twin of /snapshots/manual for the browser extension
+LANE_PAGE_KIND = {SourceType.ATS_JOBS: "careers", SourceType.RSS_CHANGELOG: "changelog"}
+
+
+def _host(url: str) -> str:
+    return urlsplit(url).netloc.lower().removeprefix("www.")
+
+
+def store_discovered(s: Session, cid: int, report: DiscoveryReport) -> list[store.Page]:
+    """Discovered sources become untracked pages (one click in the UI tracks them). Existing URLs are kept as is."""
+    existing = {p.url for p in s.scalars(select(store.Page).where(store.Page.company_id == cid))}
+    added = []
+    for d in report.sources:
+        url = normalize_url(d.url) if d.source_type == SourceType.SITEMAP_PAGE else d.url  # API URLs keep their query
+        if url in existing:
+            continue
+        existing.add(url)
+        p = store.Page(company_id=cid, url=url, kind=LANE_PAGE_KIND.get(d.source_type, d.kind)[:20], tracked=False,
+                       discovered_via=d.kind[:20], source_type=str(d.source_type))
+        s.add(p)
+        added.append(p)
+    s.commit()
+    return added
 
 
 def _http_url(v: str) -> str:
@@ -50,6 +80,7 @@ class CompanyIn(BaseModel):
     base_url: str
     is_baseline: bool = False
     schedule: Literal["manual", "daily", "weekly"] = "manual"
+    discover_sources: bool = False  # probe sitemap / feeds / public ATS boards right away (real workspace only)
     _v = field_validator("base_url")(classmethod(lambda cls, v: _http_url(v)))
 
 
@@ -63,6 +94,17 @@ class PageIn(BaseModel):
     url: str
     kind: str = "other"
     tracked: bool = True
+    source_type: Literal["web_page", "rss_changelog", "ats_jobs"] = "web_page"
+    _v = field_validator("url")(classmethod(lambda cls, v: _http_url(v)))
+
+
+class ManualSnapshotIn(BaseModel):
+    """Pasted page copy or the HTML of a page (uploaded .html, browser capture) + the URL it came from."""
+    url: str
+    content: str = Field(min_length=1, max_length=MAX_SNAPSHOT_CHARS)
+    title: str | None = Field(default=None, max_length=500)
+    page_id: int | None = None
+    company_id: int | None = None
     _v = field_validator("url")(classmethod(lambda cls, v: _http_url(v)))
 
 
@@ -93,13 +135,16 @@ def find_spans(text: str, excerpt: str) -> list[list[int]]:
 
 
 def create_app(settings: Settings | None = None, llm: LLM | None = None, collector_factory=None,
-               start_scheduler: bool = True, use_env_llm: bool = True) -> FastAPI:
+               start_scheduler: bool = True, use_env_llm: bool = True, lane_factory=None,
+               discover_sources_fn: Callable[[str], DiscoveryReport] | None = None) -> FastAPI:
     settings = settings or get_settings()
     sessions = store.make_session_factory(settings.db_url)
     if llm is None and use_env_llm:
         llm = make_llm(settings)
     bus = EventBus()
-    pipeline = Pipeline(settings, sessions, llm, bus, collector_factory)
+    pipeline = Pipeline(settings, sessions, llm, bus, collector_factory, lane_factory)
+    discover_sources_fn = discover_sources_fn or (lambda domain: discover_competitor_sources(
+        domain, user_agent=settings.user_agent, delay=settings.request_delay, timeout=min(settings.timeout, 15)))
     monitor = Monitor(pipeline)  # schedules run in the REAL workspace only
     spaces = Workspaces(settings, sessions, llm, pipeline)
     ctx = Ctx(settings, spaces.llm, spaces.sessions, lambda: spaces.active, spaces.pipeline, spaces.screenshot_dir)
@@ -125,6 +170,21 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
     async def workspace_header(request, call_next):
         resp = await call_next(request)
         resp.headers["X-RivalWatch-Workspace"] = spaces.active
+        return resp
+
+    @app.middleware("http")
+    async def capture_cors(request: Request, call_next):
+        """The capture endpoint is called from the extension / a bookmarklet on any site: open CORS (no cookies are
+        used; the bearer token is the credential), including Chrome's private-network preflight for localhost."""
+        if request.url.path != CAPTURE_PATH:
+            return await call_next(request)
+        hdrs = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS",
+                "Access-Control-Allow-Headers": "Authorization, Content-Type",
+                "Access-Control-Allow-Private-Network": "true", "Access-Control-Max-Age": "600"}
+        if request.method == "OPTIONS":
+            return Response(status_code=204, headers=hdrs)
+        resp = await call_next(request)
+        resp.headers.update(hdrs)
         return resp
 
     def real_only(what: str):
@@ -216,21 +276,51 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
         return [row(c) for c in s.scalars(select(store.Company).order_by(store.Company.is_baseline.desc(),
                                                                          store.Company.name))]
 
+    def _discover_sources(s: Session, c: store.Company) -> dict:
+        """discover_competitor_sources(domain) -> untracked pages. Never raises: a failure is reported, not hidden."""
+        try:
+            report = discover_sources_fn(c.domain or _host(c.base_url))
+        except Exception as e:  # noqa: BLE001 - discovery is best-effort; the company is still created
+            return {"ok": False, "error": f"{type(e).__name__}: {e}", "added": [], "sources": [], "skipped": []}
+        added = store_discovered(s, c.id, report)
+        return {"ok": True, "error": None, "robots_status": report.robots_status,
+                "sitemaps_checked": report.sitemaps_checked, "skipped": report.skipped,
+                "sources": [d.model_dump(mode="json") for d in report.sources], "added": [row(p) for p in added]}
+
     @app.post("/companies", status_code=201)
     def create_company(body: CompanyIn, s: Session = Depends(db)):
         if body.is_baseline:
             _unset_baseline(s)
-        c = store.Company(**body.model_dump())
+        c = store.Company(**body.model_dump(exclude={"discover_sources"}))
         s.add(c)
         s.commit()
         monitor.sync() if start_scheduler else None
-        return row(c)
+        out = row(c)
+        if body.discover_sources and spaces.active == "real":
+            out["discovery"] = _discover_sources(s, c)
+        return out
+
+    @app.post("/companies/{cid}/sources/discover")
+    def discover_sources(cid: int, s: Session = Depends(db)):
+        real_only("Source discovery (network)")
+        res = _discover_sources(s, get_or_404(s, store.Company, cid))
+        if not res["ok"]:
+            raise HTTPException(502, f"source discovery failed: {res['error']}")
+        return res
+
+    def _latest(s: Session, pid: int) -> dict | None:
+        snap = s.scalars(select(store.Snapshot).where(store.Snapshot.page_id == pid)
+                         .order_by(store.Snapshot.id.desc()).limit(1)).first()
+        if snap is None:
+            return None
+        return {"id": snap.id, "status": snap.status, "collection_status": snap.collection_status,
+                "source_type": snap.source_type, "reason": snap.reason, "fetched_at": snap.fetched_at.isoformat()}
 
     @app.get("/companies/{cid}")
     def get_company(cid: int, s: Session = Depends(db)):
         c = get_or_404(s, store.Company, cid)
         pages = s.scalars(select(store.Page).where(store.Page.company_id == cid).order_by(store.Page.id))
-        return {**row(c), "pages": [row(p) for p in pages]}
+        return {**row(c), "pages": [{**row(p), "latest": _latest(s, p.id)} for p in pages]}
 
     @app.patch("/companies/{cid}")
     def patch_company(cid: int, body: CompanyPatch, s: Session = Depends(db)):
@@ -268,8 +358,9 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
     @app.post("/companies/{cid}/pages", status_code=201)
     def add_page(cid: int, body: PageIn, s: Session = Depends(db)):
         get_or_404(s, store.Company, cid)
-        p = store.Page(company_id=cid, url=normalize_url(body.url), kind=body.kind, tracked=body.tracked,
-                       custom=True, discovered_via="custom")
+        web = body.source_type == "web_page"  # feed / ATS URLs keep their query string (it selects the payload)
+        p = store.Page(company_id=cid, url=normalize_url(body.url) if web else body.url.strip(), kind=body.kind,
+                       tracked=body.tracked, custom=True, discovered_via="custom", source_type=body.source_type)
         s.add(p)
         try:
             s.commit()
@@ -345,6 +436,68 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
         q = select(store.Snapshot).where(store.Snapshot.page_id == pid).order_by(store.Snapshot.id.desc())
         return [{k: v for k, v in row(x).items() if k != "text"} for x in s.scalars(q)]
 
+    def _resolve_page(s: Session, body: ManualSnapshotIn) -> tuple[int, store.Page | None]:
+        """(company_id, existing page or None). Explicit page/company first, then exact URL, then the company whose
+        domain matches the URL's host."""
+        if body.page_id:
+            p = get_or_404(s, store.Page, body.page_id)
+            return p.company_id, p
+        url = normalize_url(body.url)
+        q = select(store.Page).where(store.Page.url == url)
+        if body.company_id:
+            q = q.where(store.Page.company_id == get_or_404(s, store.Company, body.company_id).id)
+        if p := s.scalars(q.limit(1)).first():
+            return p.company_id, p
+        if body.company_id:
+            return body.company_id, None
+        host = _host(body.url)
+        for c in s.scalars(select(store.Company)):
+            dom = (c.domain or _host(c.base_url)).lower().removeprefix("www.")
+            if host == dom or host.endswith("." + dom):
+                return c.id, None
+        raise HTTPException(404, f"no company in this workspace matches {host}; add the company first "
+                                 "(or pass company_id)")
+
+    def manual_snapshot(body: ManualSnapshotIn, s: Session) -> dict:
+        real_only("Manual snapshots")
+        cid, page = _resolve_page(s, body)
+        doc = UserSnapshotConnector().collect(cid, body.content, source_url=body.url)
+        if doc.status != CollectionStatus.FETCHED:
+            raise HTTPException(422, f"snapshot not usable: {doc.metadata.get('reason') or doc.status.value}")
+        if body.title and not doc.canonical_title:
+            doc.canonical_title = body.title.strip()
+        if page is None:
+            page = store.Page(company_id=cid, url=normalize_url(body.url), kind=_kind_of(body.url) or "other",
+                              tracked=False, custom=True, discovered_via="user_snapshot")
+            s.add(page)
+            s.commit()
+        run_id = pipeline.create_run(cid, "manual_snapshot")
+        res = pipeline.execute_document(run_id, page.id, doc)
+        s.expire_all()
+        snap = s.get(store.Snapshot, res["snapshot_id"]) if res.get("snapshot_id") else None
+        changes = [{**row(c), "before_snippet": c.before_snippet, "after_snippet": c.after_snippet}
+                   for c in s.scalars(select(store.Change).where(store.Change.new_snapshot_id == snap.id))] if snap else []
+        return {"run_id": run_id, "page_id": page.id, "company_id": cid, "status": res["status"],
+                "snapshot": {k: v for k, v in row(snap).items() if k != "text"} if snap else None,
+                "changes": changes, "meaningful_changes": res.get("meaningful_changes", 0)}
+
+    @app.post("/snapshots/manual", status_code=201)
+    def manual_snapshot_app(body: ManualSnapshotIn, s: Session = Depends(db)):
+        """From the RivalWatch UI (CORS-limited to the app origin)."""
+        return manual_snapshot(body, s)
+
+    @app.post(CAPTURE_PATH, status_code=201)
+    def manual_snapshot_capture(body: ManualSnapshotIn, s: Session = Depends(db),
+                                authorization: str | None = Header(default=None)):
+        """From the browser-capture extension / bookmarklet: requires `Authorization: Bearer <CAPTURE_TOKEN>`."""
+        token = settings.capture_token
+        if len(token) < 16:
+            raise HTTPException(503, "browser capture is off: set CAPTURE_TOKEN (16+ characters) in .env and restart")
+        given = (authorization or "").removeprefix("Bearer ").strip()
+        if not hmac.compare_digest(given.encode(), token.encode()):
+            raise HTTPException(401, "missing or invalid capture token")
+        return manual_snapshot(body, s)
+
     @app.get("/snapshots/{sid}")
     def get_snapshot(sid: int, s: Session = Depends(db)):
         return row(get_or_404(s, store.Snapshot, sid))
@@ -380,8 +533,9 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
         changes = []
         if a.profile and b.profile:
             det = ctx.pipeline.detector(ctx.pipeline.params(mode=mode))
-            changes = [c.to_dict() for c in det.detect(Profile.model_validate(a.profile),
-                                                        Profile.model_validate(b.profile))]
+            changes = [{**c.to_dict(), "before_snippet": c.before_snippet, "after_snippet": c.after_snippet}
+                       for c in det.detect(Profile.model_validate(a.profile), Profile.model_validate(b.profile),
+                                           b.source_type or "web_page")]
         return {"old": old, "new": new, "mode": mode, "text_diff": text_diff, "changes": changes}
 
     # -- changes + review queue ----------------------------------------------------------------
@@ -400,7 +554,8 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
     @app.get("/changes")
     def list_changes(status: str | None = None, company_id: int | None = None, page_id: int | None = None,
                      meaningful: bool = False, s: Session = Depends(db)):
-        return [{**row(c), "url": p.url, "page_kind": p.kind, "company_id": p.company_id}
+        return [{**row(c), "url": p.url, "page_kind": p.kind, "company_id": p.company_id,
+                 "before_snippet": c.before_snippet, "after_snippet": c.after_snippet}
                 for c, p in s.execute(_changes_query(status, company_id, page_id, meaningful))]
 
     @app.post("/changes/{chid}/review")

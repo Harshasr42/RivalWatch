@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "RivalWatch Capture",
+  "version": "0.1.0",
+  "description": "Send the page you are viewing to your RivalWatch instance as a manual snapshot (user_snapshot lane).",
+  "action": { "default_title": "Send to RivalWatch", "default_popup": "popup.html" },
+  "options_page": "options.html",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["http://127.0.0.1:8000/*", "http://localhost:8000/*"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"]
+}

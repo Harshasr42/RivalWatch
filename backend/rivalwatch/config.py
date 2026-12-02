@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     reddit_client_secret: str = ""
     github_token: str = ""
     contact_email: str = ""  # sent ONLY to Wikimedia APIs, which require a contact in the User-Agent
+    capture_token: str = ""  # bearer token for POST /api/snapshots/manual (browser-capture extension / bookmarklet)
 
     # Change detection / confidence (overridable via tuned_params.json or /settings)
     reworded_threshold: float = 0.88
@@ -75,6 +76,8 @@ class Settings(BaseSettings):
             "reddit": f(bool(self.reddit_client_id and self.reddit_client_secret),
                         "Set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET."),
             "github": f(True, None),
+            "browser_capture": f(len(self.capture_token) >= 16,
+                                 "Set CAPTURE_TOKEN (16+ random characters) to enable the browser-capture extension."),
         }
 
 

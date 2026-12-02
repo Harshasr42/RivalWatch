@@ -54,8 +54,9 @@ class Matcher:
 
 def cite(x: dict) -> dict:
     """Evidence + snapshot citation (id, timestamp) carried by every comparison cell."""
+    anchored = bool(x.get("evidence") and x.get("snapshot_id") and x.get("snapshot_ts"))  # Evidence Gate anchor
     return {"evidence": x["evidence"], "url": x["url"], "snapshot_id": x.get("snapshot_id"),
-            "snapshot_ts": x.get("snapshot_ts")}
+            "snapshot_ts": x.get("snapshot_ts"), "verification": "verified" if anchored else "downgraded"}
 
 
 def monthly(t: dict) -> float | None:

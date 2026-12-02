@@ -8,6 +8,7 @@ import { ArrowLeftRight, ImageOff } from "lucide-react";
 import { useApp } from "@/components/rw/app-context";
 import { useEvidence } from "@/components/rw/evidence";
 import { ChangeTag, EvidenceClipping, PriceDelta } from "@/components/rw/signals";
+import { LaneBadge, SeverityBadge } from "@/components/rw/sources";
 import { Badge, Button, Empty, ErrorState, Load, LoadingBlock, PageHeader, Panel, Tabs } from "@/components/rw/ui";
 import { api, urls } from "@/lib/api";
 import { fieldLabel, fmtDate, fmtShort, host } from "@/lib/format";
@@ -155,6 +156,8 @@ function DiffChanges({ diff, a, b }: { diff: Diff; a: Snapshot; b: Snapshot }) {
               <ChangeTag type={c.change_type} />
               <span className="label-code">{fieldLabel(c.field)}</span>
               <span className="min-w-0 flex-1 truncate text-sm">{c.item_key}</span>
+              <SeverityBadge level={c.impact_severity} />
+              {c.source_type && c.source_type !== "web_page" ? <LaneBadge type={c.source_type} /> : null}
               {c.price_old != null && c.price_new != null ? <PriceDelta from={c.price_old} to={c.price_new} /> : null}
               {c.similarity != null ? <span className="font-mono text-2xs text-ink-muted">sim {c.similarity.toFixed(3)}</span> : null}
               <span className="t-acc-chevron text-ink-faint" aria-hidden>
@@ -164,8 +167,9 @@ function DiffChanges({ diff, a, b }: { diff: Diff; a: Snapshot; b: Snapshot }) {
             <div className="t-acc-panel">
               <div className="t-acc-panel-inner">
                 <div className="grid gap-2 px-3 pb-3 md:grid-cols-2">
-                  {c.old_evidence ? <EvidenceClipping excerpt={c.old_evidence} url={`A · #${a.id}`} fetchedAt={fmtDate(a.fetched_at)} /> : <p className="rounded-sm border border-dashed border-line px-3 py-2 text-xs text-ink-faint">Not in A</p>}
-                  {c.new_evidence ? <EvidenceClipping excerpt={c.new_evidence} url={`B · #${b.id}`} fetchedAt={fmtDate(b.fetched_at)} /> : <p className="rounded-sm border border-dashed border-line px-3 py-2 text-xs text-ink-faint">Not in B</p>}
+                  {(c.before_snippet ?? c.old_evidence) ? <EvidenceClipping excerpt={(c.before_snippet ?? c.old_evidence)!} url={`before · A #${a.id}`} fetchedAt={fmtDate(a.fetched_at)} /> : <p className="rounded-sm border border-dashed border-line px-3 py-2 text-xs text-ink-faint">Not in A</p>}
+                  {(c.after_snippet ?? c.new_evidence) ? <EvidenceClipping excerpt={(c.after_snippet ?? c.new_evidence)!} url={`after · B #${b.id}`} fetchedAt={fmtDate(b.fetched_at)} /> : <p className="rounded-sm border border-dashed border-line px-3 py-2 text-xs text-ink-faint">Not in B</p>}
+                  {c.confidence_score != null ? <p className="font-mono text-2xs text-ink-muted md:col-span-2">confidence score {c.confidence_score.toFixed(2)} · lane {c.source_type ?? "web_page"}</p> : null}
                   <div className="flex gap-3 md:col-span-2">
                     {c.old_evidence ? <button type="button" className="text-xs text-signal hover:underline" onClick={() => show({ snapshotId: a.id, excerpt: c.old_evidence, title: "Evidence in A" })}>Show in A’s page text</button> : null}
                     {c.new_evidence ? <button type="button" className="text-xs text-signal hover:underline" onClick={() => show({ snapshotId: b.id, excerpt: c.new_evidence, title: "Evidence in B" })}>Show in B’s page text</button> : null}
@@ -241,7 +245,7 @@ export default function HistoryView() {
             const snap = s as Snapshot;
             return (
               <div key={k as string} className="rounded-lg border border-line bg-surface p-3">
-                <div className="flex items-center gap-2"><Badge tone={k === "A" ? "evidence" : "signal"}>{k as string}</Badge><span className="font-mono text-xs">#{snap.id}</span><Badge>{snap.status}</Badge></div>
+                <div className="flex items-center gap-2"><Badge tone={k === "A" ? "evidence" : "signal"}>{k as string}</Badge><span className="font-mono text-xs">#{snap.id}</span><Badge>{snap.status}</Badge><LaneBadge type={snap.source_type} /></div>
                 <p className="mt-1.5 text-sm">{fmtDate(snap.fetched_at, true)}</p>
                 <p className="mt-0.5 truncate font-mono text-2xs text-ink-muted">sha256 {snap.content_hash?.slice(0, 16)}… · {snap.model_id ?? "no model"} · {snap.prompt_version}/{snap.schema_version}</p>
               </div>

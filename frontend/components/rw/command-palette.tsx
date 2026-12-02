@@ -19,7 +19,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
 
-  useSurface(ref, open);
+  const phase = useSurface(ref, open);
   useEffect(() => { if (open) requestAnimationFrame(() => input.current?.focus()); }, [open]);
 
   const items = useMemo<Item[]>(() => {
@@ -56,7 +56,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   return (
     <dialog ref={ref} aria-label="Command palette" onCancel={(e) => { e.preventDefault(); onClose(); }} onClose={() => { setQ(""); setSel(0); }}
       onClick={(e) => { if (e.target === ref.current) onClose(); }}
-      className="rw-dialog t-modal m-0 mx-auto mt-[12vh] w-[calc(100vw-2rem)] max-w-xl bg-transparent p-0 text-ink backdrop:bg-transparent">
+      className={cn("rw-dialog t-modal m-0 mx-auto mt-[12vh] w-[calc(100vw-2rem)] max-w-xl bg-transparent p-0 text-ink backdrop:bg-transparent", phase)}>
       <div className="overflow-hidden rounded-xl border border-line-strong bg-surface shadow-[var(--rw-shadow)]" onKeyDown={onKey}>
         <div className="flex items-center gap-3 border-b border-line px-4">
           <Search className="size-4 text-ink-faint" aria-hidden />

@@ -8,6 +8,7 @@ import type { CitedLine, EvidenceDoc, EvidenceRef } from "@/lib/types";
 import { useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
 import { EvidenceClipping } from "./signals";
+import { VerificationBadge } from "./sources";
 import { Dialog, Load, LinkButton } from "./ui";
 
 type Target = { snapshotId: number; excerpt?: string | null; title?: string };
@@ -74,12 +75,13 @@ export function CitedText({ line, evidence, className }: { line: CitedLine; evid
     <div className={className}>
       <p className="text-sm leading-6">
         {line.text}{" "}
+        {line.verification ? <span className="mx-0.5 align-[1px]"><VerificationBadge status={line.verification} compact /></span> : null}
         {line.citations.map((c) => (
           <button key={c} type="button" onClick={() => setOpenRef(openRef === c ? null : c)} aria-expanded={openRef === c}
             aria-label={`Citation ${c}${evidence[c] ? `: ${evidence[c].text}` : " (missing)"}`}
             className={cn("rw-press mx-0.5 inline-flex h-5 items-center rounded-sm border px-1 align-[1px] font-mono text-2xs transition-colors",
               !evidence[c] ? "border-removed/50 text-removed" : openRef === c ? "border-evidence bg-evidence/15 text-evidence" : "border-line-strong text-ink-muted hover:border-evidence hover:text-evidence")}>
-            {c}
+            {c}{evidence[c]?.kind === "external" ? <span className="ml-0.5 opacity-70">·3p</span> : null}
           </button>
         ))}
       </p>

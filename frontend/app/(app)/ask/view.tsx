@@ -4,6 +4,7 @@ import { ArrowUp, ShieldQuestion } from "lucide-react";
 import { useApp } from "@/components/rw/app-context";
 import { useEvidence } from "@/components/rw/evidence";
 import { EvidenceClipping } from "@/components/rw/signals";
+import { VerificationBadge } from "@/components/rw/sources";
 import { Badge, Button, PageHeader, inputCls } from "@/components/rw/ui";
 import { api } from "@/lib/api";
 import { fmtDate, host } from "@/lib/format";
@@ -13,19 +14,52 @@ import { cn } from "@/lib/utils";
 
 type Turn = { q: string; a?: AskAnswer; error?: string };
 
+/** Inline citation labels like [Acme Pricing, 2026-11-30] rendered as chips; official = verified, otherwise 3rd-party. */
+function AnswerText({ a }: { a: AskAnswer }) {
+  const byLabel = new Map(a.citations.filter((c) => c.label).map((c) => [c.label!, c]));
+  if (!byLabel.size) return <p className="leading-7">{a.answer}</p>;
+  const re = new RegExp(`(${[...byLabel.keys()].map((l) => l.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "g");
+  return (
+    <p className="leading-7">
+      {(a.answer ?? "").split(re).map((part, i) => {
+        const c = byLabel.get(part);
+        if (!c) return <span key={i}>{part}</span>;
+        return (
+          <a key={i} href={`#cite-${c.id}`} title={c.verification === "verified" ? "Verified on the official site" : "Third-party signal (downgraded)"}
+            className={cn("mx-0.5 whitespace-nowrap rounded-sm border px-1 font-mono text-2xs", c.verification === "verified" ? "border-signal/40 text-signal" : "border-evidence/40 text-evidence")}>
+            {part}{c.third_party ? " · 3rd-party" : ""}
+          </a>
+        );
+      })}
+    </p>
+  );
+}
+
 function Answer({ a }: { a: AskAnswer }) {
   const show = useEvidence();
   const none = !a.grounded || a.insufficient_evidence || !a.citations.length;
+  const thirdParty = a.evidence_level === "third_party_only";
   return (
     <div className="rw-arrive space-y-3">
-      <div className={cn("rounded-lg border p-4", none ? "border-line-strong bg-surface" : "border-signal/40 bg-surface")}>
-        {none ? <p className="flex items-center gap-2 text-sm"><ShieldQuestion className="size-4 text-evidence" aria-hidden /> {a.answer || "I don’t have evidence for that."}</p> : <p className="leading-7">{a.answer}</p>}
+      <div className={cn("rounded-lg border p-4", none ? "border-line-strong bg-surface" : thirdParty ? "border-evidence/40 bg-surface" : "border-signal/40 bg-surface")}>
+        {none ? (
+          <div className="text-sm">
+            <p className="flex items-center gap-2"><ShieldQuestion className="size-4 text-evidence" aria-hidden /> {a.answer || "I don’t have evidence for that."}</p>
+            {a.answer === null && a.citations.length ? <p className="mt-1 text-ink-muted">No written answer. The closest stored evidence is below; nothing beyond it is claimed.</p>
+              : <p className="mt-1 text-ink-muted">Insufficient evidence: no stored snapshot, change or matched external item supports an answer, so RivalWatch does not speculate.</p>}
+          </div>
+        ) : <AnswerText a={a} />}
+        {a.caveat ? <p className="mt-2 flex items-center gap-1.5 text-xs text-evidence"><VerificationBadge status="downgraded" compact /> {a.caveat}</p> : null}
         <p className="mt-2 font-mono text-2xs text-ink-faint">{a.retrieval} retrieval{a.retrieval_note ? ` (${a.retrieval_note})` : ""}{a.model_id ? ` · ${a.model_id}` : ""} · {a.citations.length} citation(s)</p>
       </div>
       {a.citations.length ? (
         <ol className="grid gap-2 md:grid-cols-2">
           {a.citations.map((c) => (
-            <li key={c.id}>
+            <li key={c.id} id={`cite-${c.id}`}>
+              <div className="mb-1 flex flex-wrap items-center gap-2">
+                <span className="font-mono text-2xs">{c.label ?? c.id}</span>
+                <VerificationBadge status={c.verification} />
+              </div>
               <EvidenceClipping excerpt={c.text} url={`${c.id} · ${c.url ? host(c.url) : c.source_type}`} fetchedAt={`${fmtDate(c.date)} · ${c.source_type}`} />
               {c.source_type === "snapshot" ? <button type="button" onClick={() => show({ snapshotId: c.source_id, title: `${c.id} in the page` })} className="mt-1 text-xs text-signal hover:underline">Open the snapshot →</button> : null}
             </li>
@@ -59,7 +93,7 @@ export default function AskView() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader code="Understand · ask" title="Ask RivalWatch" lead="Answers come only from stored evidence: snapshots, changes, moves and external items, each cited with source, excerpt and date. If nothing supports an answer, it says so." />
+      <PageHeader code="Understand · ask" title="Ask RivalWatch" lead="Answers come only from stored evidence: snapshots, detected changes and external items, cited inline like [Company Pricing, date]. Official-site evidence is marked verified; news and social signals are marked third-party. If nothing supports an answer, it says so." />
       {!turns.length ? (
         <div className="mb-6">
           <p className="label-code mb-2">Try</p>

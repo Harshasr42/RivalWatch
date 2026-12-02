@@ -54,6 +54,8 @@ class Page(Base):
     tracked: Mapped[bool] = mapped_column(Boolean, default=False)
     custom: Mapped[bool] = mapped_column(Boolean, default=False)
     discovered_via: Mapped[str | None] = mapped_column(String(20))
+    # ingest.SourceType lane: web_page | sitemap_page (Playwright) | rss_changelog | ats_jobs (connector registry)
+    source_type: Mapped[str] = mapped_column(String(20), default="web_page")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     __table_args__ = (UniqueConstraint("company_id", "url"),)
 
@@ -89,6 +91,8 @@ class Snapshot(Base):
     url: Mapped[str] = mapped_column(String(1000))
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     status: Mapped[str] = mapped_column(String(30))
+    source_type: Mapped[str] = mapped_column(String(20), default="web_page")  # lane that produced this snapshot
+    collection_status: Mapped[str | None] = mapped_column(String(20))  # ingest.CollectionStatus
     reason: Mapped[str | None] = mapped_column(Text)
     title: Mapped[str | None] = mapped_column(String(500))
     text: Mapped[str | None] = mapped_column(Text)
