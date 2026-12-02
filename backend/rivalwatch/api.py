@@ -159,7 +159,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
         monitor.shutdown()
 
     app = FastAPI(title="RivalWatch API", version="0.1.0", lifespan=lifespan)
-    import os; _origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",") if o.strip()]; app.add_middleware(CORSMiddleware, allow_origins=["*"],
+    app.add_middleware(CORSMiddleware, allow_origins=["*"],
                        allow_methods=["*"], allow_headers=["*"])
     app.state.pipeline = pipeline
     app.state.monitor = monitor
