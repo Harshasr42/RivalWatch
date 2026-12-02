@@ -1,4 +1,4 @@
-"""Presentation boundary: FastAPI routes for every Tier 1 feature."""
+﻿"""Presentation boundary: FastAPI routes for every Tier 1 feature."""
 from __future__ import annotations
 
 import asyncio
@@ -159,7 +159,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
         monitor.shutdown()
 
     app = FastAPI(title="RivalWatch API", version="0.1.0", lifespan=lifespan)
-    app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    import os; _origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",") if o.strip()]; app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_origin_regex=r"https://.*\.vercel\.app",
                        allow_methods=["*"], allow_headers=["*"])
     app.state.pipeline = pipeline
     app.state.monitor = monitor
@@ -637,3 +637,4 @@ def after_run(ctx: Ctx, run_id: int) -> dict:
             out["moves"] = mv["created"]
             out["move_alerts"] = alerts.on_moves(s, ctx, mv["created"])
     return out
+

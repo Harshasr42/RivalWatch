@@ -1,0 +1,18 @@
+﻿services:
+  - type: web
+    name: rivalwatch-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    plan: starter
+    disk:
+      name: rivalwatch-data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CAPTURE_TOKEN
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: http://localhost:3000
