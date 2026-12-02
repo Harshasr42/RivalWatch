@@ -620,6 +620,22 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
     for r in (moves.router, positioning.router, battlecards.router, visual_diff.router, hiring.router,
               briefing.router, alerts.router, ask.router, competitor_discovery.router, external_router):
         app.include_router(r)
+
+    @app.middleware("http")
+    async def global_cors(request: Request, call_next):
+        """Outermost guarantee for the Vercel frontend: answer every preflight and stamp CORS headers on every
+        response. The capture endpoint keeps its own stricter headers (incl. private-network preflight)."""
+        if request.url.path == CAPTURE_PATH:
+            return await call_next(request)
+        hdrs = {"Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+                "Access-Control-Allow-Headers": "*"}
+        if request.method == "OPTIONS":
+            return Response(status_code=204, headers=hdrs)
+        resp = await call_next(request)
+        resp.headers.update(hdrs)
+        return resp
+
     return app
 
 
