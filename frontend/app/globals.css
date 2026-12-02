@@ -154,7 +154,10 @@
   body {
     @apply bg-ground text-ink text-base;
     text-rendering: optimizeLegibility;
+    overflow-wrap: break-word;
   }
+  /* mono evidence, hashes, URLs and env names have no natural break points: allow them anywhere */
+  .font-mono, code, pre, mark { overflow-wrap: anywhere; }
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
     letter-spacing: -0.025em;

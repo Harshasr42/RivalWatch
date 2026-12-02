@@ -81,7 +81,7 @@ export function EvidenceClipping({
   before, excerpt, after, url, fetchedAt, className,
 }: { before?: string; excerpt: string; after?: string; url: string; fetchedAt: string; className?: string }) {
   return (
-    <figure className={cn("rw-clipping relative rounded-sm border border-line bg-surface pt-3 shadow-[var(--rw-shadow)]", className)}>
+    <figure className={cn("rw-clipping relative min-w-0 rounded-sm border border-line bg-surface pt-3 shadow-[var(--rw-shadow)]", className)}>
       <blockquote className="px-4 pb-3 font-mono text-[0.8125rem] leading-6 text-ink-muted">
         {before ? <span>…{before} </span> : null}
         <mark>{excerpt}</mark>

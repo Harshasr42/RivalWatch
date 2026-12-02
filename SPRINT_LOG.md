@@ -194,3 +194,65 @@ Sprint 3 (art direction, full UI, motion) starts in a new session.
 - Known: 2 lint errors remain in the temporary Sprint-1 console `app/page.tsx`, which Part B replaces.
 
 **Skills invoked (so far)**: taste-skill (design-taste-frontend), designlang:extract, playwright-cli.
+
+### Part A checkpoint: approved by the user (2026-12-02), with one change: a warmer light theme (applied, AA re-checked).
+
+### Part B — Full UI (wired to the real API; Demo + Real workspaces)
+**Backend additions (tested)**
+- Structured run events: every pipeline log carries `step` (collect, clean, hash, extract, validate, snapshot, compare, persist, intelligence, run).
+  New events were added for clean, hash, extract, validate, snapshot, and compare on a first snapshot. `tests/test_run_steps.py` checks the paper's order, that failing pages never reach the model, and that a hash match skips extract.
+- `GET /preview`: a read-only demo sample for the landing page (works whichever workspace is active). Tested in `test_demo_workspace.py`.
+- The demo workspace was re-seeded offline (80 replay hits, 0 misses), so recorded runs carry step events.
+- Demo "Run now" is offline. It opens a **paced replay of a recorded run log** labelled as such ("nothing is simulated"). Real runs stream live over SSE.
+  Verified on the Stackpulse fixture: 6 pages; 5 hash-skipped; 1 robots_blocked (collect ✕ → snapshot → persist); 5 model calls saved.
+
+**Decisions**
+- Each route is a thin server `page.tsx` that wraps a client `view.tsx` in `<Suspense>`, as `cacheComponents` requires for `useParams` / `useSearchParams` / `usePathname`.
+- Data comes from a typed `Result` client (`lib/api.ts`) and a small `useResource` hook. There is no state library.
+- Charts follow the dataviz skill: a separate validated chart palette, a table view on every chart, one axis.
+- The landing page shows real demo output (Shiftwell Pro $4 → $5, the recorded move so-what, battlecard lines), not invented examples.
+
+**Feature → where it lives in the UI**
+| # | Feature | UI |
+|---|---|---|
+| 1 | Competitors + baseline | Competitors: add (my-company toggle), list, delete |
+| 2 | Multi-page monitoring, auto-discovery, custom URLs | Add company → pages step; Competitor → Tracked pages (auto-discover, tick, add URL) |
+| 3 | Robust pipeline | Live run: failure branches drawn per page; Runs log |
+| 4 | Hybrid change detection | History & diff: Hybrid / Rule toggle, Reworded similarity |
+| 5 | Confidence per field | Competitor → Profile (gauge, low flag); change rows |
+| 6 | Review queue + keys + undo | Moves → Website changes (j/k/c/r/u/e, Undo toast) |
+| 7 | Schedules + run log | Competitors (schedule select), Competitor → Tracked pages, Settings → Schedules, Runs |
+| 8 | Evidence viewer | "Evidence in page" / "Show in the page text": drawer with highlighted excerpt, URL and time, JSON export |
+| 9 | Strategic moves | Command centre, Moves → Strategic moves (confirm/reject), Competitor → Moves & timeline |
+| 10 | Positioning | Positioning: matrix (click ✓ for evidence), pricing ladder, gaps, only you, overlap |
+| 11 | Battlecards | Battlecards: view, edit, rebuild, PDF |
+| 12 | Visual change | History → Visual before/after slider + pixel diff; Competitor → Screenshots |
+| 13 | Hiring signals | Competitor → Hiring (trend chart, departments, roles with evidence) |
+| 14 | Weekly briefing | Briefings: archive, generate, MD/HTML/PDF; Command centre preview |
+| 15 | Alerts | Alerts: inbox, rules CRUD, channels with setup hints and Send test; top-bar radar + badge; toasts |
+| 16 | Ask RivalWatch | Ask: example prompts, cited answers, "no evidence" state, company scope |
+| 17 | Competitor discovery | Discovery: find, approve/dismiss, then pick pages |
+| 18 | External intelligence / Company 360 | Competitor → Company 360: coverage meter, facts, sentiment, tech, news, funding/leadership, possible-match confirm, refresh; Settings → connectors + grounding usage |
+| — | Demo/Real switch | Top bar (all pages), Settings, Ctrl+K |
+| — | CSV/JSON export | Settings → Export; evidence drawer → snapshot JSON |
+| — | Model ids, retry/delay, thresholds | Settings → Models, Pipeline |
+| — | Evaluation | Evaluation (blind set, mean (min–max), not-for-paper banner when applicable) |
+| — | Methodology | Methodology (architecture, algorithm, change types, confidence, ethics, F1–F10, future work) |
+| — | Command palette / shortcuts | Ctrl+K anywhere in the app; `?` help; g + letter |
+
+**Signature details**: (1) the radar sweep in the top bar pings on alert arrival and carries a sliding unread badge; (2) evidence is shown as scissor-cut dossier clippings
+with highlighter marks; (3) significance is shown as signal strength (a 4th bar lights while new); (4) the price-move ticker; (5) the Company 360 coverage meter; (6) the live algorithm lanes.
+
+### Part C — Motion
+- React Bits: DecryptedText (hero headline, ~1.2 s, once) and CountUp (headline stats). Nothing else.
+- GSAP (`useGSAP`, scoped, `gsap.matchMedia` for reduced motion): hero intro ≤1.4 s; pinned what→why→do story with scrub + snap (desktop); packets along the architecture bus, with each layer lighting in turn (plays only on screen); live-run lanes rise and cells pulse on state change; timeline-scrub span on transforms; chart bar and area entrances; list and diff staggers (40 ms, max 6).
+- transitions-dev (snippets verbatim in `app/transitions.css`): modal + palette (`.t-modal`), toast (`.t-toast`), diff expand (`.t-acc`), confirm/reject (`.t-success-check`), alert arrival (`.t-badge`). The drawer uses the panel clock and the tabs use the sliding pill.
+- transitions-polish applied: about 20 ad-hoc durations and easings mapped to tokens by usage (hover → quick; state/toggle/arrive → fast; skeleton → linear; demo stagger 60 → 40 ms). The radar ping, ticker and breathe loops have no matching token usage and were left as is.
+- Lenis runs on the landing page only (`app/(marketing)`), driven by the GSAP ticker. Everything stops under `prefers-reduced-motion`. Only transform and opacity animate.
+
+**Fixes found while checking**: the shell needed a Suspense boundary for `usePathname` on dynamic routes; refs were written during render (moved to layout effects);
+horizontal overflow at 360 px from unbroken mono tokens (fixed with `overflow-wrap`); the positioning baseline column was sorted last (integer-like object keys); the History default pair was identical snapshots (it now uses the last real change); the skip link was visible after navigation; GSAP "Invalid scope" warnings came from hooks running on unmounted lists.
+
+**Skills invoked (Sprint 3)**: taste-skill (design-taste-frontend: palette and type dealt), designlang:extract (posthog.com, density only), dataviz (palette validator script),
+gsap-react, gsap-scrolltrigger, gsap-timeline, gsap-performance, React Bits (shadcn registry: DecryptedText, CountUp), transitions-dev, transitions-polish, playwright-cli (all screenshots and interaction checks).
+The impeccable design hook ran automatically on every edit. impeccable critique/audit/polish is planned for Sprint 4.

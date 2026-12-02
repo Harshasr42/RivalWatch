@@ -42,6 +42,12 @@ and 12.5:1 light. Signal button text is 9.3:1 dark and 6.3:1 light.
 Theme switching: `<html data-theme>`, set before paint from localStorage → OS preference → dark. `dark:`/`light:` Tailwind variants exist.
 The shadcn variables are bridged to these tokens, so primitives inherit them.
 
+### Chart palette (dataviz skill, validated by its script)
+Categorical order for charts (`--rw-viz-1..5`), separate from UI tokens because the pale UI accents fail the chart lightness/chroma bands:
+- dark (surface #1F2725): #59B47D · #C48D25 · #5182C1 · #D36854 · #9E4573. Lightness band, chroma floor, CVD (worst ΔE 8.7) and normal-vision floor (15.4) all PASS. One slot is below 3:1 vs the surface (WARN).
+- light (surface #FBF7EE): #006E3B · #C48D25 · #3464A0 · #BF5542 · #87305F. All hard checks PASS. One slot WARN on contrast.
+- The WARNs oblige relief, which is applied: every chart has direct value labels and a Table toggle. Single-series charts use slot 1. No dual axes. Text stays in text tokens.
+
 ## 4. Type (all SIL OFL 1.1, self-hosted woff2 in `frontend/app/fonts/` via `next/font/local`)
 - **Display: Schibsted Grotesk** (variable 400–900). Headings use weight 560 with tracking −0.025em; heroes go to −0.04em. A sturdy, editorial voice.
 - **UI: IBM Plex Sans** 400/500/600. Highly readable at 13px in dense tables, with an engineered tone.
@@ -61,6 +67,13 @@ The shadcn variables are bridged to these tokens, so primitives inherit them.
 | Signal arrivals (moves, alerts, diff reveal, live-run steps) | "ping": scale .96→1 + opacity | 40 ms stagger, max 6 items |
 | Landing | cinematic | hero intro ≤1.5 s (DecryptedText), packets through the architecture diagram, pinned scroll story; Lenis on landing only |
 Only transform and opacity animate. Under `prefers-reduced-motion` everything stops (CSS global rule + `gsap.matchMedia`). Loops (sweep, ticker) pause on hover.
+
+Motion tokens come from **transitions-dev** (`frontend/app/transitions.css`, shared scale: `--duration-*`, `--ease-smooth-out`, `--scale-*`, `--blur-*`).
+They were applied with **transitions-polish**: hover → `--duration-quick`; tabs, toggles, state changes and item arrival → `--duration-fast`; drawer → `--duration-slow` in / `--duration-medium` out;
+modal → 250 ms in / 150 ms out (`.t-modal`); toast → 350 ms in / 250 ms out (`.t-toast`); diff rows → `.t-acc` (250 ms, symmetric);
+confirm/reject → `.t-success-check`; alert arrival → `.t-badge`; stagger 40 ms, capped at 6 items.
+GSAP (`components/motion/`, `components/landing/motion.ts`) covers the hero intro (≤1.4 s), the pinned what→why→do story (desktop), packets along the architecture bus,
+live-run cell pulses, timeline-scrub travel (x + scaleX, never left/width) and chart entrances. React Bits provides DecryptedText (hero) and CountUp (headline stats). Lenis runs on the landing page only.
 
 ## 7. Signature details (unique to RivalWatch)
 1. **Radar sweep** in the top bar that pings (amber) when a new move or alert arrives (`Radar`).
