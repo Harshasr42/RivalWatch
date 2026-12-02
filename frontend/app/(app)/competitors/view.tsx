@@ -225,6 +225,7 @@ export default function CompetitorsView() {
   const list = useResource(() => api.companies(), [epoch]);
   const runs = useResource(() => api.runs(500), [epoch]);
   const [adding, setAdding] = useState(false);
+  const [pickRev, setPickRev] = useState(0); // bumps when the add dialog closes so rows refetch their tracked pages
   const [confirmDel, setConfirmDel] = useState<Company | null>(null);
 
   const lastRun = (id: number) => (runs.state === "ok" ? runs.data.find((r) => r.company_id === id) : undefined);
@@ -252,11 +253,11 @@ export default function CompetitorsView() {
         )}>
         {(xs) => (
           <ul className="space-y-3">
-            {xs.map((c) => <CompanyRow key={c.id} c={c} run={lastRun(c.id)} onSchedule={(s) => update(c, s)} onDelete={() => setConfirmDel(c)} />)}
+            {xs.map((c) => <CompanyRow key={`${c.id}-${pickRev}`} c={c} run={lastRun(c.id)} onSchedule={(s) => update(c, s)} onDelete={() => setConfirmDel(c)} />)}
           </ul>
         )}
       </Load>
-      <AddCompany open={adding} onClose={() => setAdding(false)} onDone={() => { list.reload(); reloadCompanies(); }} />
+      <AddCompany open={adding} onClose={() => { setAdding(false); setPickRev((n) => n + 1); }} onDone={() => { list.reload(); reloadCompanies(); }} />
       <Dialog open={!!confirmDel} onClose={() => setConfirmDel(null)} title={`Delete ${confirmDel?.name ?? ""}?`}
         footer={<><Button onClick={() => setConfirmDel(null)}>Cancel</Button><Button variant="danger" onClick={() => confirmDel && del(confirmDel)}><Trash2 /> Delete</Button></>}>
         <p className="text-sm text-ink-muted">This removes the company, its tracked pages and their snapshots from this workspace. It cannot be undone.</p>
