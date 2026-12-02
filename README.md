@@ -1,0 +1,129 @@
+﻿# RivalWatch
+
+**Evidence-gated competitive intelligence for SaaS teams.**
+
+RivalWatch continuously monitors competitor pricing, product features, positioning, changelogs, and hiring signals across compliant public sources—turning raw changes into citation-backed strategic moves, battlecards, and grounded Q&A routed through human review.
+
+---
+
+## Key Capabilities
+
+- **Zero-Dead-End Multi-Lane Collection & Auto-Discovery:** Enter any competitor domain to automatically discover `robots.txt`-allowed sitemap pages (`/pricing`, `/features`, `/security`, `/enterprise`, `/docs`, `/changelog`), RSS/Atom feeds, and public ATS job boards (**Greenhouse**, **Lever**, **Ashby**). Respects `robots.txt` rules specifically for RivalWatch's user-agent without falsely blocking on `GPTBot` directives.
+- **One-Click Browser Capture (`/browser-capture`):** Includes a Manifest V3 Chrome Extension, JavaScript bookmarklet, and in-app **Manual Snapshot** modal so users can push live rendered DOM from dynamic or restricted pages straight into the pipeline.
+- **Global Multi-Currency Structured Extraction:** Uses **Gemini** + strict **Pydantic** schemas (with local JSON repair and retry-with-repair) to extract multi-currency pricing tiers (`USD`, `EUR`, `INR`, `GBP`, etc.), billing intervals, usage units, feature matrices, and positioning claims with verbatim quotes.
+- **Hybrid Diff Engine:** Combines structural diffing with semantic classification (`added`, `removed`, `modified`, `reworded`), `before_snippet` / `after_snippet` comparisons, and calibrated `impact_severity` (`low`, `medium`, `high`, `critical`).
+- **Evidence Gate & Human-in-the-Loop Review:** Every strategic **Move**, **Battlecard**, **Briefing**, and **Positioning** claim must cite verified `Change` IDs and snapshot timestamps. Official-site changes are marked **`Verified`**, third-party news signals are flagged **`Downgraded`**, and new strategic Moves route to **`Pending`** human review by default.
+- **Grounded "Ask RivalWatch" Q&A:** Answers competitive questions strictly from verified snapshots and changes with clickable inline citations (`[Competitor Pricing, YYYY-MM-DD]`), explicitly refusing to speculate when evidence is missing.
+- **Interactive Sandbox (`SANDBOX` / `DEMO` Workspace):** Pre-seeded 13-week multi-competitor SaaS dataset that runs 100% offline with zero LLM API calls.
+
+---
+
+## Architecture Overview
+
+```text
+RivalWatch/
+├── backend/                  # FastAPI, SQLAlchemy, Playwright/BS4 ingest, Gemini + Pydantic pipeline
+│   ├── rivalwatch/
+│   │   ├── ingest/           # Multi-lane connectors (web, RSS/changelog, ATS jobs, user snapshots) & discovery
+│   │   ├── documents.py      # Unified RawDocument normalization bridge
+│   │   ├── schema.py         # Strict Pydantic extraction schemas (s2)
+│   │   ├── change_detector.py# Hybrid rule + semantic diff engine
+│   │   ├── evidence.py       # Evidence Gate & citation verification
+│   │   ├── ask.py            # Grounded RAG Q&A with inline citations
+│   │   └── api.py            # FastAPI presentation layer
+│   └── tests/                # Pytest unit & integration suite
+├── frontend/                 # Next.js 16 (App Router, TypeScript, Tailwind) dashboard
+├── browser-capture/          # Chrome Manifest V3 extension + bookmarklet for 1-click page capture
+├── evaluation/               # Frozen blind held-out dataset & 3-run benchmark harness
+├── start.cmd / start.ps1     # One-command local launcher
+└── README.md
+```
+
+---
+
+## Quick Start (Local Development)
+
+### Prerequisites
+- **Python 3.11+**
+- **Node.js 20+** and **npm**
+- A **Google Gemini API key** (for live extraction and `Ask RivalWatch`)
+
+### 1. Configure Environment Variables
+Copy `.env.example` to `.env` in the repository root (`RivalWatch/.env`) and add your keys:
+
+```env
+GEMINI_API_KEY=your_gemini_api_key_here
+CAPTURE_TOKEN=rivalwatch-local-123
+```
+
+### 2. One-Command Launch (Windows)
+From the repository root:
+
+```powershell
+.\start.cmd
+```
+
+Or start the backend and frontend manually in two terminals:
+
+#### Terminal 1 — Backend (Port `8000`)
+```bash
+cd backend
+python -m venv .venv
+
+# Windows (PowerShell):
+.\.venv\Scripts\Activate.ps1
+# macOS / Linux:
+# source .venv/bin/activate
+
+pip install -e .
+playwright install chromium
+
+# Optional: seed the offline 13-week Sandbox workspace (0 API calls)
+python -m rivalwatch.demo.seed
+
+# Start FastAPI server
+uvicorn rivalwatch.api:create_app --factory --reload --port 8000
+```
+
+#### Terminal 2 — Frontend (Port `3000`)
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open **[http://localhost:3000](http://localhost:3000)** in your browser.
+
+---
+
+## Using the One-Click Browser Capture Extension
+
+1. Open Chrome and navigate to `chrome://extensions/`.
+2. Enable **Developer mode** (top right).
+3. Click **Load unpacked** and select the `browser-capture/extension` folder.
+4. Pin **RivalWatch Capture** to your toolbar, open **Options**, and enter:
+   - **API URL:** `http://127.0.0.1:8000`
+   - **Capture token:** the same `CAPTURE_TOKEN` set in your `.env` file
+5. Visit any competitor page in Chrome and click **Send to RivalWatch** to push the rendered DOM into your pipeline.
+
+---
+
+## Testing & Evaluation Benchmark
+
+### Run Backend Tests & Linter
+```bash
+cd backend
+pytest -q
+ruff check .
+```
+
+### Run the 3-Run Blind Held-Out Benchmark
+Verifies dataset SHA-256 hashes (zero live network calls during evaluation) and executes 3 independent runs reporting mean and min–max ranges:
+
+```bash
+# Offline smoke check (zero API calls):
+python -m evaluation.run_benchmark --provider fake
+
+# Full evaluation with Gemini (writes evaluation/BENCHMARK.md):
+python -m evaluation.run_benchmark --provider gemini
+```
