@@ -1,0 +1,1473 @@
+{
+  "generated_at": "2026-12-02T14:21:36+00:00",
+  "freeze_verified": true,
+  "freeze_verified_at": "2026-12-02T14:18:41+00:00",
+  "provider": "gemini",
+  "model_id": "gemini-3.5-flash-lite",
+  "embed_model_id": "gemini-embedding-2",
+  "prompt_version": "p3",
+  "schema_version": "s2",
+  "sampling": {
+    "temperature": 0.0,
+    "seed": 42,
+    "seed_supported": null,
+    "draw": [
+      0,
+      1,
+      2
+    ]
+  },
+  "runs": 3,
+  "not_for_paper": false,
+  "split": "blind",
+  "split_label": "blind held-out set",
+  "split_note": "Authored and frozen (fixtures/blind/MANIFEST.sha256, verified before this run) on 2026-12-01 before any Sprint 2 tuning; never used for tuning or design decisions. Caveat: written by the same team/agent that built the system, so it is blind to tuning, not independent of the authors.",
+  "fixture_pages": 13,
+  "params": {
+    "reworded_threshold": 0.84,
+    "pair_threshold": 0.7,
+    "weights": {
+      "evidence": 0.1,
+      "match": 0.1,
+      "retry": 0.3,
+      "self": 0.5
+    },
+    "source": "tuned_params.json",
+    "tuned_at": "2026-12-01T14:19:19+00:00",
+    "tuned_provider": "gemini"
+  },
+  "llm_stats": {
+    "api_calls": 0,
+    "cache_hits": 921,
+    "retries_429_503": 0
+  },
+  "wall_time_s": 174.5,
+  "per_run": [
+    {
+      "run": 0,
+      "extraction": {
+        "micro": {
+          "tp": 101,
+          "fp": 19,
+          "fn": 7,
+          "precision": 0.8417,
+          "recall": 0.9352,
+          "f1": 0.886
+        },
+        "per_field": {
+          "value_proposition": {
+            "tp": 4,
+            "fp": 7,
+            "fn": 0,
+            "precision": 0.3636,
+            "recall": 1.0,
+            "f1": 0.5333
+          },
+          "target_market": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "features": {
+            "tp": 27,
+            "fp": 8,
+            "fn": 2,
+            "precision": 0.7714,
+            "recall": 0.931,
+            "f1": 0.8438
+          },
+          "pricing_tiers": {
+            "tp": 13,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "pricing_tiers.included": {
+            "tp": 34,
+            "fp": 4,
+            "fn": 5,
+            "precision": 0.8947,
+            "recall": 0.8718,
+            "f1": 0.8831
+          },
+          "open_roles": {
+            "tp": 19,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        }
+      },
+      "diff_classification": {
+        "per_class": {
+          "added": {
+            "n": 12,
+            "correct": 12,
+            "accuracy": 1.0
+          },
+          "removed": {
+            "n": 4,
+            "correct": 4,
+            "accuracy": 1.0
+          },
+          "modified": {
+            "n": 3,
+            "correct": 2,
+            "accuracy": 0.6667
+          },
+          "reworded": {
+            "n": 0,
+            "correct": 0,
+            "accuracy": null
+          }
+        },
+        "overall": {
+          "n": 19,
+          "correct": 18,
+          "accuracy": 0.9474
+        },
+        "confusion": {
+          "modified": {
+            "reworded": 1,
+            "modified": 2
+          },
+          "removed": {
+            "removed": 4
+          },
+          "added": {
+            "added": 12
+          }
+        },
+        "rule": "same field + M6 key match; type compared case-insensitively"
+      },
+      "source_lane_coverage": {
+        "lanes": {
+          "home": {
+            "attempted": 4,
+            "status_correct": 4,
+            "coverage": 1.0
+          },
+          "pricing": {
+            "attempted": 4,
+            "status_correct": 4,
+            "coverage": 1.0
+          },
+          "features": {
+            "attempted": 4,
+            "status_correct": 4,
+            "coverage": 1.0
+          },
+          "changelog": {
+            "attempted": 4,
+            "status_correct": 3,
+            "coverage": 0.75
+          },
+          "careers": {
+            "attempted": 4,
+            "status_correct": 4,
+            "coverage": 1.0
+          },
+          "other": {
+            "attempted": 6,
+            "status_correct": 6,
+            "coverage": 1.0
+          }
+        },
+        "lanes_present": 6,
+        "lanes_covered": 6
+      },
+      "evidence_gate": {
+        "available": true,
+        "moves_shown": 8,
+        "hidden_by_gate": 0,
+        "citations": 19,
+        "valid_citations": 19,
+        "citation_validity": 1.0,
+        "moves_fully_cited": 8,
+        "full_citation_rate": 1.0,
+        "eval_db": "data\\eval\\tier2-blind-bench-d0-1796221295.db"
+      }
+    },
+    {
+      "run": 1,
+      "extraction": {
+        "micro": {
+          "tp": 101,
+          "fp": 19,
+          "fn": 7,
+          "precision": 0.8417,
+          "recall": 0.9352,
+          "f1": 0.886
+        },
+        "per_field": {
+          "value_proposition": {
+            "tp": 4,
+            "fp": 7,
+            "fn": 0,
+            "precision": 0.3636,
+            "recall": 1.0,
+            "f1": 0.5333
+          },
+          "target_market": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "features": {
+            "tp": 27,
+            "fp": 8,
+            "fn": 2,
+            "precision": 0.7714,
+            "recall": 0.931,
+            "f1": 0.8438
+          },
+          "pricing_tiers": {
+            "tp": 13,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "pricing_tiers.included": {
+            "tp": 34,
+            "fp": 4,
+            "fn": 5,
+            "precision": 0.8947,
+            "recall": 0.8718,
+            "f1": 0.8831
+          },
+          "open_roles": {
+            "tp": 19,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        }
+      },
+      "diff_classification": {
+        "per_class": {
+          "added": {
+            "n": 12,
+            "correct": 12,
+            "accuracy": 1.0
+          },
+          "removed": {
+            "n": 4,
+            "correct": 4,
+            "accuracy": 1.0
+          },
+          "modified": {
+            "n": 3,
+            "correct": 2,
+            "accuracy": 0.6667
+          },
+          "reworded": {
+            "n": 0,
+            "correct": 0,
+            "accuracy": null
+          }
+        },
+        "overall": {
+          "n": 19,
+          "correct": 18,
+          "accuracy": 0.9474
+        },
+        "confusion": {
+          "modified": {
+            "reworded": 1,
+            "modified": 2
+          },
+          "removed": {
+            "removed": 4
+          },
+          "added": {
+            "added": 12
+          }
+        },
+        "rule": "same field + M6 key match; type compared case-insensitively"
+      },
+      "source_lane_coverage": {
+        "lanes": {
+          "home": {
+            "attempted": 4,
+            "status_correct": 4,
+            "coverage": 1.0
+          },
+          "pricing": {
+            "attempted": 4,
+            "status_correct": 4,
+            "coverage": 1.0
+          },
+          "features": {
+            "attempted": 4,
+            "status_correct": 4,
+            "coverage": 1.0
+          },
+          "changelog": {
+            "attempted": 4,
+            "status_correct": 3,
+            "coverage": 0.75
+          },
+          "careers": {
+            "attempted": 4,
+            "status_correct": 4,
+            "coverage": 1.0
+          },
+          "other": {
+            "attempted": 6,
+            "status_correct": 6,
+            "coverage": 1.0
+          }
+        },
+        "lanes_present": 6,
+        "lanes_covered": 6
+      },
+      "evidence_gate": {
+        "available": true,
+        "moves_shown": 8,
+        "hidden_by_gate": 0,
+        "citations": 19,
+        "valid_citations": 19,
+        "citation_validity": 1.0,
+        "moves_fully_cited": 8,
+        "full_citation_rate": 1.0,
+        "eval_db": "data\\eval\\tier2-blind-bench-d1-1796221295.db"
+      }
+    },
+    {
+      "run": 2,
+      "extraction": {
+        "micro": {
+          "tp": 101,
+          "fp": 19,
+          "fn": 7,
+          "precision": 0.8417,
+          "recall": 0.9352,
+          "f1": 0.886
+        },
+        "per_field": {
+          "value_proposition": {
+            "tp": 4,
+            "fp": 7,
+            "fn": 0,
+            "precision": 0.3636,
+            "recall": 1.0,
+            "f1": 0.5333
+          },
+          "target_market": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "features": {
+            "tp": 27,
+            "fp": 8,
+            "fn": 2,
+            "precision": 0.7714,
+            "recall": 0.931,
+            "f1": 0.8438
+          },
+          "pricing_tiers": {
+            "tp": 13,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "pricing_tiers.included": {
+            "tp": 34,
+            "fp": 4,
+            "fn": 5,
+            "precision": 0.8947,
+            "recall": 0.8718,
+            "f1": 0.8831
+          },
+          "open_roles": {
+            "tp": 19,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        }
+      },
+      "diff_classification": {
+        "per_class": {
+          "added": {
+            "n": 12,
+            "correct": 12,
+            "accuracy": 1.0
+          },
+          "removed": {
+            "n": 4,
+            "correct": 4,
+            "accuracy": 1.0
+          },
+          "modified": {
+            "n": 3,
+            "correct": 2,
+            "accuracy": 0.6667
+          },
+          "reworded": {
+            "n": 0,
+            "correct": 0,
+            "accuracy": null
+          }
+        },
+        "overall": {
+          "n": 19,
+          "correct": 18,
+          "accuracy": 0.9474
+        },
+        "confusion": {
+          "modified": {
+            "reworded": 1,
+            "modified": 2
+          },
+          "removed": {
+            "removed": 4
+          },
+          "added": {
+            "added": 12
+          }
+        },
+        "rule": "same field + M6 key match; type compared case-insensitively"
+      },
+      "source_lane_coverage": {
+        "lanes": {
+          "home": {
+            "attempted": 4,
+            "status_correct": 4,
+            "coverage": 1.0
+          },
+          "pricing": {
+            "attempted": 4,
+            "status_correct": 4,
+            "coverage": 1.0
+          },
+          "features": {
+            "attempted": 4,
+            "status_correct": 4,
+            "coverage": 1.0
+          },
+          "changelog": {
+            "attempted": 4,
+            "status_correct": 3,
+            "coverage": 0.75
+          },
+          "careers": {
+            "attempted": 4,
+            "status_correct": 4,
+            "coverage": 1.0
+          },
+          "other": {
+            "attempted": 6,
+            "status_correct": 6,
+            "coverage": 1.0
+          }
+        },
+        "lanes_present": 6,
+        "lanes_covered": 6
+      },
+      "evidence_gate": {
+        "available": true,
+        "moves_shown": 8,
+        "hidden_by_gate": 0,
+        "citations": 19,
+        "valid_citations": 19,
+        "citation_validity": 1.0,
+        "moves_fully_cited": 8,
+        "full_citation_rate": 1.0,
+        "eval_db": "data\\eval\\tier2-blind-bench-d2-1796221296.db"
+      }
+    }
+  ],
+  "aggregate": {
+    "run": {
+      "mean": 1,
+      "min": 0,
+      "max": 2,
+      "values": [
+        0,
+        1,
+        2
+      ],
+      "n": 3
+    },
+    "extraction.micro.tp": {
+      "mean": 101,
+      "min": 101,
+      "max": 101,
+      "values": [
+        101,
+        101,
+        101
+      ],
+      "n": 3
+    },
+    "extraction.micro.fp": {
+      "mean": 19,
+      "min": 19,
+      "max": 19,
+      "values": [
+        19,
+        19,
+        19
+      ],
+      "n": 3
+    },
+    "extraction.micro.fn": {
+      "mean": 7,
+      "min": 7,
+      "max": 7,
+      "values": [
+        7,
+        7,
+        7
+      ],
+      "n": 3
+    },
+    "extraction.micro.precision": {
+      "mean": 0.8417,
+      "min": 0.8417,
+      "max": 0.8417,
+      "values": [
+        0.8417,
+        0.8417,
+        0.8417
+      ],
+      "n": 3
+    },
+    "extraction.micro.recall": {
+      "mean": 0.9352,
+      "min": 0.9352,
+      "max": 0.9352,
+      "values": [
+        0.9352,
+        0.9352,
+        0.9352
+      ],
+      "n": 3
+    },
+    "extraction.micro.f1": {
+      "mean": 0.886,
+      "min": 0.886,
+      "max": 0.886,
+      "values": [
+        0.886,
+        0.886,
+        0.886
+      ],
+      "n": 3
+    },
+    "extraction.per_field.value_proposition.tp": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "extraction.per_field.value_proposition.fp": {
+      "mean": 7,
+      "min": 7,
+      "max": 7,
+      "values": [
+        7,
+        7,
+        7
+      ],
+      "n": 3
+    },
+    "extraction.per_field.value_proposition.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "extraction.per_field.value_proposition.precision": {
+      "mean": 0.3636,
+      "min": 0.3636,
+      "max": 0.3636,
+      "values": [
+        0.3636,
+        0.3636,
+        0.3636
+      ],
+      "n": 3
+    },
+    "extraction.per_field.value_proposition.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "extraction.per_field.value_proposition.f1": {
+      "mean": 0.5333,
+      "min": 0.5333,
+      "max": 0.5333,
+      "values": [
+        0.5333,
+        0.5333,
+        0.5333
+      ],
+      "n": 3
+    },
+    "extraction.per_field.target_market.tp": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "extraction.per_field.target_market.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "extraction.per_field.target_market.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "extraction.per_field.target_market.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "extraction.per_field.target_market.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "extraction.per_field.target_market.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "extraction.per_field.features.tp": {
+      "mean": 27,
+      "min": 27,
+      "max": 27,
+      "values": [
+        27,
+        27,
+        27
+      ],
+      "n": 3
+    },
+    "extraction.per_field.features.fp": {
+      "mean": 8,
+      "min": 8,
+      "max": 8,
+      "values": [
+        8,
+        8,
+        8
+      ],
+      "n": 3
+    },
+    "extraction.per_field.features.fn": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "extraction.per_field.features.precision": {
+      "mean": 0.7714,
+      "min": 0.7714,
+      "max": 0.7714,
+      "values": [
+        0.7714,
+        0.7714,
+        0.7714
+      ],
+      "n": 3
+    },
+    "extraction.per_field.features.recall": {
+      "mean": 0.931,
+      "min": 0.931,
+      "max": 0.931,
+      "values": [
+        0.931,
+        0.931,
+        0.931
+      ],
+      "n": 3
+    },
+    "extraction.per_field.features.f1": {
+      "mean": 0.8438,
+      "min": 0.8438,
+      "max": 0.8438,
+      "values": [
+        0.8438,
+        0.8438,
+        0.8438
+      ],
+      "n": 3
+    },
+    "extraction.per_field.pricing_tiers.tp": {
+      "mean": 13,
+      "min": 13,
+      "max": 13,
+      "values": [
+        13,
+        13,
+        13
+      ],
+      "n": 3
+    },
+    "extraction.per_field.pricing_tiers.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "extraction.per_field.pricing_tiers.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "extraction.per_field.pricing_tiers.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "extraction.per_field.pricing_tiers.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "extraction.per_field.pricing_tiers.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "extraction.per_field.pricing_tiers.included.tp": {
+      "mean": 34,
+      "min": 34,
+      "max": 34,
+      "values": [
+        34,
+        34,
+        34
+      ],
+      "n": 3
+    },
+    "extraction.per_field.pricing_tiers.included.fp": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "extraction.per_field.pricing_tiers.included.fn": {
+      "mean": 5,
+      "min": 5,
+      "max": 5,
+      "values": [
+        5,
+        5,
+        5
+      ],
+      "n": 3
+    },
+    "extraction.per_field.pricing_tiers.included.precision": {
+      "mean": 0.8947,
+      "min": 0.8947,
+      "max": 0.8947,
+      "values": [
+        0.8947,
+        0.8947,
+        0.8947
+      ],
+      "n": 3
+    },
+    "extraction.per_field.pricing_tiers.included.recall": {
+      "mean": 0.8718,
+      "min": 0.8718,
+      "max": 0.8718,
+      "values": [
+        0.8718,
+        0.8718,
+        0.8718
+      ],
+      "n": 3
+    },
+    "extraction.per_field.pricing_tiers.included.f1": {
+      "mean": 0.8831,
+      "min": 0.8831,
+      "max": 0.8831,
+      "values": [
+        0.8831,
+        0.8831,
+        0.8831
+      ],
+      "n": 3
+    },
+    "extraction.per_field.open_roles.tp": {
+      "mean": 19,
+      "min": 19,
+      "max": 19,
+      "values": [
+        19,
+        19,
+        19
+      ],
+      "n": 3
+    },
+    "extraction.per_field.open_roles.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "extraction.per_field.open_roles.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "extraction.per_field.open_roles.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "extraction.per_field.open_roles.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "extraction.per_field.open_roles.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "diff_classification.per_class.added.n": {
+      "mean": 12,
+      "min": 12,
+      "max": 12,
+      "values": [
+        12,
+        12,
+        12
+      ],
+      "n": 3
+    },
+    "diff_classification.per_class.added.correct": {
+      "mean": 12,
+      "min": 12,
+      "max": 12,
+      "values": [
+        12,
+        12,
+        12
+      ],
+      "n": 3
+    },
+    "diff_classification.per_class.added.accuracy": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "diff_classification.per_class.removed.n": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "diff_classification.per_class.removed.correct": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "diff_classification.per_class.removed.accuracy": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "diff_classification.per_class.modified.n": {
+      "mean": 3,
+      "min": 3,
+      "max": 3,
+      "values": [
+        3,
+        3,
+        3
+      ],
+      "n": 3
+    },
+    "diff_classification.per_class.modified.correct": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "diff_classification.per_class.modified.accuracy": {
+      "mean": 0.6667,
+      "min": 0.6667,
+      "max": 0.6667,
+      "values": [
+        0.6667,
+        0.6667,
+        0.6667
+      ],
+      "n": 3
+    },
+    "diff_classification.per_class.reworded.n": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "diff_classification.per_class.reworded.correct": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "diff_classification.overall.n": {
+      "mean": 19,
+      "min": 19,
+      "max": 19,
+      "values": [
+        19,
+        19,
+        19
+      ],
+      "n": 3
+    },
+    "diff_classification.overall.correct": {
+      "mean": 18,
+      "min": 18,
+      "max": 18,
+      "values": [
+        18,
+        18,
+        18
+      ],
+      "n": 3
+    },
+    "diff_classification.overall.accuracy": {
+      "mean": 0.9474,
+      "min": 0.9474,
+      "max": 0.9474,
+      "values": [
+        0.9474,
+        0.9474,
+        0.9474
+      ],
+      "n": 3
+    },
+    "diff_classification.confusion.modified.reworded": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "diff_classification.confusion.modified.modified": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "diff_classification.confusion.removed.removed": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "diff_classification.confusion.added.added": {
+      "mean": 12,
+      "min": 12,
+      "max": 12,
+      "values": [
+        12,
+        12,
+        12
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes.home.attempted": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes.home.status_correct": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes.home.coverage": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes.pricing.attempted": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes.pricing.status_correct": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes.pricing.coverage": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes.features.attempted": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes.features.status_correct": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes.features.coverage": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes.changelog.attempted": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes.changelog.status_correct": {
+      "mean": 3,
+      "min": 3,
+      "max": 3,
+      "values": [
+        3,
+        3,
+        3
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes.changelog.coverage": {
+      "mean": 0.75,
+      "min": 0.75,
+      "max": 0.75,
+      "values": [
+        0.75,
+        0.75,
+        0.75
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes.careers.attempted": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes.careers.status_correct": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes.careers.coverage": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes.other.attempted": {
+      "mean": 6,
+      "min": 6,
+      "max": 6,
+      "values": [
+        6,
+        6,
+        6
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes.other.status_correct": {
+      "mean": 6,
+      "min": 6,
+      "max": 6,
+      "values": [
+        6,
+        6,
+        6
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes.other.coverage": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes_present": {
+      "mean": 6,
+      "min": 6,
+      "max": 6,
+      "values": [
+        6,
+        6,
+        6
+      ],
+      "n": 3
+    },
+    "source_lane_coverage.lanes_covered": {
+      "mean": 6,
+      "min": 6,
+      "max": 6,
+      "values": [
+        6,
+        6,
+        6
+      ],
+      "n": 3
+    },
+    "evidence_gate.moves_shown": {
+      "mean": 8,
+      "min": 8,
+      "max": 8,
+      "values": [
+        8,
+        8,
+        8
+      ],
+      "n": 3
+    },
+    "evidence_gate.hidden_by_gate": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "evidence_gate.citations": {
+      "mean": 19,
+      "min": 19,
+      "max": 19,
+      "values": [
+        19,
+        19,
+        19
+      ],
+      "n": 3
+    },
+    "evidence_gate.valid_citations": {
+      "mean": 19,
+      "min": 19,
+      "max": 19,
+      "values": [
+        19,
+        19,
+        19
+      ],
+      "n": 3
+    },
+    "evidence_gate.citation_validity": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "evidence_gate.moves_fully_cited": {
+      "mean": 8,
+      "min": 8,
+      "max": 8,
+      "values": [
+        8,
+        8,
+        8
+      ],
+      "n": 3
+    },
+    "evidence_gate.full_citation_rate": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    }
+  }
+}
