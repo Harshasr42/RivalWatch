@@ -15,11 +15,12 @@ import logging
 import sys
 import time
 
+from sqlalchemy import select
+
 from rivalwatch import moves, store
 from rivalwatch.change_detector import ChangeDetector
 from rivalwatch.config import ROOT, get_settings
 from rivalwatch.schema import PROMPT_VERSION, SCHEMA_VERSION, Profile
-from sqlalchemy import select
 
 from . import gt
 from .eval_tier2 import _build_world, moves_gt
