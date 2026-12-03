@@ -133,7 +133,7 @@ export type Positioning = {
   they_have_you_dont: Record<string, { feature: string; evidence: string; url: string }[]>;
   only_you: { feature: string; evidence: string; url: string }[];
   pricing_ladder: { company: number | "baseline"; company_name: string; tier: string; price: number | null; currency: string | null; period: string | null; monthly_price: number | null; custom: boolean; evidence: string; url: string }[];
-  target_market_overlap: Record<string, { score: number; method: string; level: string; yours: { value: string; evidence: string; url: string } | null; theirs: { value: string; evidence: string; url: string } | null }>;
+  target_market_overlap: Record<string, { score: number | null; method: string; level: string; yours: { value: string; evidence: string; url: string } | null; theirs: { value: string; evidence: string; url: string } | null }>;
 };
 
 export type HiringSummary = {

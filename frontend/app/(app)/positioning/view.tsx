@@ -152,8 +152,8 @@ export default function PositioningView() {
                   <li key={cid} className="grid gap-3 md:grid-cols-[10rem_minmax(0,1fr)]">
                     <div>
                       <p className="text-sm font-medium">{p.companies[cid]}</p>
-                      <div className="mt-1.5 h-2 rounded-r-[4px] bg-line/60"><div className="h-full rounded-r-[4px] bg-[var(--rw-viz-1)]" style={{ width: `${o.score * 100}%` }} /></div>
-                      <p className="mt-1 font-mono text-2xs text-ink-muted">{o.level} · {o.score.toFixed(2)} {o.method}</p>
+                      <div className="mt-1.5 h-2 rounded-r-[4px] bg-line/60"><div className="h-full rounded-r-[4px] bg-[var(--rw-viz-1)]" style={{ width: `${(o.score ?? 0) * 100}%` }} /></div>
+                      <p className="mt-1 font-mono text-2xs text-ink-muted">{o.level} · {o.score == null ? "—" : o.score.toFixed(2)} {o.method}</p>
                     </div>
                     <div className="grid gap-2 sm:grid-cols-2">
                       {o.yours ? <EvidenceClipping excerpt={o.yours.evidence} url={`you · ${host(o.yours.url)}`} fetchedAt="target market" /> : <p className="text-xs text-ink-faint">Your target market is not stated.</p>}
