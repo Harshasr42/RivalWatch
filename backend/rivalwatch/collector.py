@@ -109,7 +109,8 @@ class Collector:
 
     def __enter__(self) -> Collector:
         self._pw = sync_playwright().start()
-        self._browser = self._pw.chromium.launch(headless=True, args=["--disable-dev-shm-usage"])
+        self._browser = self._pw.chromium.launch(headless=True, args=[
+            "--disable-dev-shm-usage", "--disable-gpu", "--no-zygote", "--renderer-process-limit=1", "--disable-extensions"])
         return self
 
     def __exit__(self, *exc) -> None:

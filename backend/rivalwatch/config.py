@@ -50,7 +50,7 @@ class Settings(BaseSettings):
 
     @property
     def db_url(self) -> str:
-        return self.database_url or f"sqlite:///{(self.data_dir / 'rivalwatch.db').as_posix()}"
+        return self.database_url.strip() or f"sqlite:///{(self.data_dir / 'rivalwatch.db').as_posix()}"
 
     @property
     def screenshot_dir(self) -> Path:

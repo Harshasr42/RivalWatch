@@ -1,7 +1,7 @@
-﻿// Typed client for the RivalWatch API. Every call returns a Result; nothing throws to the UI.
+// Typed client for the RivalWatch API. Every call returns a Result; nothing throws to the UI.
 import type * as T from "./types";
 
-export const API = "https://rivalwatch-4oxl.onrender.com";
+export const API = (process.env.NEXT_PUBLIC_API_URL || "https://rivalwatch-4oxl.onrender.com").replace(/\/$/, "");
 
 export type Result<V> = { ok: true; data: V } | { ok: false; error: string; status?: number };
 
@@ -35,7 +35,7 @@ async function call<V>(path: string, init?: RequestInit & { json?: unknown }, re
     }
     return { ok: true, data: (r.status === 204 ? null : await r.json()) as V };
   } catch (e) {
-    return { ok: false, error: `The RivalWatch API is unreachable at ${API}. Is the backend running? (${e instanceof Error ? e.message : String(e)})` };
+    return { ok: false, error: `The RivalWatch API is unreachable at ${API}. Is the backend running? (A sleeping free Render instance takes ~50 s to wake: retry shortly.) (${e instanceof Error ? e.message : String(e)})` };
   }
 }
 

@@ -1,6 +1,7 @@
 """Data layer: SQLite snapshot store (SQLAlchemy 2.0, Postgres-ready)."""
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 
 from sqlalchemy import (
@@ -19,7 +20,14 @@ from sqlalchemy import (
     select,
     text,
 )
+from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
+
+
+@compiles(String, "postgresql")
+def _pg_unbounded(_type, _compiler, **_kw) -> str:
+    """SQLite ignores VARCHAR lengths; Postgres would reject long scraped titles/URLs. Keep SQLite's behaviour."""
+    return "TEXT"
 
 
 def now() -> datetime:
@@ -358,7 +366,12 @@ def make_session_factory(db_url: str) -> sessionmaker[Session]:
         from pathlib import Path
 
         Path(db_url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
-    engine = create_engine(db_url, connect_args={"check_same_thread": False} if db_url.startswith("sqlite") else {})
+    # Neon/Render hand out postgres:// or postgresql://; SQLAlchemy 2.1 maps those to psycopg v3, which isn't installed.
+    db_url = re.sub(r"^postgres(ql)?(\+psycopg)?://", "postgresql+psycopg2://", db_url)
+    if db_url.startswith("sqlite"):
+        engine = create_engine(db_url, connect_args={"check_same_thread": False})
+    else:  # hosted Postgres drops idle connections: test before use, recycle periodically
+        engine = create_engine(db_url, pool_pre_ping=True, pool_recycle=300)
     if db_url.startswith("sqlite"):
         @event.listens_for(engine, "connect")
         def _pragmas(conn, _):
