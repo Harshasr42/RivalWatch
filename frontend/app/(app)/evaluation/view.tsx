@@ -5,7 +5,7 @@ import { ChartFrame, DataTable, Legend, MetricBars } from "@/components/rw/chart
 import { Badge, Empty, Load, PageHeader, Panel, Stat } from "@/components/rw/ui";
 import { api } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
-import type { Agg, EvalResults } from "@/lib/types";
+import type { Agg, EvalResults, EvalStatus } from "@/lib/types";
 import { useResource } from "@/lib/use-resource";
 
 const FIELDS: [string, string][] = [["value_proposition", "Value proposition"], ["target_market", "Target market"], ["features", "Features"], ["pricing_tiers", "Pricing tiers"], ["pricing_tiers.included", "Plan inclusions"], ["open_roles", "Open roles"]];
@@ -98,6 +98,27 @@ function Body({ r }: { r: EvalResults }) {
   );
 }
 
+/** Says out loud when the numbers below cannot be quoted yet: unsigned ground truth, or a run older than the shipped prompt/schema. */
+function TrustBanner({ s }: { s: EvalStatus }) {
+  if (s.signoff.complete && !s.stale) return null;
+  const g = s.generated_on, c = s.current;
+  return (
+    <div role="status" className="mb-6 flex items-start gap-3 rounded-lg border border-evidence/50 bg-evidence/10 p-4 text-sm">
+      <AlertTriangle className="mt-0.5 size-5 shrink-0 text-evidence" aria-hidden />
+      <div className="space-y-2">
+        {!s.signoff.complete ? (
+          <p><strong>Not yet quotable in the paper.</strong> {s.signoff.readable
+            ? `Ground-truth sign-off: ${s.signoff.reviewers} of ${s.signoff.reviewers_total} reviewers, ${s.signoff.rows} of ${s.signoff.rows_total} per-page rows reviewed (${s.signoff.doc}).`
+            : `${s.signoff.doc} could not be read, so ground truth is treated as not signed off.`}</p>
+        ) : null}
+        {s.stale ? (
+          <p><strong>Stale results.</strong> These numbers were generated on prompt/schema {g.prompt_version}/{g.schema_version}, but the code is now {c.prompt_version}/{c.schema_version}, so they do not describe the shipped code. Re-run <code className="font-mono text-xs">python -m evaluation.evaluate</code> (needs GEMINI_API_KEY).</p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export default function EvaluationView() {
   const { epoch } = useApp();
   const r = useResource(() => api.evaluation(), [epoch]);
@@ -105,7 +126,7 @@ export default function EvaluationView() {
     <div>
       <PageHeader code="System · evaluation" title="Evaluation" lead="Measured results of the pipeline on hand-labelled fixture sites. Only real-model runs count. Paper numbers come from the blind held-out set, frozen before tuning." />
       <Load r={r} rows={6} empty={(d) => d.available ? null : <Empty title="No evaluation results yet"><code className="font-mono text-xs">{d.hint}</code></Empty>}>
-        {(d) => (d.available ? <Body r={d.results} /> : null)}
+        {(d) => (d.available ? <><TrustBanner s={d.status} /><Body r={d.results} /></> : null)}
       </Load>
     </div>
   );

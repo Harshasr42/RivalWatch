@@ -30,6 +30,7 @@ from .change_detector import MEANINGFUL
 from .config import ROOT, Settings, get_settings
 from .discovery import discover, normalize_url
 from .errors import Err
+from .eval_status import evaluation_status
 from .external.service import router as external_router
 from .ingest import UserSnapshotConnector, discover_competitor_sources
 from .ingest.discover import _kind_of
@@ -613,9 +614,10 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
         if not p.exists():
             return {"available": False, "hint": "Run: backend\\.venv\\Scripts\\python -m evaluation.evaluate"}
         try:
-            return {"available": True, "results": json.loads(p.read_text("utf-8"))}
+            results = json.loads(p.read_text("utf-8"))
         except (OSError, json.JSONDecodeError) as e:
             raise HTTPException(500, f"results.json unreadable: {e}") from None
+        return {"available": True, "results": results, "status": evaluation_status(p.parent, results)}
 
     for r in (moves.router, positioning.router, battlecards.router, visual_diff.router, hiring.router,
               briefing.router, alerts.router, ask.router, competitor_discovery.router, external_router, analytics.router):

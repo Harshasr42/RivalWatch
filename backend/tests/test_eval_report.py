@@ -2,7 +2,13 @@
 
 import json
 
-from evaluation.report import SIGNOFF_DOC, _current_versions, _status_block, _timing_line, signoff_complete, signoff_status
+from evaluation.report import _status_block, _timing_line
+from fastapi.testclient import TestClient
+
+from rivalwatch.api import create_app
+from rivalwatch.config import Settings
+from rivalwatch.eval_status import SIGNOFF_DOC, evaluation_status, signoff_complete, signoff_status
+from rivalwatch.schema import PROMPT_VERSION, SCHEMA_VERSION
 
 ROW = "| {page} | blind | ☐ | ☐ | n/a | ☐ | ☐ | ☐ | {who} | |"
 
@@ -43,13 +49,31 @@ def test_missing_or_sectionless_checklist_is_never_signed_off(tmp_path):
 
 def test_stale_prompt_version_is_flagged_and_current_is_not(tmp_path):
     _doc(tmp_path, [("A", False)], [])
-    cur = _current_versions()
-    assert cur is not None
     stale = {"prompt_version": "p0", "schema_version": "s0"}
-    fresh = {"prompt_version": cur[0], "schema_version": cur[1]}
+    fresh = {"prompt_version": PROMPT_VERSION, "schema_version": SCHEMA_VERSION}
     text = "\n".join(_status_block(tmp_path, [("Blind", stale), ("Dev", fresh)]))
     assert "STALE — Blind" in text and "STALE — Dev" not in text
     assert "NOT YET QUOTABLE" in text
+
+
+def test_evaluation_status_reports_staleness_and_signoff(tmp_path):
+    _doc(tmp_path, [("A", True), ("B", False)], [])
+    stale = evaluation_status(tmp_path, {"prompt_version": "p0", "schema_version": "s0"})
+    assert stale["stale"] is True and stale["generated_on"] == {"prompt_version": "p0", "schema_version": "s0"}
+    sign = stale["signoff"]
+    assert sign["complete"] is False and (sign["reviewers"], sign["reviewers_total"]) == (1, 2)
+    fresh = evaluation_status(tmp_path, {"prompt_version": PROMPT_VERSION, "schema_version": SCHEMA_VERSION})
+    assert fresh["stale"] is False and fresh["current"] == {"prompt_version": PROMPT_VERSION, "schema_version": SCHEMA_VERSION}
+
+
+def test_evaluation_route_carries_the_status(tmp_path):
+    settings = Settings(_env_file=None, data_dir=tmp_path, gemini_api_key="")
+    body = TestClient(create_app(settings, start_scheduler=False, use_env_llm=False)).get("/evaluation").json()
+    assert body["available"] is True
+    r, s = body["results"], body["status"]
+    assert s["stale"] == ((r["prompt_version"], r["schema_version"]) != (PROMPT_VERSION, SCHEMA_VERSION))
+    assert s["signoff"]["complete"] == signoff_complete(s["signoff"])
+    assert s["generated_on"] == {"prompt_version": r["prompt_version"], "schema_version": r["schema_version"]}
 
 
 def test_timing_comes_from_per_draw_and_missing_is_reported_not_zero():

@@ -201,7 +201,14 @@ export type Settings = {
 };
 
 export type Agg = { mean: number; min: number; max: number; values: number[]; n: number };
-export type Evaluation = { available: false; hint: string } | { available: true; results: EvalResults };
+/** Whether the numbers can be quoted: ground-truth sign-off (from GROUND_TRUTH_REVIEW.md) and prompt/schema match with the code. */
+export type EvalStatus = {
+  signoff: { readable: boolean; error: string | null; reviewers: number; reviewers_total: number; rows: number; rows_total: number; complete: boolean; doc: string };
+  generated_on: { prompt_version: string | null; schema_version: string | null };
+  current: { prompt_version: string; schema_version: string };
+  stale: boolean;
+};
+export type Evaluation = { available: false; hint: string } | { available: true; results: EvalResults; status: EvalStatus };
 export type EvalResults = {
   generated_at: string; provider: string; model_id: string; embed_model_id: string; prompt_version: string; draws: number;
   not_for_paper: boolean; split: string; split_label: string; split_note: string; model_note?: string;

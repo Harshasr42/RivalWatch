@@ -20,6 +20,7 @@ from sqlalchemy import select
 from rivalwatch import moves, store
 from rivalwatch.change_detector import ChangeDetector
 from rivalwatch.config import ROOT, get_settings
+from rivalwatch.eval_status import SIGNOFF_DOC, signoff_complete, signoff_status
 from rivalwatch.schema import PROMPT_VERSION, SCHEMA_VERSION, Profile
 
 from . import gt
@@ -36,7 +37,6 @@ from .evaluate import (
 )
 from .fixture_server import FixtureServer
 from .freeze import verify
-from .report import SIGNOFF_DOC, signoff_complete, signoff_status
 
 SPLIT = "blind"
 RUNS = 3

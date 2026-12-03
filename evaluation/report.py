@@ -3,11 +3,11 @@ not blind). Every LLM-dependent number is shown as mean (min-max) over the indep
 from __future__ import annotations
 
 import json
-import re
 import statistics
 from pathlib import Path
 
-SIGNOFF_DOC = "GROUND_TRUTH_REVIEW.md"
+from rivalwatch.eval_status import SIGNOFF_DOC, signoff_complete, signoff_status
+from rivalwatch.schema import PROMPT_VERSION, SCHEMA_VERSION
 
 DISCUSSION = [
     "**F1 - Hybrid vs rule-only is a precision/recall trade-off, not a free win.** The semantic layer removes false "
@@ -56,34 +56,6 @@ DISCUSSION = [
 ]
 
 
-def signoff_status(eval_dir: Path) -> dict:
-    """Ground-truth sign-off as written in GROUND_TRUTH_REVIEW.md (the single source of truth).
-
-    Approval is never inferred: an unreadable file or a missing sign-off section counts as not signed off."""
-    try:
-        text = (eval_dir / SIGNOFF_DOC).read_text("utf-8")
-    except OSError as exc:
-        return {"readable": False, "error": str(exc), "reviewers": 0, "reviewers_total": 0, "rows": 0, "rows_total": 0}
-    section = text.split("## Sign-off", 1)[1] if "## Sign-off" in text else ""
-    boxes = re.findall(r"^- \[( |x|X)\] ", section, flags=re.M)
-    # Per-page table rows look like `| ledgerly/home | tuning | ☐ | … | <initials / date> | <notes> |`.
-    rows = [ln.split("|") for ln in text.splitlines() if re.match(r"\|\s*\w+/\w+", ln)]
-    return {"readable": True, "error": None, "reviewers": sum(b != " " for b in boxes), "reviewers_total": len(boxes),
-            "rows": sum(len(c) > 10 and bool(c[9].strip()) for c in rows), "rows_total": len(rows)}
-
-
-def signoff_complete(s: dict) -> bool:
-    return s["readable"] and s["reviewers_total"] > 0 and s["reviewers"] == s["reviewers_total"]
-
-
-def _current_versions() -> tuple[str, str] | None:
-    try:
-        from rivalwatch.schema import PROMPT_VERSION, SCHEMA_VERSION
-    except ImportError:
-        return None
-    return PROMPT_VERSION, SCHEMA_VERSION
-
-
 def _status_block(eval_dir: Path, runs: list[tuple[str, dict]]) -> list[str]:
     """Blockquote warnings shown above every table: sign-off state and prompt/schema staleness."""
     s = signoff_status(eval_dir)
@@ -99,27 +71,24 @@ def _status_block(eval_dir: Path, runs: list[tuple[str, dict]]) -> list[str]:
     else:
         L.append(f"> Ground-truth sign-off complete: {s['reviewers']} of {s['reviewers_total']} reviewers "
                  f"(`{SIGNOFF_DOC}`).")
-    cur = _current_versions()
-    if cur is None:
-        L += ["> Could not import `rivalwatch.schema`, so prompt/schema staleness was **not checked**."]
-    else:
-        stale = [(t, r) for t, r in runs if (r["prompt_version"], r["schema_version"]) != cur]
-        for t, r in stale:
-            L.append(f"> **STALE — {t}:** generated on prompt/schema `{r['prompt_version']}/{r['schema_version']}`, but the "
-                     f"code is now `{cur[0]}/{cur[1]}`. These numbers do not describe the shipped code. Re-run "
-                     "`backend/.venv/Scripts/python -m evaluation.evaluate` (needs `GEMINI_API_KEY`) before quoting them.")
-        bench = eval_dir / "benchmark.json"
-        if stale and bench.exists():
-            try:
-                b = json.loads(bench.read_text("utf-8"))
-            except (OSError, json.JSONDecodeError) as exc:
-                L.append(f"> `benchmark.json` exists but could not be read ({exc}).")
-            else:
-                if (b.get("prompt_version"), b.get("schema_version")) == cur and not b.get("not_for_paper"):
-                    L.append(f"> `BENCHMARK.md` (generated {b['generated_at']}) was run later on the current `{cur[0]}/{cur[1]}` "
-                             "and covers extraction, diff classification, Evidence Gate and lane coverage. Its extraction "
-                             "figures differ from the tables below because the two runs used different prompt versions; "
-                             "for those metrics use BENCHMARK.md, subject to the same sign-off.")
+    cur = (PROMPT_VERSION, SCHEMA_VERSION)
+    stale = [(t, r) for t, r in runs if (r["prompt_version"], r["schema_version"]) != cur]
+    for t, r in stale:
+        L.append(f"> **STALE — {t}:** generated on prompt/schema `{r['prompt_version']}/{r['schema_version']}`, but the "
+                 f"code is now `{cur[0]}/{cur[1]}`. These numbers do not describe the shipped code. Re-run "
+                 "`backend/.venv/Scripts/python -m evaluation.evaluate` (needs `GEMINI_API_KEY`) before quoting them.")
+    bench = eval_dir / "benchmark.json"
+    if stale and bench.exists():
+        try:
+            b = json.loads(bench.read_text("utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            L.append(f"> `benchmark.json` exists but could not be read ({exc}).")
+        else:
+            if (b.get("prompt_version"), b.get("schema_version")) == cur and not b.get("not_for_paper"):
+                L.append(f"> `BENCHMARK.md` (generated {b['generated_at']}) was run later on the current `{cur[0]}/{cur[1]}` "
+                         "and covers extraction, diff classification, Evidence Gate and lane coverage. Its extraction "
+                         "figures differ from the tables below because the two runs used different prompt versions; "
+                         "for those metrics use BENCHMARK.md, subject to the same sign-off.")
     L.append("> `—` means the value is absent from the results file (not measured or not applicable); it is never a zero.")
     return [x for i, ln in enumerate(L) for x in ((">", ln) if i else (ln,))] + [""]  # blank quote line between notes
 
