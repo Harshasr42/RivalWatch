@@ -109,7 +109,7 @@ class Collector:
 
     def __enter__(self) -> Collector:
         self._pw = sync_playwright().start()
-        self._browser = self._pw.chromium.launch(headless=True)
+        self._browser = self._pw.chromium.launch(headless=True, args=["--disable-dev-shm-usage"])
         return self
 
     def __exit__(self, *exc) -> None:
@@ -130,7 +130,7 @@ class Collector:
                                             viewport={"width": 1366, "height": 900})
         try:
             page = context.new_page()
-            resp = page.goto(url, wait_until="load", timeout=timeout_ms)
+            resp = page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
             try:
                 # Let client-side rendering settle; pages that long-poll never go idle, so this is best-effort.
                 page.wait_for_load_state("networkidle", timeout=min(timeout_ms, 8000))
