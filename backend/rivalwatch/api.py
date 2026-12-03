@@ -623,7 +623,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
 
     @app.middleware("http")
     async def global_cors(request: Request, call_next):
-        """Outermost guarantee for the Vercel frontend: answer every preflight and stamp CORS headers on every
+        """Outermost guarantee for the frontend (another origin): answer every preflight and stamp CORS headers on every
         response. The capture endpoint keeps its own stricter headers (incl. private-network preflight)."""
         if request.url.path == CAPTURE_PATH:
             return await call_next(request)
