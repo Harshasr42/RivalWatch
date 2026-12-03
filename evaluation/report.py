@@ -3,7 +3,11 @@ not blind). Every LLM-dependent number is shown as mean (min-max) over the indep
 from __future__ import annotations
 
 import json
+import re
+import statistics
 from pathlib import Path
+
+SIGNOFF_DOC = "GROUND_TRUTH_REVIEW.md"
 
 DISCUSSION = [
     "**F1 - Hybrid vs rule-only is a precision/recall trade-off, not a free win.** The semantic layer removes false "
@@ -50,6 +54,88 @@ DISCUSSION = [
     "This was known before the blind set was frozen and is deliberately left unfixed so the blind numbers stay valid; "
     "normalising whitespace inside paragraphs is future work.",
 ]
+
+
+def signoff_status(eval_dir: Path) -> dict:
+    """Ground-truth sign-off as written in GROUND_TRUTH_REVIEW.md (the single source of truth).
+
+    Approval is never inferred: an unreadable file or a missing sign-off section counts as not signed off."""
+    try:
+        text = (eval_dir / SIGNOFF_DOC).read_text("utf-8")
+    except OSError as exc:
+        return {"readable": False, "error": str(exc), "reviewers": 0, "reviewers_total": 0, "rows": 0, "rows_total": 0}
+    section = text.split("## Sign-off", 1)[1] if "## Sign-off" in text else ""
+    boxes = re.findall(r"^- \[( |x|X)\] ", section, flags=re.M)
+    # Per-page table rows look like `| ledgerly/home | tuning | ☐ | … | <initials / date> | <notes> |`.
+    rows = [ln.split("|") for ln in text.splitlines() if re.match(r"\|\s*\w+/\w+", ln)]
+    return {"readable": True, "error": None, "reviewers": sum(b != " " for b in boxes), "reviewers_total": len(boxes),
+            "rows": sum(len(c) > 10 and bool(c[9].strip()) for c in rows), "rows_total": len(rows)}
+
+
+def signoff_complete(s: dict) -> bool:
+    return s["readable"] and s["reviewers_total"] > 0 and s["reviewers"] == s["reviewers_total"]
+
+
+def _current_versions() -> tuple[str, str] | None:
+    try:
+        from rivalwatch.schema import PROMPT_VERSION, SCHEMA_VERSION
+    except ImportError:
+        return None
+    return PROMPT_VERSION, SCHEMA_VERSION
+
+
+def _status_block(eval_dir: Path, runs: list[tuple[str, dict]]) -> list[str]:
+    """Blockquote warnings shown above every table: sign-off state and prompt/schema staleness."""
+    s = signoff_status(eval_dir)
+    L: list[str] = []
+    if not s["readable"]:
+        L.append(f"> **STATUS — NOT QUOTABLE.** `{SIGNOFF_DOC}` could not be read ({s['error']}), so ground truth is treated "
+                 "as not signed off.")
+    elif not signoff_complete(s):
+        L.append(f"> **STATUS — NOT YET QUOTABLE IN THE PAPER.** Ground-truth sign-off: **{s['reviewers']} of "
+                 f"{s['reviewers_total']} reviewers** have signed and **{s['rows']} of {s['rows_total']} per-page rows** "
+                 f"are reviewed (`{SIGNOFF_DOC}` is the source of truth). Every number below is measured against ground "
+                 "truth that has not been signed off.")
+    else:
+        L.append(f"> Ground-truth sign-off complete: {s['reviewers']} of {s['reviewers_total']} reviewers "
+                 f"(`{SIGNOFF_DOC}`).")
+    cur = _current_versions()
+    if cur is None:
+        L += ["> Could not import `rivalwatch.schema`, so prompt/schema staleness was **not checked**."]
+    else:
+        stale = [(t, r) for t, r in runs if (r["prompt_version"], r["schema_version"]) != cur]
+        for t, r in stale:
+            L.append(f"> **STALE — {t}:** generated on prompt/schema `{r['prompt_version']}/{r['schema_version']}`, but the "
+                     f"code is now `{cur[0]}/{cur[1]}`. These numbers do not describe the shipped code. Re-run "
+                     "`backend/.venv/Scripts/python -m evaluation.evaluate` (needs `GEMINI_API_KEY`) before quoting them.")
+        bench = eval_dir / "benchmark.json"
+        if stale and bench.exists():
+            try:
+                b = json.loads(bench.read_text("utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                L.append(f"> `benchmark.json` exists but could not be read ({exc}).")
+            else:
+                if (b.get("prompt_version"), b.get("schema_version")) == cur and not b.get("not_for_paper"):
+                    L.append(f"> `BENCHMARK.md` (generated {b['generated_at']}) was run later on the current `{cur[0]}/{cur[1]}` "
+                             "and covers extraction, diff classification, Evidence Gate and lane coverage. Its extraction "
+                             "figures differ from the tables below because the two runs used different prompt versions; "
+                             "for those metrics use BENCHMARK.md, subject to the same sign-off.")
+    L.append("> `—` means the value is absent from the results file (not measured or not applicable); it is never a zero.")
+    return [x for i, ln in enumerate(L) for x in ((">", ln) if i else (ln,))] + [""]  # blank quote line between notes
+
+
+def _timing_line(r: dict) -> str:
+    """Mean time per page with a model call, from the per-draw results (the aggregate does not carry timings)."""
+    per = [((d.get("end_to_end") or {}).get("time_per_page") or {}).get("with_model_call") or {}
+           for d in r.get("per_draw", [])]
+    per = [p for p in per if p.get("mean_ms") is not None]
+    if not per:
+        return "Mean time per page: not recorded in the results file."
+    means = [p["mean_ms"] for p in per]
+    return (f"Mean time per page with a model call: {statistics.mean(means):.0f} ms (per-draw means "
+            f"{min(means):g}–{max(means):g}; n = {'/'.join(str(p['n']) for p in per)} pages per draw). Local fixture "
+            f"server, full pipeline, including any LLM-cache hits ({r['llm_stats'].get('cache_hits', 0)} in this run), so "
+            "this is pipeline time and not pure API latency.")
 
 
 def _f(x) -> str:
@@ -155,8 +241,10 @@ def _section(r: dict, title: str) -> list[str]:
         p = f"end_to_end.change_detection.{mode}"
         L.append(f"| {mode} | {_a(a, p + '.tp')} | {_a(a, p + '.fn')} | {_a(a, p + '.fp')} | {_a(a, p + '.precision')} "
                  f"| {_a(a, p + '.recall')} | {_a(a, p + '.f1')} |")
-    L += ["", f"Mean time per page: {_a(a, 'end_to_end.time_per_page.with_model_call.mean_ms', 0)} ms with a model call. "
-              f"LLM usage: {r['llm_stats']}. Wall time {r['wall_time_s']} s.", ""]
+    L += ["", "“Rendered” means the fetch did not end in `collection_failure` or `robots_blocked`. The fixtures include pages "
+              "that are blocked or failing on purpose, so rendered < attempted is expected; “status correct” is the "
+              "pass/fail measure.", "",
+          f"{_timing_line(r)} LLM usage: {r['llm_stats']}. Wall time {r['wall_time_s']} s.", ""]
     return L
 
 
@@ -165,10 +253,14 @@ def write_markdown(eval_dir: Path) -> None:
          "> Ground truth must be signed off in `GROUND_TRUTH_REVIEW.md` before any number is quoted. Matching rules: "
          "M1–M6 (`gt.py`), ER1/DD1 (connector GT files), MV1 (moves GT files).", ""]
     blind, dev = eval_dir / "results.json", eval_dir / "results.dev.json"
-    for path, title in ((blind, "1. Blind held-out set — numbers for the paper"),
-                        (dev, "2. Development set (not blind) — for reference only")):
-        if path.exists():
-            r = json.loads(path.read_text("utf-8"))
+    specs = ((blind, "1. Blind held-out set — numbers for the paper"),
+             (dev, "2. Development set (not blind) — for reference only"))
+    loaded = {p: json.loads(p.read_text("utf-8")) for p, _ in specs if p.exists()}
+    L += _status_block(eval_dir, [(t, loaded[p]) for p, t in specs
+                                  if p in loaded and not loaded[p].get("not_for_paper") and "aggregate" in loaded[p]])
+    for path, title in specs:
+        if path in loaded:
+            r = loaded[path]
             if r.get("not_for_paper") or "aggregate" not in r:  # smoke run or a pre-Sprint-2 file
                 L += [f"## {title}", "", "Not run yet with the Sprint 2 harness.", ""]
                 continue
@@ -177,5 +269,7 @@ def write_markdown(eval_dir: Path) -> None:
                 L += [f"> **Model choice.** {r['model_note']}", ""]
         else:
             L += [f"## {title}", "", "Not run yet.", ""]
-    L += ["## Findings for the Discussion section", "", *DISCUSSION, ""]
+    L += ["## Findings for the Discussion section", "",
+          "> Some findings quote figures from the runs above (for example F8's 0.889 and 0.875). Re-check them whenever "
+          "the runs are regenerated.", "", *DISCUSSION, ""]
     (eval_dir / "RESULTS.md").write_text("\n".join(L) + "\n", "utf-8")

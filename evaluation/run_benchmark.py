@@ -35,6 +35,7 @@ from .evaluate import (
 )
 from .fixture_server import FixtureServer
 from .freeze import verify
+from .report import SIGNOFF_DOC, signoff_complete, signoff_status
 
 SPLIT = "blind"
 RUNS = 3
@@ -136,6 +137,12 @@ def markdown(r: dict) -> str:
     L = ["# RivalWatch — Blind held-out benchmark", ""]
     if r["not_for_paper"]:
         L += ["> **SMOKE RUN — NOT FOR THE PAPER.** FakeLLM (ground-truth oracle) numbers never count.", ""]
+    signoff = signoff_status(EVAL_DIR)
+    if not signoff_complete(signoff):
+        L += [f"> **Status: not yet quotable in the paper.** `for_paper` below only means the numbers came from a real "
+              f"model run rather than a smoke test; it does not mean ground truth is signed off. Sign-off: "
+              f"{signoff['reviewers']} of {signoff['reviewers_total']} reviewers, {signoff['rows']} of "
+              f"{signoff['rows_total']} per-page rows reviewed (`{SIGNOFF_DOC}`).", ""]
     L += [(f"Generated **{r['generated_at']}** · provider **{r['provider']}** · model `{r['model_id']}` · embeddings "
           f"`{r['embed_model_id']}` · prompt/schema `{r['prompt_version']}/{r['schema_version']}` · **{r['runs']} "
           f"independent runs** · for_paper **{not r['not_for_paper']}**"),
@@ -160,8 +167,8 @@ def markdown(r: dict) -> str:
     L += ["", ("Diff accuracy: type of the matched detected change (same field + M6 key) vs GT type; classes with no GT "
           "support show —. Citation validity: MoveEvidence rows resolving to a real change/external record."), "",
           "## Ground-truth sign-off", "",
-          "| Reviewer | Date | Approved | Notes |", "|---|---|---|---|",
-          *["|  |  | ☐ |  |" for _ in range(3)], ""]
+          f"{signoff['reviewers']} of {signoff['reviewers_total']} reviewers have signed. Sign-off is recorded only in "
+          f"`{SIGNOFF_DOC}`; this file does not record it.", ""]
     return "\n".join(L)
 
 

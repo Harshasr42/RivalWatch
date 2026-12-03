@@ -2,6 +2,16 @@
 
 > Ground truth must be signed off in `GROUND_TRUTH_REVIEW.md` before any number is quoted. Matching rules: M1–M6 (`gt.py`), ER1/DD1 (connector GT files), MV1 (moves GT files).
 
+> **STATUS — NOT YET QUOTABLE IN THE PAPER.** Ground-truth sign-off: **0 of 3 reviewers** have signed and **0 of 35 per-page rows** are reviewed (`GROUND_TRUTH_REVIEW.md` is the source of truth). Every number below is measured against ground truth that has not been signed off.
+>
+> **STALE — 1. Blind held-out set — numbers for the paper:** generated on prompt/schema `p2/s1`, but the code is now `p3/s2`. These numbers do not describe the shipped code. Re-run `backend/.venv/Scripts/python -m evaluation.evaluate` (needs `GEMINI_API_KEY`) before quoting them.
+>
+> **STALE — 2. Development set (not blind) — for reference only:** generated on prompt/schema `p2/s1`, but the code is now `p3/s2`. These numbers do not describe the shipped code. Re-run `backend/.venv/Scripts/python -m evaluation.evaluate` (needs `GEMINI_API_KEY`) before quoting them.
+>
+> `BENCHMARK.md` (generated 2026-12-02T14:21:36+00:00) was run later on the current `p3/s2` and covers extraction, diff classification, Evidence Gate and lane coverage. Its extraction figures differ from the tables below because the two runs used different prompt versions; for those metrics use BENCHMARK.md, subject to the same sign-off.
+>
+> `—` means the value is absent from the results file (not measured or not applicable); it is never a zero.
+
 ## 1. Blind held-out set — numbers for the paper
 
 Generated **2026-12-01T15:16:54+00:00** · provider **gemini** · model `gemini-3.5-flash-lite` · embeddings `gemini-embedding-2` · prompt/schema `p2/s1` · **3 independent draws** · sampling {'temperature': 0.0, 'seed': 42, 'seed_supported': True, 'draw': [0, 1, 2]}
@@ -67,7 +77,9 @@ Change detection end to end (same extractions):
 | rule | 18 | 1 | 8 | 0.692 | 0.947 | 0.800 |
 | hybrid | 18 | 1 | 4 | 0.818 | 0.947 | 0.878 |
 
-Mean time per page: — ms with a model call. LLM usage: {'api_calls': 112, 'cache_hits': 526, 'retries_429_503': 1}. Wall time 681.1 s.
+“Rendered” means the fetch did not end in `collection_failure` or `robots_blocked`. The fixtures include pages that are blocked or failing on purpose, so rendered < attempted is expected; “status correct” is the pass/fail measure.
+
+Mean time per page with a model call: 7454 ms (per-draw means 7240–7622; n = 19/19/19 pages per draw). Local fixture server, full pipeline, including any LLM-cache hits (526 in this run), so this is pipeline time and not pure API latency. LLM usage: {'api_calls': 112, 'cache_hits': 526, 'retries_429_503': 1}. Wall time 681.1 s.
 
 > **Model choice.** Extraction used gemini-3.5-flash-lite and embeddings gemini-embedding-2: gemini-2.5-flash is retired for new keys (404), and every full flash model (3.5-3.8) returned 503 'high demand' on 2026-11-30; gemini-3.8-flash was probed again on 2026-12-01 and still returned 503. Re-run on another model with: backend/.venv/Scripts/python -m evaluation.evaluate --model <id> --embed-model <id>
 
@@ -136,11 +148,15 @@ Change detection end to end (same extractions):
 | rule | 12 | 0 | 8 | 0.600 | 1 | 0.750 |
 | hybrid | 12 | 0 | 3 | 0.800 | 1 | 0.889 |
 
-Mean time per page: — ms with a model call. LLM usage: {'api_calls': 87, 'cache_hits': 485, 'retries_429_503': 0}. Wall time 555.3 s.
+“Rendered” means the fetch did not end in `collection_failure` or `robots_blocked`. The fixtures include pages that are blocked or failing on purpose, so rendered < attempted is expected; “status correct” is the pass/fail measure.
+
+Mean time per page with a model call: 6719 ms (per-draw means 6620–6809; n = 16/16/16 pages per draw). Local fixture server, full pipeline, including any LLM-cache hits (485 in this run), so this is pipeline time and not pure API latency. LLM usage: {'api_calls': 87, 'cache_hits': 485, 'retries_429_503': 0}. Wall time 555.3 s.
 
 > **Model choice.** Extraction used gemini-3.5-flash-lite and embeddings gemini-embedding-2: gemini-2.5-flash is retired for new keys (404), and every full flash model (3.5-3.8) returned 503 'high demand' on 2026-11-30; gemini-3.8-flash was probed again on 2026-12-01 and still returned 503. Re-run on another model with: backend/.venv/Scripts/python -m evaluation.evaluate --model <id> --embed-model <id>
 
 ## Findings for the Discussion section
+
+> Some findings quote figures from the runs above (for example F8's 0.889 and 0.875). Re-check them whenever the runs are regenerated.
 
 **F1 - Hybrid vs rule-only is a precision/recall trade-off, not a free win.** The semantic layer removes false alarms caused by rewording; rule-only flags every paraphrase as Modified. But embedding similarity is high for any two sentences about the same product, so a real repositioning can score above the 'Reworded' threshold and be masked (Stackpulse's value-proposition shift scored 0.88 in Sprint 1). **Design response:** strategic fields are never auto-hidden. A Reworded verdict on them goes to human review at low priority, with the similarity shown.
 

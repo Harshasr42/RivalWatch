@@ -1,5 +1,7 @@
 # RivalWatch — Blind held-out benchmark
 
+> **Status: not yet quotable in the paper.** `for_paper` below only means the numbers came from a real model run rather than a smoke test; it does not mean ground truth is signed off. Sign-off: 0 of 3 reviewers, 0 of 35 per-page rows reviewed (`GROUND_TRUTH_REVIEW.md`).
+
 Generated **2026-12-02T14:21:36+00:00** · provider **gemini** · model `gemini-3.5-flash-lite` · embeddings `gemini-embedding-2` · prompt/schema `p3/s2` · **3 independent runs** · for_paper **True**
 Split: **blind held-out set** (13 pages). Manifest verified at 2026-12-02T14:18:41+00:00.
 > Authored and frozen (fixtures/blind/MANIFEST.sha256, verified before this run) on 2026-12-01 before any Sprint 2 tuning; never used for tuning or design decisions. Caveat: written by the same team/agent that built the system, so it is blind to tuning, not independent of the authors.
@@ -29,9 +31,5 @@ Diff accuracy: type of the matched detected change (same field + M6 key) vs GT t
 
 ## Ground-truth sign-off
 
-| Reviewer | Date | Approved | Notes |
-|---|---|---|---|
-|  |  | ☐ |  |
-|  |  | ☐ |  |
-|  |  | ☐ |  |
+0 of 3 reviewers have signed. Sign-off is recorded only in `GROUND_TRUTH_REVIEW.md`; this file does not record it.
 
