@@ -408,7 +408,7 @@ export default function CompetitorView() {
         </div>
       ) : null}
       <Tabs label="Company sections" value={tab} onChange={setTab}
-        tabs={[{ key: "profile", label: "Profile" }, { key: "pages", label: "Tracked pages", count: co.pages.filter((p) => p.tracked).length }, { key: "moves", label: "Moves & timeline", count: moves.state === "ok" ? moves.data.length : undefined }, { key: "hiring", label: "Hiring" }, { key: "screens", label: "Screenshots" }, { key: "c360", label: "Company 360" }]} />
+        tabs={[{ key: "profile", label: "Profile" }, { key: "pages", label: "Tracked pages", count: co.pages.filter((p) => p.tracked).length }, { key: "moves", label: "Moves & timeline", count: moves.state === "ok" ? moves.data.length : undefined }, { key: "screens", label: "Screenshots" }, { key: "c360", label: "Company 360" }]} />
       <div className="mt-6" role="tabpanel">
         {tab === "profile" ? <ProfileTab company={co} />
           : tab === "pages" ? (

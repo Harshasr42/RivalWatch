@@ -2,10 +2,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Globe, Play, Plus, Radar as RadarIcon, Rss, Trash2 } from "lucide-react";
+import { Globe, Play, Plus, Radar as RadarIcon, Rss, Telescope, Trash2 } from "lucide-react";
 import { useApp } from "@/components/rw/app-context";
 import { CompanySourceBadges, DiscoveredSources, LaneBadge, SourceStatusBadge, sourceState } from "@/components/rw/sources";
-import { Badge, Button, Dialog, Empty, Field, Load, PageHeader, Toggle, inputCls } from "@/components/rw/ui";
+import { Badge, Button, Dialog, Empty, Field, Load, LinkButton, PageHeader, Toggle, inputCls } from "@/components/rw/ui";
 import { api } from "@/lib/api";
 import { ago, host } from "@/lib/format";
 import type { Company, CompanyDetail, Page, Run, SourceDiscovery } from "@/lib/types";
@@ -244,7 +244,7 @@ export default function CompetitorsView() {
     <div>
       <PageHeader code="Watch · competitors" title="Competitors"
         lead="Your company (the baseline) and every competitor you watch. Pick the pages to track, set a schedule, or run the pipeline now."
-        actions={<Button variant="primary" onClick={() => setAdding(true)}><Plus /> Add company</Button>} />
+        actions={<><LinkButton href="/discovery"><Telescope /> Suggest competitors</LinkButton><Button variant="primary" onClick={() => setAdding(true)}><Plus /> Add company</Button></>} />
       <Load r={list} rows={4}
         empty={(xs) => xs.length ? null : (
           <Empty title="No companies yet" action={<Button variant="primary" onClick={() => setAdding(true)}><Plus /> Add your first company</Button>}>

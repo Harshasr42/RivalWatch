@@ -1,10 +1,10 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
-import { Download, Pencil, RefreshCw, Save, Trash2, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Download, LayoutGrid, Pencil, RefreshCw, Save, Trash2, X } from "lucide-react";
 import { useApp } from "@/components/rw/app-context";
 import { CitedText } from "@/components/rw/evidence";
-import { RealEmpty } from "@/components/rw/onboarding";
+import { BATTLECARDS_VISITED, RealEmpty, setFlag } from "@/components/rw/onboarding";
 import { Badge, Button, ErrorState, LinkButton, LoadingBlock, PageHeader, Panel } from "@/components/rw/ui";
 import { api, urls } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
@@ -98,9 +98,11 @@ export default function BattlecardsView() {
   const path = usePathname();
   const rivals = companies.filter((c) => !c.is_baseline);
   const cid = Number(params.get("company")) || rivals[0]?.id;
+  useEffect(() => setFlag(BATTLECARDS_VISITED), []);
   return (
     <div>
-      <PageHeader code="Understand · battlecards" title="Battlecards" lead="One page per competitor for sales: who they target, strengths, weaknesses, pricing, recent moves and how to win. Every line is cited, editable, and exports to PDF." />
+      <PageHeader code="Understand · battlecards" title="Battlecards" lead="One page per competitor for sales: who they target, strengths, weaknesses, pricing, recent moves and how to win. Every line is cited, editable, and exports to PDF. Positioning compares them on features and price."
+        actions={<LinkButton href="/positioning"><LayoutGrid /> Compare positioning</LinkButton>} />
       {!rivals.length ? <RealEmpty title="No competitors yet" action={<LinkButton href="/competitors" variant="primary">Add a competitor</LinkButton>}>Add competitors first, then build a battlecard for each. Its claims come from moves, which appear after Run #2 or a Manual Snapshot.</RealEmpty> : (
         <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
           <Panel title="Competitors" bodyClass="p-1.5">

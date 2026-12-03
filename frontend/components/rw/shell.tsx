@@ -62,7 +62,7 @@ function NavLinks({ onNavigate, path }: { onNavigate?: () => void; path: string 
                 <li key={n.href}>
                   <Link href={n.href} onClick={onNavigate} aria-current={active ? "page" : undefined}
                     className={cn("group flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors duration-[var(--duration-quick)]",
-                      active ? "bg-raised text-ink" : "text-ink-muted hover:bg-raised/60 hover:text-ink")}>
+                      active ? "bg-raised text-ink" : cn("hover:bg-raised/60 hover:text-ink", n.secondary ? "text-ink-faint" : "text-ink-muted"))}>
                     <Icon className={cn("size-4 shrink-0", active ? "text-signal" : "text-ink-faint group-hover:text-ink-muted")} aria-hidden />
                     <span className="truncate">{n.label}</span>
                     {n.href === "/alerts" && unread.length ? <span className="ml-auto font-mono text-2xs text-evidence tnum">{unread.length}</span> : null}

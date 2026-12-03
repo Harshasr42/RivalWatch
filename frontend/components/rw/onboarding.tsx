@@ -13,6 +13,7 @@ import { Button, Dialog, Empty, LinkButton, Panel } from "./ui";
 
 const DISMISSED = "rw.onboarding.dismissed";
 export const ASKED = "rw.onboarding.asked";
+export const BATTLECARDS_VISITED = "rw.onboarding.battlecards";
 
 const readFlag = (k: string) => { try { return localStorage.getItem(k) === "1"; } catch { return false; } };
 export const setFlag = (k: string) => {
@@ -47,7 +48,7 @@ type Step = { done: boolean; title: string; body: ReactNode; actions: ReactNode 
 export function GettingStarted({ moves, changes }: { moves: Resource<Move[]>; changes: Resource<Change[]> }) {
   const { workspace, companies, openGuide, epoch } = useApp();
   const dismissed = useFlag(DISMISSED, true); // hidden until localStorage is read (no hydration flash)
-  const asked = useFlag(ASKED, false);
+  const visitedBattlecards = useFlag(BATTLECARDS_VISITED, false);
   const show = workspace?.active === "real" && !dismissed;
   const captured = useResource(async () => {
     if (!show) return { ok: true as const, data: false };
@@ -64,8 +65,8 @@ export function GettingStarted({ moves, changes }: { moves: Resource<Move[]>; ch
       actions: <><LinkButton href="/competitors" variant="ghost">Manual snapshot →</LinkButton><Button variant="ghost" size="sm" onClick={() => openGuide("capture")}>Extension setup</Button></> },
     { done: moves.state === "ok" && moves.data.some((m) => m.review_status !== "pending"), title: "Review an Evidence-Gated Move", body: "Confirm or reject a proposed move. Every claim cites a verified change.",
       actions: <LinkButton href="/moves" variant="ghost">Open moves →</LinkButton> },
-    { done: asked, title: "Query your data with citations", body: "Ask a question; answers come only from stored evidence.",
-      actions: <LinkButton href="/ask" variant="ghost">Ask RivalWatch →</LinkButton> },
+    { done: visitedBattlecards, title: "Open a cited battlecard", body: "Battlecards summarise each competitor; every line links to the evidence behind it.",
+      actions: <LinkButton href="/battlecards" variant="ghost">Open battlecards →</LinkButton> },
   ];
   const n = steps.filter((s) => s.done).length;
   const dismiss = () => setFlag(DISMISSED);
@@ -100,7 +101,7 @@ export const SHORTCUTS: [string, string][] = [
 
 const SECTIONS: { id: string; title: string; href?: string; cta?: string; body: ReactNode }[] = [
   { id: "discovery", title: "Auto-Discovery", href: "/competitors", cta: "Add a competitor",
-    body: <p>Add a competitor’s homepage and RivalWatch discovers its pricing, changelog/RSS, careers (ATS) and sitemap pages. It honours robots.txt; a blocked page is reported, never worked around.</p> },
+    body: <p>Add a competitor’s homepage and RivalWatch discovers its pricing, changelog/RSS, careers (ATS) and sitemap pages. It honours robots.txt; a blocked page is reported, never worked around. Suggested competitors are on the Competitors page (“Suggest competitors”).</p> },
   { id: "capture", title: "Chrome Capture Extension", href: "/competitors", cta: "Manual snapshot",
     body: <>
       <p>For pages RivalWatch can’t collect, send what you see in your own browser. It runs through the same cleaner, diff and Evidence Gate, stored with the <span className="font-mono">user_snapshot</span> lane.</p>
@@ -115,9 +116,9 @@ const SECTIONS: { id: string; title: string; href?: string; cta?: string; body: 
   { id: "review", title: "Evidence Gate & Human Review", href: "/moves", cta: "Review moves",
     body: <p>Run #1 stores a baseline. Run #2 (or a Manual Snapshot) diffs against it; meaningful changes become proposed Moves. A move is shown only if its claims cite verified changes, and it waits as pending until you confirm or reject it.</p> },
   { id: "battlecards", title: "Battlecards & Positioning", href: "/battlecards", cta: "Open battlecards",
-    body: <p>Build a battlecard per competitor from profile items, moves and external evidence; uncited lines are dropped. Positioning compares value propositions against your baseline company.</p> },
-  { id: "ask", title: "Ask RivalWatch", href: "/ask", cta: "Ask a question",
-    body: <p>Ask in plain language. Answers come only from stored evidence with inline citations; if nothing supports an answer, it says so.</p> },
+    body: <p>Build a battlecard per competitor from profile items, moves and external evidence; uncited lines are dropped. Positioning compares features and pricing against your baseline company and is linked from Battlecards.</p> },
+  { id: "ask", title: "Ask RivalWatch (optional)", href: "/ask", cta: "Ask a question",
+    body: <p>Ask in plain language. Answers come only from stored evidence with inline citations; if nothing supports an answer, it says so. This page is not in the sidebar; open it from this link or by URL.</p> },
 ];
 
 export function GuideDrawer() {
