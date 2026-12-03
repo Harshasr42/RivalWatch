@@ -624,8 +624,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
     @app.middleware("http")
     async def global_cors(request: Request, call_next):
         """Outermost guarantee for the Vercel frontend: answer every preflight and stamp CORS headers on every
-        response. The capture endpoint keeps its own stricter headers (incl. private-network preflight).
-        With API_TOKEN set, requests must carry it (Bearer header, or ?token= for SSE / <img> / export links)."""
+        response. The capture endpoint keeps its own stricter headers (incl. private-network preflight)."""
         if request.url.path == CAPTURE_PATH:
             return await call_next(request)
         hdrs = {"Access-Control-Allow-Origin": "*",
@@ -634,11 +633,6 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
                 "Access-Control-Allow-Headers": "Authorization, Content-Type, *"}
         if request.method == "OPTIONS":
             return Response(status_code=204, headers=hdrs)
-        if settings.api_token and request.url.path != "/health":
-            given = (request.headers.get("authorization") or "").removeprefix("Bearer ").strip() \
-                or request.query_params.get("token", "")
-            if not hmac.compare_digest(given.encode(), settings.api_token.encode()):
-                return JSONResponse({"detail": "missing or invalid API token"}, status_code=401, headers=hdrs)
         resp = await call_next(request)
         resp.headers.update(hdrs)
         return resp

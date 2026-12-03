@@ -80,15 +80,3 @@ def test_full_flow_discover_run_review_undo_evidence_export(client, server):
     assert csv.status_code == 200 and "item_key" in csv.text
     assert client.get("/runlog", params={"run_id": rid2}).json()
     assert client.get("/settings").json()["features"]["extraction"]["hint"]  # no key in test settings
-
-
-def test_api_token_guards_every_route_but_health(settings, oracle_llm):
-    settings.api_token = "s3cret-token-for-tests"
-    with TestClient(create_app(settings, llm=oracle_llm, start_scheduler=False)) as c:
-        denied = c.get("/companies")
-        assert denied.status_code == 401 and denied.headers["access-control-allow-origin"] == "*"
-        assert c.get("/health").status_code == 200
-        assert c.options("/companies").status_code == 204  # preflights never need the token
-        assert c.get("/companies", headers={"Authorization": "Bearer s3cret-token-for-tests"}).status_code == 200
-        assert c.get("/companies?token=s3cret-token-for-tests").status_code == 200  # SSE / <img> / downloads
-        assert c.get("/companies", headers={"Authorization": "Bearer wrong"}).status_code == 401
