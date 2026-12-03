@@ -111,6 +111,7 @@ export const api = {
   suggestions: (status?: string) => get<T.Suggestion[]>(`/competitors/suggestions${qs({ status })}`),
   decideSuggestion: (id: number, action: "approve" | "dismiss") => post<T.Suggestion>(`/competitors/suggestions/${id}`, { action }),
 
+  analytics: () => get<T.Analytics>("/analytics"),
   hiring: () => get<T.HiringSummary[]>("/hiring"),
   companyHiring: (cid: number) => get<T.HiringDetail>(`/companies/${cid}/hiring`),
   company360: (cid: number) => get<T.Company360>(`/companies/${cid}/360`),

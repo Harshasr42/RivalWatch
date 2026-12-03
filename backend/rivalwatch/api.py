@@ -24,7 +24,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sse_starlette.sse import EventSourceResponse
 
-from . import alerts, ask, battlecards, briefing, competitor_discovery, hiring, moves, positioning, store, visual_diff
+from . import alerts, analytics, ask, battlecards, briefing, competitor_discovery, hiring, moves, positioning, store, visual_diff
 from .api_util import Ctx, db, get_or_404, row
 from .change_detector import MEANINGFUL
 from .config import ROOT, Settings, get_settings
@@ -618,7 +618,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
             raise HTTPException(500, f"results.json unreadable: {e}") from None
 
     for r in (moves.router, positioning.router, battlecards.router, visual_diff.router, hiring.router,
-              briefing.router, alerts.router, ask.router, competitor_discovery.router, external_router):
+              briefing.router, alerts.router, ask.router, competitor_discovery.router, external_router, analytics.router):
         app.include_router(r)
 
     @app.middleware("http")

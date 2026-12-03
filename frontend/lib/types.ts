@@ -136,6 +136,25 @@ export type Positioning = {
   target_market_overlap: Record<string, { score: number | null; method: string; level: string; yours: { value: string; evidence: string; url: string } | null; theirs: { value: string; evidence: string; url: string } | null }>;
 };
 
+/** GET /analytics: counts and copies of stored values; null / empty list means "no data". */
+export type PricePlan = {
+  company_id: number; page_id: number; url: string; plan: string; currency: string | null; period: string | null;
+  points: { date: string; price: number }[]; first: number; latest: number; delta: number; pct: number | null; moved: boolean;
+};
+export type AgeSummary = { total: number; oldest_days: number | null; buckets: { label: string; count: number }[] };
+export type Analytics = {
+  generated_at: string;
+  changes_over_time: { weeks: { week: string; total: number; by_company: Record<string, number> }[]; companies: { id: number; name: string; is_baseline: boolean }[] };
+  change_mix: { total: number; by_field: { field: string; count: number }[]; by_type: Record<string, number> };
+  pricing_history: { plans: PricePlan[] };
+  run_reliability: {
+    runs: { total: number; done: number; failed: number; running: number };
+    pages: { attempted: number; ok: number; unchanged: number; collection_failure: number; robots_blocked: number; extraction_failure: number };
+    page_success_rate: number | null;
+  };
+  pending_reviews: { moves: AgeSummary; changes: AgeSummary };
+};
+
 export type HiringSummary = {
   company_id: number; name: string; is_baseline: boolean; open_roles: number;
   trend: { delta: number; delta_pct: number; label: string; department_deltas: Record<string, number>; new_departments: string[]; vanished_departments: string[]; new_locations: string[] };

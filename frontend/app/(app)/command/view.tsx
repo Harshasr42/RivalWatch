@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, Bell, Newspaper } from "lucide-react";
 import { useApp } from "@/components/rw/app-context";
+import { AnalyticsSection } from "@/components/rw/analytics";
 import { CitedText } from "@/components/rw/evidence";
 import { MoveCard } from "@/components/rw/items";
 import { GettingStarted, RealEmpty } from "@/components/rw/onboarding";
@@ -174,6 +175,8 @@ export default function CommandView() {
           </Panel>
         </div>
       </div>
+
+      <AnalyticsSection />
 
       <Panel className="mt-6" code="05" title="Briefing preview" actions={<Link href="/briefings" className="inline-flex items-center gap-1 text-sm text-ink-muted hover:text-ink"><Newspaper className="size-3.5" /> Archive</Link>}>
         {brief.state === "error" && brief.status === 404 ? (
