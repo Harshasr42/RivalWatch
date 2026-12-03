@@ -10,7 +10,7 @@ import { useApp } from "./app-context";
 import { useEvidence } from "./evidence";
 import { ChangeTag, Confidence, EvidenceClipping, PriceDelta, SignalStrength } from "./signals";
 import { LaneBadge, SeverityBadge, VerificationBadge } from "./sources";
-import { Badge, Button } from "./ui";
+import { Badge, Button, InfoTip } from "./ui";
 
 const STATUS_TONE = { confirmed: "signal", rejected: "removed", pending: "evidence", auto: "neutral" } as const;
 
@@ -64,6 +64,7 @@ export function MoveCard({ move, onReview, busy, focused, compact, fresh }: { mo
       <p className={cn("mt-1 font-display", compact ? "text-base" : "text-lg leading-snug")}>{move.so_what}</p>
       <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-ink-muted">
         <Confidence value={move.confidence} />
+        {!compact ? <InfoTip label="confidence">A heuristic score, not a calibrated probability. Low scores (red) deserve a closer look at the evidence before you confirm.</InfoTip> : null}
         <span className="font-mono">gate {move.gate_passed ? "passed" : "held"} · {move.gate.supporting.join(", ") || "—"}</span>
         <VerificationBadge status={move.gate.evidence_gate} />
         {pending ? <span className="text-evidence">awaiting human review</span> : null}

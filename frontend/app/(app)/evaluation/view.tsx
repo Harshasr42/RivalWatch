@@ -74,8 +74,8 @@ function Body({ r }: { r: EvalResults }) {
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <Stat label="Items" value={m("end_to_end.confidence_calibration.items")} />
             <Stat label="Accuracy" value={f3(m("end_to_end.confidence_calibration.accuracy"))} />
-            <Stat label="ECE" value={f3(m("end_to_end.confidence_calibration.ece"))} note="lower is better" />
-            <Stat label="Brier" value={f3(m("end_to_end.confidence_calibration.brier"))} />
+            <Stat label="ECE" value={f3(m("end_to_end.confidence_calibration.ece"))} note="lower is better" help="Expected calibration error: how far the stated confidence is from the actual accuracy, averaged over confidence bands." />
+            <Stat label="Brier" value={f3(m("end_to_end.confidence_calibration.brier"))} note="lower is better" help="Mean squared error between each item’s confidence and whether it was right (1) or wrong (0)." />
           </div>
           <p className="mt-3 text-xs text-ink-muted">{m("end_to_end.confidence_calibration.flagged")} item(s) fell below the low-confidence threshold ({m("end_to_end.confidence_calibration.low_conf_threshold")}), while {m("end_to_end.confidence_calibration.wrong_total")} item(s) were wrong. The flag misses errors on this set, and that is reported as is.</p>
         </Panel>

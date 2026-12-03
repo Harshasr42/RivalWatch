@@ -33,7 +33,7 @@ function Health({ runs }: { runs: Run[] }) {
   const latest = new Map<number, Run>();
   for (const r of runs) if (r.company_id != null && !latest.has(r.company_id)) latest.set(r.company_id, r);
   const rows = companies.map((c) => ({ c, r: latest.get(c.id) }));
-  if (!rows.length) return <Empty title="No companies yet" action={<Link className="text-signal" href="/competitors">Add a competitor →</Link>} />;
+  if (!rows.length) return <Empty title="No companies yet" action={<Link className="text-signal" href="/competitors">Add a competitor →</Link>}>Add your own company as the baseline, then the competitors you want to watch. Their run health shows up here.</Empty>;
   return (
     <ul className="divide-y divide-line">
       {rows.map(({ c, r }) => {
@@ -83,7 +83,8 @@ export default function CommandView() {
         <Stat label="Companies watched" value={companies.filter((c) => !c.is_baseline).length} count={companies.filter((c) => !c.is_baseline).length} note={companies.some((c) => c.is_baseline) ? "+ your baseline" : "no baseline set"} />
         <Stat label="Moves to review" value={pendingMoves ?? "—"} count={pendingMoves ?? undefined} tone="evidence" />
         <Stat label="Changes to review" value={pending.state === "ok" ? pending.data.length : "—"} count={pending.state === "ok" ? pending.data.length : undefined} />
-        <Stat label="Model calls saved" value={saved ?? "—"} count={saved ?? undefined} tone="signal" note={calls != null ? `by hashing · ${calls} made` : undefined} />
+        <Stat label="Model calls saved" value={saved ?? "—"} count={saved ?? undefined} tone="signal" note={calls != null ? `by hashing · ${calls} made` : undefined}
+          help="A page whose content hash is unchanged since the last snapshot is not sent to the AI again, which saves a model call." />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">

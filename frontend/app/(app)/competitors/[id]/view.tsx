@@ -103,7 +103,7 @@ function MovesTab({ cid }: { cid: number }) {
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
       <div>
         <h3 className="mb-3 text-lg">Strategic moves</h3>
-        <Load r={moves} rows={3} empty={(m) => m.length ? null : <Empty title="No moves detected for this company yet" />}>
+        <Load r={moves} rows={3} empty={(m) => m.length ? null : <Empty title="No moves detected for this company yet">Run #1 stores a baseline. Moves appear when a later run or Manual Snapshot finds a meaningful change against it.</Empty>}>
           {(m) => <ul className="space-y-3">{m.map((x) => <li key={x.id}><MoveCard move={x} /></li>)}</ul>}
         </Load>
       </div>

@@ -1,7 +1,7 @@
 "use client";
 // RivalWatch UI kit: buttons, panels, states, fields, tabs, dialog/drawer. Token-styled; motion follows DESIGN.md §6.
 import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { AlertTriangle, Loader2, RotateCw, X } from "lucide-react";
+import { AlertTriangle, Info, Loader2, RotateCw, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSurface } from "@/components/motion/surface";
 import CountUp from "@/components/react-bits/CountUp";
@@ -87,11 +87,31 @@ export function Panel({ title, code, actions, children, className, bodyClass }: 
   );
 }
 
-/** Stat tile. `count` animates a number up once (React Bits CountUp; static under reduced motion). */
-export function Stat({ label, value, note, tone, count, decimals = 0, suffix }: { label: string; value: ReactNode; note?: ReactNode; tone?: "signal" | "evidence" | "removed"; count?: number; decimals?: number; suffix?: string }) {
+/** Small "i" button that explains a term. Opens on hover, focus or tap; Esc or blur closes it. Text is exposed via aria-describedby. */
+export function InfoTip({ label, children }: { label: string; children: ReactNode }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative inline-flex align-middle" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button type="button" aria-label={`What is ${label}?`} aria-expanded={open} aria-describedby={open ? id : undefined}
+        onClick={() => setOpen((o) => !o)} onBlur={() => setOpen(false)} onKeyDown={(e) => { if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false); } }}
+        className="rw-press inline-flex size-5 items-center justify-center rounded-full text-ink-faint hover:text-ink focus-visible:text-ink">
+        <Info className="size-3.5" aria-hidden />
+      </button>
+      {open ? (
+        <span id={id} role="tooltip" className="absolute left-1/2 top-full z-30 mt-1 w-64 -translate-x-1/2 rounded-md border border-line-strong bg-surface p-2.5 text-left font-sans text-xs font-normal normal-case leading-5 tracking-normal text-ink-muted shadow-[var(--rw-shadow)]">
+          {children}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/** Stat tile. `count` animates a number up once (React Bits CountUp; static under reduced motion). `help` adds an InfoTip beside the label. */
+export function Stat({ label, value, note, tone, count, decimals = 0, suffix, help }: { label: string; value: ReactNode; note?: ReactNode; tone?: "signal" | "evidence" | "removed"; count?: number; decimals?: number; suffix?: string; help?: ReactNode }) {
   return (
     <div className="min-w-0">
-      <p className="label-code">{label}</p>
+      <p className="label-code">{label}{help ? <> <InfoTip label={label}>{help}</InfoTip></> : null}</p>
       <p className={cn("mt-1 font-display text-2xl tnum", tone === "signal" && "text-signal", tone === "evidence" && "text-evidence", tone === "removed" && "text-removed")}>
         {count != null && Number.isFinite(count) ? <><CountUp to={count} decimals={decimals} duration={1.1} trigger="view" />{suffix}</> : value}
       </p>
@@ -147,13 +167,25 @@ function EmptyGlyph() {
   );
 }
 
+/** What to do next, inferred from the raw message. Returns null when nothing useful can be said (the raw message still shows). */
+export function errorHint(error: string): string | null {
+  if (/unreachable|failed to fetch/i.test(error)) return "The backend isn’t answering. Start it (start.cmd), then retry.";
+  if (/GEMINI_API_KEY|api key/i.test(error)) return "Add GEMINI_API_KEY to the repo’s .env file and restart the backend.";
+  if (/robots/i.test(error)) return "The site’s robots.txt disallows this page. RivalWatch reports it and never works around it.";
+  if (/^404\b/.test(error)) return "That record no longer exists; it may have been deleted. Go back and pick another.";
+  if (/^5\d\d\b/.test(error)) return "The backend reported an error. Its console has the details; retry once to rule out a hiccup.";
+  return null;
+}
+
 export function ErrorState({ error, onRetry, title = "Couldn’t load this" }: { error: string; onRetry?: () => void; title?: string }) {
+  const hint = errorHint(error);
   return (
     <div role="alert" className="flex flex-col items-start gap-3 rounded-lg border border-removed/40 bg-removed/5 p-4 sm:flex-row sm:items-center">
       <AlertTriangle className="size-5 shrink-0 text-removed" aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="font-medium">{title}</p>
         <p className="mt-0.5 break-words text-sm text-ink-muted">{error}</p>
+        {hint ? <p className="mt-1 text-sm text-ink">{hint}</p> : null}
       </div>
       {onRetry ? <Button size="sm" onClick={onRetry}><RotateCw /> Retry</Button> : null}
     </div>

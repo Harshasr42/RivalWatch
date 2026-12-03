@@ -90,7 +90,7 @@ export default function AlertsView() {
 
   return (
     <div>
-      <PageHeader code="Expand · alerts" title="Alerts" lead="Rules turn moves and changes into alerts. In-app always works; Telegram and email are optional and show a setup hint until configured."
+      <PageHeader code="Understand · alerts" title="Alerts" lead="Rules turn moves and changes into alerts. In-app always works; Telegram and email are optional and show a setup hint until configured."
         actions={tab === "inbox" ? <Button onClick={readAll}><CheckCheck /> Mark all read</Button> : <Button variant="primary" onClick={() => setAdding(true)}><Plus /> New rule</Button>} />
       <Tabs label="Alerts" value={tab} onChange={setTab} tabs={[{ key: "inbox", label: "Inbox", count: alerts.state === "ok" ? alerts.data.filter((a) => !a.read).length : undefined }, { key: "rules", label: "Rules & channels" }]} />
       <div className="mt-5" role="tabpanel">
@@ -146,7 +146,7 @@ export default function AlertsView() {
                         </li>
                       ))}
                     </ul>
-                  ) : <Empty title="No rules" action={<Button variant="primary" onClick={() => setAdding(true)}><Plus /> New rule</Button>} />}
+                  ) : <Empty title="No rules" action={<Button variant="primary" onClick={() => setAdding(true)}><Plus /> New rule</Button>}>A rule decides which changes, moves or events raise an alert. Add one to start receiving alerts.</Empty>}
                 </Panel>
                 <Panel title="Channels">
                   <ul className="space-y-4">

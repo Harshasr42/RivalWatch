@@ -20,6 +20,10 @@ export const setFlag = (k: string) => {
   try { localStorage.setItem(k, "1"); } catch { /* storage unavailable: checklist just won't remember */ }
   window.dispatchEvent(new Event("rw-flag"));
 };
+export const clearFlag = (k: string) => {
+  try { localStorage.removeItem(k); } catch { /* storage unavailable: nothing was remembered */ }
+  window.dispatchEvent(new Event("rw-flag"));
+};
 const subscribe = (cb: () => void) => {
   window.addEventListener("rw-flag", cb); window.addEventListener("storage", cb);
   return () => { window.removeEventListener("rw-flag", cb); window.removeEventListener("storage", cb); };
@@ -74,6 +78,10 @@ export function GettingStarted({ moves, changes }: { moves: Resource<Move[]>; ch
   return (
     <Panel className="mb-6" code={`${n}/4`} title="Getting started"
       actions={<button type="button" onClick={dismiss} aria-label="Dismiss getting started" className="rw-press inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-raised hover:text-ink"><X className="size-4" /></button>}>
+      <p className="mb-3 max-w-[70ch] text-sm text-ink-muted">
+        RivalWatch watches your competitors’ public web pages, uses AI to pull out pricing, features and positioning, and shows what changed, with the page text that proves it. Four steps get you to a first result. New to a term?{" "}
+        <button type="button" onClick={() => openGuide("glossary")} className="text-signal hover:underline">Open the glossary</button>.
+      </p>
       <div className="mb-4 h-1 overflow-hidden rounded-full bg-raised" role="progressbar" aria-valuemin={0} aria-valuemax={4} aria-valuenow={n} aria-label="Getting started progress">
         <div className="h-full bg-signal transition-[width] duration-[var(--duration-medium)]" style={{ width: `${(n / 4) * 100}%` }} />
       </div>
@@ -100,6 +108,14 @@ export const SHORTCUTS: [string, string][] = [
 ];
 
 const SECTIONS: { id: string; title: string; href?: string; cta?: string; body: ReactNode }[] = [
+  { id: "how", title: "How RivalWatch works",
+    body: <ol className="list-decimal space-y-1 pl-5">
+      <li><span className="text-ink">Collect:</span> public pages you choose, fetched politely and only where robots.txt allows it.</li>
+      <li><span className="text-ink">Extract:</span> AI reads each page into value proposition, target market, features and pricing. Every item must quote the page.</li>
+      <li><span className="text-ink">Verify:</span> the Evidence Gate checks that each claim cites evidence found in the stored page. You confirm or reject what it proposes.</li>
+      <li><span className="text-ink">Compare:</span> each new snapshot is diffed against the previous one to find what was added, removed or modified.</li>
+      <li><span className="text-ink">Decide:</span> changes become moves, battlecards and alerts, each citing its evidence.</li>
+    </ol> },
   { id: "discovery", title: "Auto-Discovery", href: "/competitors", cta: "Add a competitor",
     body: <p>Add a competitor’s homepage and RivalWatch discovers its pricing, changelog/RSS, careers (ATS) and sitemap pages. It honours robots.txt; a blocked page is reported, never worked around. Suggested competitors are on the Competitors page (“Suggest competitors”).</p> },
   { id: "capture", title: "Chrome Capture Extension", href: "/competitors", cta: "Manual snapshot",
@@ -121,6 +137,22 @@ const SECTIONS: { id: string; title: string; href?: string; cta?: string; body: 
     body: <p>Ask in plain language. Answers come only from stored evidence with inline citations; if nothing supports an answer, it says so. This page is not in the sidebar; open it from this link or by URL.</p> },
 ];
 
+const GLOSSARY: [string, string][] = [
+  ["Baseline", "Your own company. Positioning compares every competitor against it."],
+  ["Snapshot", "A stored copy of one page at one moment: cleaned text, a content hash, a timestamp and, when the page rendered, a screenshot."],
+  ["Run", "One pass of collect, extract and compare over a company’s tracked pages. Runs lists every one."],
+  ["Added / Removed / Modified", "An item appeared, disappeared or changed value (for example a price) between two snapshots."],
+  ["Reworded", "Same meaning in different words. Hidden automatically, except for strategic fields such as value proposition and target market, which go to review at low priority."],
+  ["Move", "A reading of what one or more changes mean strategically (pricing, repositioning, launch). It is shown only if it cites verified changes, and stays pending until you confirm or reject it."],
+  ["Evidence Gate", "The check that claims cite stored evidence. Unsupported claims are dropped or held back."],
+  ["Verified / downgraded", "Verified: cites a timestamped change on the company’s own site. Downgraded: rests only on third-party evidence such as news or social, so treat it as a signal until confirmed."],
+  ["Observed vs AI interpretation", "Observed evidence is text stored from a page. An interpretation is a model’s or rule’s reading of it, shown with whether you have reviewed it."],
+  ["Confidence", "A heuristic score, not a calibrated probability. For extracted items it combines evidence, match, retries and the model’s own rating."],
+  ["Precision / recall / F1", "Of what was reported, how much was right (precision). Of what was there, how much was found (recall). F1 combines the two."],
+  ["ECE / Brier", "Calibration measures: how far stated confidence is from actual accuracy (ECE), and the mean squared error of confidence against right or wrong (Brier). Lower is better for both."],
+  ["Blind set", "Fixture pages whose answers were frozen before tuning. Written by the same team, so blind to tuning but not independent of the authors."],
+];
+
 export function GuideDrawer() {
   const { guide, closeGuide } = useApp();
   useEffect(() => {
@@ -138,6 +170,19 @@ export function GuideDrawer() {
             {s.href ? <Link href={s.href} onClick={closeGuide} className="mt-2 inline-block text-signal hover:underline">{s.cta} →</Link> : null}
           </section>
         ))}
+        <section id="guide-checklist" aria-labelledby="guide-checklist-h" className="scroll-mt-2">
+          <h3 id="guide-checklist-h" className="mb-1.5 font-display text-base text-ink">Getting started checklist</h3>
+          <p>The four-step checklist sits at the top of the Command centre in the Live workspace. Dismissed it? Bring it back.</p>
+          <Link href="/command" onClick={() => { clearFlag(DISMISSED); closeGuide(); }} className="mt-2 inline-block text-signal hover:underline">Show it again →</Link>
+        </section>
+        <section id="guide-glossary" aria-labelledby="guide-glossary-h" className="scroll-mt-2">
+          <h3 id="guide-glossary-h" className="mb-1.5 font-display text-base text-ink">Glossary</h3>
+          <dl className="divide-y divide-line">
+            {GLOSSARY.map(([term, def]) => (
+              <div key={term} className="py-2"><dt className="font-medium text-ink">{term}</dt><dd className="mt-0.5">{def}</dd></div>
+            ))}
+          </dl>
+        </section>
         <section id="guide-shortcuts" aria-labelledby="guide-shortcuts-h" className="scroll-mt-2">
           <h3 id="guide-shortcuts-h" className="mb-1.5 font-display text-base text-ink">Keyboard shortcuts</h3>
           <dl className="divide-y divide-line">

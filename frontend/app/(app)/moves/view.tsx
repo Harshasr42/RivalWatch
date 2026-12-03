@@ -106,7 +106,7 @@ export default function MovesView() {
 
   return (
     <div>
-      <PageHeader code="Watch · moves feed" title="Moves"
+      <PageHeader code="Understand · moves feed" title="Moves"
         lead={<>Strategic moves (why it matters) and the website changes behind them (what changed). Confirm or reject each. Keys: <Kbd>j</Kbd> <Kbd>k</Kbd> to move, <Kbd>c</Kbd> confirm, <Kbd>r</Kbd> reject, <Kbd>u</Kbd> undo, <Kbd>e</Kbd> evidence.</>} />
       <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <Tabs label="Feed" value={tab} onChange={(k) => set("tab", k === "moves" ? null : k)}

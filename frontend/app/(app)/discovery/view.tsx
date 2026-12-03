@@ -31,7 +31,7 @@ export default function DiscoveryView() {
   const count = (s: St) => (r.state === "ok" ? r.data.filter((x) => x.status === s).length : undefined);
   return (
     <div>
-      <PageHeader code="Expand · discovery" title="Competitor discovery"
+      <PageHeader code="Watch · discovery" title="Competitor discovery"
         lead={<>Suggested from {baseline ? <strong>{baseline.name}</strong> : "your company"}’s own site profile, by the LLM plus a profile-similarity check. Each comes with a reason. Nothing is monitored until you approve it.</>}
         actions={<Button variant="primary" busy={busy} onClick={run} disabled={!baseline} title={!baseline ? "Set a baseline company first" : undefined}><Telescope /> Find competitors</Button>} />
       {!baseline ? <Empty title="Set your company as the baseline first" action={<Link className="text-signal" href="/competitors">Competitors →</Link>}>Discovery reads your company’s profile to find direct competitors.</Empty> : (
