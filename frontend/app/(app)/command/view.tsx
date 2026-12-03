@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ArrowRight, Bell, Newspaper } from "lucide-react";
 import { useApp } from "@/components/rw/app-context";
 import { CitedText } from "@/components/rw/evidence";
@@ -26,6 +27,19 @@ function thisWeek(moves: Move[]) {
   if (!latest) return { list: [], label: "Last 7 days" };
   const anchor = new Date(latest + "Z").getTime(); // nothing this week: show the latest recorded week, labelled as such
   return { list: sorted.filter((m) => anchor - new Date(m.occurred_at + "Z").getTime() <= WEEK), label: `Latest recorded week (to ${fmtShort(latest)})` };
+}
+
+/** A KPI tile that links to the records it counts, with a visible caption saying what the number means. */
+function Kpi({ href, caption, children }: { href: string; caption: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="group block rounded-md p-3 transition-colors duration-[var(--duration-quick)] hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/40">
+      {children}
+      <p className="mt-2 flex items-start gap-1 text-xs leading-4 text-ink-faint group-hover:text-ink-muted">
+        <span>{caption}</span>
+        <ArrowRight className="mt-px size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden />
+      </p>
+    </Link>
+  );
 }
 
 function Health({ runs }: { runs: Run[] }) {
@@ -69,6 +83,9 @@ export default function CommandView() {
   const saved = runs.state === "ok" ? runs.data.reduce((a, r) => a + (r.stats?.model_calls_saved ?? 0), 0) : null;
   const calls = runs.state === "ok" ? runs.data.reduce((a, r) => a + (r.stats?.model_calls ?? 0), 0) : null;
   const pendingMoves = moves.state === "ok" ? moves.data.filter((m) => m.review_status === "pending").length : null;
+  const rivalCount = companies.filter((c) => !c.is_baseline).length;
+  const doneRuns = runs.state === "ok" ? runs.data.filter((r) => r.status === "done").length : null;
+  const failedRuns = runs.state === "ok" ? runs.data.filter((r) => r.status === "failed").length : 0;
 
   return (
     <div>
@@ -79,12 +96,26 @@ export default function CommandView() {
 
       {all.state === "ok" ? <div className="mb-6"><PriceTicker changes={all.data} /></div> : null}
 
-      <div className="mb-6 grid grid-cols-2 gap-4 rounded-lg border border-line bg-surface p-4 sm:grid-cols-4">
-        <Stat label="Companies watched" value={companies.filter((c) => !c.is_baseline).length} count={companies.filter((c) => !c.is_baseline).length} note={companies.some((c) => c.is_baseline) ? "+ your baseline" : "no baseline set"} />
-        <Stat label="Moves to review" value={pendingMoves ?? "—"} count={pendingMoves ?? undefined} tone="evidence" />
-        <Stat label="Changes to review" value={pending.state === "ok" ? pending.data.length : "—"} count={pending.state === "ok" ? pending.data.length : undefined} />
-        <Stat label="Model calls saved" value={saved ?? "—"} count={saved ?? undefined} tone="signal" note={calls != null ? `by hashing · ${calls} made` : undefined}
-          help="A page whose content hash is unchanged since the last snapshot is not sent to the AI again, which saves a model call." />
+      <div className="mb-6 grid grid-cols-2 gap-2 rounded-lg border border-line bg-surface p-3 sm:grid-cols-3">
+        <Kpi href="/competitors" caption="Competitors you track. Your own baseline is counted separately.">
+          <Stat label="Companies watched" value={rivalCount} count={rivalCount} note={companies.some((c) => c.is_baseline) ? "+ your baseline" : "no baseline set"} />
+        </Kpi>
+        <Kpi href="/moves" caption="Proposed strategic moves waiting for you to confirm or reject.">
+          <Stat label="Moves to review" value={pendingMoves ?? "—"} count={pendingMoves ?? undefined} tone="evidence" />
+        </Kpi>
+        <Kpi href="/moves?tab=changes" caption="Meaningful page changes waiting for review.">
+          <Stat label="Changes to review" value={pending.state === "ok" ? pending.data.length : "—"} count={pending.state === "ok" ? pending.data.length : undefined} />
+        </Kpi>
+        <Kpi href="/alerts" caption="Alerts raised by your rules that you have not opened yet.">
+          <Stat label="Unread alerts" value={unread.length} count={unread.length} tone={unread.length ? "evidence" : undefined} />
+        </Kpi>
+        <Kpi href="/runs" caption="Finished runs. A finished run can still contain failed pages; see Competitor health.">
+          <Stat label="Runs completed" value={doneRuns ?? "—"} count={doneRuns ?? undefined} tone="signal"
+            note={runs.state === "ok" ? `${failedRuns} failed · ${runs.data.length} recorded` : undefined} />
+        </Kpi>
+        <Kpi href="/runs" caption="Pages whose content hash is unchanged are not sent to the AI again.">
+          <Stat label="Model calls saved" value={saved ?? "—"} count={saved ?? undefined} tone="signal" note={calls != null ? `by hashing · ${calls} made` : undefined} />
+        </Kpi>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
