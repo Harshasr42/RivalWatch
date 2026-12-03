@@ -38,6 +38,10 @@ export function StatusBadge({ status, fresh }: { status: string; fresh?: boolean
 
 type ReviewProps = { onReview?: (action: "confirm" | "reject") => void; busy?: boolean; focused?: boolean; fresh?: boolean };
 
+// move.source comes from moves.py: "llm+gate" = model-written summary, "rules" = template summary.
+const INTERPRETATION: Record<string, string> = { "llm+gate": "AI interpretation", rules: "Rule-based summary" };
+const REVIEW_NOTE: Record<Move["review_status"], string> = { pending: "not reviewed by you yet", confirmed: "confirmed by you", rejected: "rejected by you" };
+
 export function MoveCard({ move, onReview, busy, focused, compact, fresh }: { move: Move; compact?: boolean } & ReviewProps) {
   const { companyName } = useApp();
   const pending = move.review_status === "pending";
@@ -54,10 +58,12 @@ export function MoveCard({ move, onReview, busy, focused, compact, fresh }: { mo
           <time className="label-code">{fmtDate(move.occurred_at)}</time>
         </span>
       </header>
-      <p className={cn("mt-2.5 font-display", compact ? "text-base" : "text-lg leading-snug")}>{move.so_what}</p>
+      <p className="mt-2.5 label-code">
+        <span className={move.source === "rules" ? "text-ink-muted" : "text-evidence"}>{INTERPRETATION[move.source] ?? "Interpretation"}</span> · {REVIEW_NOTE[move.review_status]}
+      </p>
+      <p className={cn("mt-1 font-display", compact ? "text-base" : "text-lg leading-snug")}>{move.so_what}</p>
       <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-ink-muted">
         <Confidence value={move.confidence} />
-        <span className="font-mono">{move.source}</span>
         <span className="font-mono">gate {move.gate_passed ? "passed" : "held"} · {move.gate.supporting.join(", ") || "—"}</span>
         <VerificationBadge status={move.gate.evidence_gate} />
         {pending ? <span className="text-evidence">awaiting human review</span> : null}
@@ -66,12 +72,15 @@ export function MoveCard({ move, onReview, busy, focused, compact, fresh }: { mo
         <p className="mt-1.5 text-xs text-evidence">Downgraded: {move.gate.evidence_gate_reasons?.join("; ") || "no official-site change cited"}. Treat as a third-party signal until confirmed.</p>
       ) : null}
       {!compact && move.evidence.length ? (
-        <div className="mt-3 grid gap-2 md:grid-cols-2">
-          {move.evidence.slice(0, 2).map((e) => (
-            <EvidenceClipping key={e.id} excerpt={e.excerpt} url={e.url ? host(e.url) : e.kind} fetchedAt={`${fmtDate(e.ts)} · rel ${e.reliability.toFixed(2)}`} />
-          ))}
-        </div>
-      ) : null}
+        <>
+          <p className="mt-3 label-code">Observed evidence · showing {Math.min(2, move.evidence.length)} of {move.evidence.length} stored excerpt{move.evidence.length === 1 ? "" : "s"}</p>
+          <div className="mt-2 grid gap-2 md:grid-cols-2">
+            {move.evidence.slice(0, 2).map((e) => (
+              <EvidenceClipping key={e.id} excerpt={e.excerpt} url={e.url ? host(e.url) : e.kind} href={e.url ?? undefined} fetchedAt={`${fmtDate(e.ts)} · rel ${e.reliability.toFixed(2)}`} />
+            ))}
+          </div>
+        </>
+      ) : !compact ? <p className="mt-3 text-xs text-ink-muted">No stored evidence is attached to this move, so nothing observed supports it yet.</p> : null}
       {onReview && pending ? (
         <div className="mt-3 flex gap-2">
           <Button size="sm" variant="primary" busy={busy} onClick={() => onReview("confirm")} kbd="C"><Check /> Confirm</Button>

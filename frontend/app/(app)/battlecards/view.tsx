@@ -43,7 +43,7 @@ function Card({ card, onSaved }: { card: Battlecard; onSaved: (c: Battlecard) =>
       <div className="grid gap-4 md:grid-cols-2">
         {SECTIONS.map(([k, label]) => (
           <section key={k} className={cn("rounded-lg border bg-surface p-4", k === "how_to_win" ? "border-signal/50 md:col-span-2" : "border-line")}>
-            <h3 className={cn("mb-3 text-base", k === "how_to_win" && "text-signal")}>{label}</h3>
+            <h3 className={cn("mb-3 text-base", k === "how_to_win" && "text-signal")}>{label}{k === "how_to_win" ? <span className="label-code ml-2 text-evidence">AI interpretation</span> : null}</h3>
             {edit ? (
               <ul className="space-y-2">
                 {draft[k].map((l, i) => (

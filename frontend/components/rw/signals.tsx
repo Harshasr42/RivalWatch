@@ -78,8 +78,8 @@ export function PriceDelta({ from, to, currency = "$", period }: { from: number;
 
 /** Evidence as a dossier clipping: torn top edge, source code line, highlighted excerpt in mono. */
 export function EvidenceClipping({
-  before, excerpt, after, url, fetchedAt, className,
-}: { before?: string; excerpt: string; after?: string; url: string; fetchedAt: string; className?: string }) {
+  before, excerpt, after, url, href, fetchedAt, className,
+}: { before?: string; excerpt: string; after?: string; url: string; href?: string; fetchedAt: string; className?: string }) {
   return (
     <figure className={cn("rw-clipping relative min-w-0 rounded-sm border border-line bg-surface pt-3 shadow-[var(--rw-shadow)]", className)}>
       <blockquote className="px-4 pb-3 font-mono text-[0.8125rem] leading-6 text-ink-muted">
@@ -88,7 +88,9 @@ export function EvidenceClipping({
         {after ? <span> {after}…</span> : null}
       </blockquote>
       <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-dashed border-line px-4 py-2">
-        <span className="label-code truncate normal-case tracking-normal">{url}</span>
+        <span className="label-code truncate normal-case tracking-normal">
+          {href ? <a href={href} target="_blank" rel="noreferrer" title={href} className="hover:text-ink hover:underline">{url}</a> : url}
+        </span>
         <time className="label-code">{fetchedAt}</time>
       </figcaption>
     </figure>
