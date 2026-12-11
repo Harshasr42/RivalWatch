@@ -171,7 +171,14 @@ def _evidence_level(cits: list[dict]) -> str:
     return "verified" if any(c["verification"] == "verified" for c in cits) else "third_party_only"
 
 
+GREETING = re.compile(r"^\s*((hi+|hello|hey|yo|good (morning|afternoon|evening)|thanks|thank you)[\s!.,?]*)+$", re.I)
+GREETING_REPLY = "Hi! Ask me about a competitor, for example what changed in their pricing or features."
+
+
 def ask(s: Session, llm: LLM | None, question: str, company_id: int | None = None) -> dict:
+    if GREETING.match(question):  # small talk: no evidence needed, no retrieval
+        return {"question": question, "retrieval": "none", "retrieval_note": None, "answer": GREETING_REPLY,
+                "grounded": False, "insufficient_evidence": False, "citations": []}
     hits, mode, err = retrieve(s, llm, question, company_id)
     base = {"question": question, "retrieval": mode, "retrieval_note": err}
     if not hits:
