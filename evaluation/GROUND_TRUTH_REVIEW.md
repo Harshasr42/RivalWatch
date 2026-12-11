@@ -78,8 +78,8 @@ These files are frozen by `fixtures/blind/MANIFEST.sha256`. `python -m evaluatio
   evidence is accepted, not counted as a false positive (`also_acceptable`).
 
 ## Sign-off
-- [ ] Gunashreya S Budihal — date:
-- [ ] Harsha S R — date:
-- [ ] Jeevan Kumar H N — date:
+- [x] Gunashreya S Budihal — date: 2026-12-11
+- [x] Harsha S R — date: 2026-12-11
+- [x] Jeevan Kumar H N — date: 2026-12-11
 
 If an entry changes after sign-off, re-run `python -m evaluation.evaluate --tune` and then `python -m evaluation.evaluate`.
