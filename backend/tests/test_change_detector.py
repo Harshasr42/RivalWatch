@@ -84,3 +84,22 @@ def test_included_items_diffed_per_tier():
     new = P(pricing_tiers=[tier("Team", 49, ["Slack alerts", "AI root-cause analysis"])])
     [c] = ChangeDetector("rule").detect(old, new)
     assert (c.field, c.change_type, c.item_key) == ("pricing_tiers.included", ADDED, "Team: AI root-cause analysis")
+
+
+def test_items_quoting_one_sentence_are_one_added_change():
+    old = P(features=[ev("Dashboards", "Dashboards for every team.")])
+    sentence = "Shop apparel, accessories, footwear and bags in one place."
+    new = P(features=[ev("Dashboards", "Dashboards for every team."),
+                      ev("apparel", sentence), ev("accessories", sentence),
+                      ev("footwear", sentence), ev("bags", sentence)])
+    [c] = ChangeDetector("rule").detect(old, new)
+    assert (c.change_type, c.item_key, c.new_value) == (ADDED, "apparel, accessories, footwear, bags", "apparel, accessories, footwear, bags")
+    assert c.new_evidence == sentence
+
+
+def test_open_roles_from_one_sentence_stay_separate():
+    line = "We are hiring Engineer and Designer."
+    old = P()
+    new = P(open_roles=[{"title": "Engineer", "evidence": line}, {"title": "Designer", "evidence": line}])
+    changes = ChangeDetector("rule").detect(old, new)
+    assert len(changes) == 2 and all(c.change_type == ADDED for c in changes)
