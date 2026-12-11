@@ -142,6 +142,25 @@ def _same(a: _Item, b: _Item) -> bool:
     return norm(a.value) == norm(b.value) or (bool(a.evidence) and norm(a.evidence) == norm(b.evidence))
 
 
+def _by_evidence(field: str, items: list[_Item]) -> list[list[_Item]]:
+    """Items quoting the same sentence (e.g. 'apparel, bags' in one line) are one change, not one each.
+    Open roles stay separate: each role is its own hiring signal."""
+    if field == "open_roles":
+        return [[it] for it in items]
+    groups: dict[tuple, list[_Item]] = {}
+    for it in items:
+        groups.setdefault(("ev", norm(it.evidence)) if it.evidence else ("key", it.key), []).append(it)
+    return list(groups.values())
+
+
+def _merged(field: str, kind: str, prefix: str, group: list[_Item], old: bool) -> Change:
+    values = ", ".join(dict.fromkeys(it.value for it in group))
+    key = (prefix + ", ".join(it.key for it in group))[:500]  # item_key is String(500)
+    if old:
+        return Change(field, kind, key, values, None, group[0].evidence, None)
+    return Change(field, kind, key, None, values, None, group[0].evidence)
+
+
 class ChangeDetector:
     def __init__(self, mode: str = "hybrid", embed: Embedder | None = None,
                  reworded_threshold: float = 0.88, pair_threshold: float = 0.70):
@@ -233,10 +252,10 @@ class ChangeDetector:
             o, n = olds[i], news[j]
             kind = REWORDED if self.mode == "hybrid" and sim >= self.rt else MODIFIED
             out.append(Change(field, kind, key_prefix + n.key, o.value, n.value, o.evidence, n.evidence, sim))
-        out += [Change(field, REMOVED, key_prefix + o.key, o.value, None, o.evidence, None)
-                for i, o in enumerate(olds) if i not in used_o]
-        out += [Change(field, ADDED, key_prefix + n.key, None, n.value, None, n.evidence)
-                for j, n in enumerate(news) if j not in used_n]
+        left_o = [o for i, o in enumerate(olds) if i not in used_o]
+        left_n = [n for j, n in enumerate(news) if j not in used_n]
+        out += [_merged(field, REMOVED, key_prefix, g, old=True) for g in _by_evidence(field, left_o)]
+        out += [_merged(field, ADDED, key_prefix, g, old=False) for g in _by_evidence(field, left_n)]
         return out
 
     def _tiers(self, old: Profile, new: Profile) -> list[Change]:
