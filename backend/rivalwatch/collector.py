@@ -17,11 +17,11 @@ from urllib.parse import urlsplit
 from urllib.robotparser import RobotFileParser
 
 import httpx
-from pypdf import PdfReader
-from pypdf.errors import PdfReadError
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 from playwright.sync_api import sync_playwright
+from pypdf import PdfReader
+from pypdf.errors import PdfReadError
 
 from .config import Settings
 from .errors import Err, Ok, PageStatus, Result

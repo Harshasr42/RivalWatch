@@ -55,7 +55,8 @@ SKIP_MSG = "Manual capture page (user_snapshot) — update via browser extension
 
 def manual_only(s: Session, page_id: int, lane: str | None) -> bool:
     """A page only the browser extension / manual snapshot can update: its lane is user_snapshot, or robots.txt /
-    the site's bot protection blocks us and its latest valid snapshot is a user capture. Server runs skip it instead of re-fetching."""
+    the site's bot protection blocks us and its latest valid snapshot is a user capture.
+    Server runs skip it instead of re-fetching."""
     if lane == SourceType.USER_SNAPSHOT:
         return True
     prev = store.latest_profile_snapshot(s, page_id)
