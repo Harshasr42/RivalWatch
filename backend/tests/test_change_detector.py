@@ -93,7 +93,8 @@ def test_items_quoting_one_sentence_are_one_added_change():
                       ev("apparel", sentence), ev("accessories", sentence),
                       ev("footwear", sentence), ev("bags", sentence)])
     [c] = ChangeDetector("rule").detect(old, new)
-    assert (c.change_type, c.item_key, c.new_value) == (ADDED, "apparel, accessories, footwear, bags", "apparel, accessories, footwear, bags")
+    joined = "apparel, accessories, footwear, bags"
+    assert (c.change_type, c.item_key, c.new_value) == (ADDED, joined, joined)
     assert c.new_evidence == sentence
 
 
