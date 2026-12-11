@@ -46,5 +46,6 @@ export const moveLabel = (t: string) => MOVE_LABEL[t] ?? t.replace(/_/g, " ").re
 export const FIELD_LABEL: Record<string, string> = {
   value_proposition: "Value proposition", target_market: "Target market", features: "Features",
   pricing_tiers: "Pricing tiers", "pricing_tiers.included": "Plan inclusions", open_roles: "Open roles",
+  integrations: "Integrations", customers: "Customers", compliance: "Compliance", trial: "Free trial", watches: "Custom watch",
 };
 export const fieldLabel = (f: string) => FIELD_LABEL[f] ?? f.replace(/_/g, " ");

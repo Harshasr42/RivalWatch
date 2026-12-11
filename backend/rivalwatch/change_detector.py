@@ -9,6 +9,9 @@ Semantic layer (hybrid mode, Gemini embeddings), applied to items the rule layer
   * pair_threshold <= cosine < reworded_threshold -> Modified
   * below pair_threshold -> Removed / Added
 Open roles are identity items: only Added / Removed, never paired (job titles embed close together).
+s3 fields (integrations, customers, compliance, trial) are compared only when the old profile already had them,
+so the first s3 extraction after an upgrade never reports them all as Added. Custom watch answers are keyed by
+their question: a different answer to the same question is Modified.
 Strategic single fields (value_proposition, target_market) are never auto-hidden: a Reworded verdict there
 still goes to human review at low priority (see STRATEGIC_FIELDS / review_routing).
 If no item-level change is found the comparison yields a single "No meaningful change".
@@ -100,6 +103,10 @@ def impact_severity(ch: Change) -> str:
         return "high" if t == REMOVED else "medium"
     if f == "pricing_tiers.included":
         return "medium" if t == REMOVED else "low"
+    if f in ("watches", "trial"):
+        return "high"  # the user asked to watch it / free-trial terms move deals
+    if f in ("compliance", "integrations"):
+        return "medium"
     return "low"  # open_roles: one role is weak alone; hiring moves aggregate them
 
 
@@ -274,6 +281,8 @@ class ChangeDetector:
         texts += [f.value for p in (old, new) for f in p.features]
         texts += [i for p in (old, new) for t in p.pricing_tiers for i in t.included]
         texts += [r.title for p in (old, new) for r in p.open_roles]
+        s3 = [f for f in S3_LISTS if f in old.model_fields_set]
+        texts += [x.value for p in (old, new) for f in s3 for x in getattr(p, f)]
         self._prepare(texts)
 
         changes = self._single("value_proposition", old.value_proposition, new.value_proposition)
@@ -283,9 +292,33 @@ class ChangeDetector:
         changes += self._tiers(old, new)
         changes += self._items("open_roles", [_Item(r.title, r.title, r.evidence) for r in old.open_roles],
                                [_Item(r.title, r.title, r.evidence) for r in new.open_roles], pair=False)
+        for f in s3:
+            changes += self._items(f, [_Item(x.value, x.value, x.evidence) for x in getattr(old, f)],
+                                   [_Item(x.value, x.value, x.evidence) for x in getattr(new, f)], pair=f != "customers")
+        if "trial" in old.model_fields_set:
+            changes += self._single("trial", old.trial, new.trial)
+        changes += self._watches(old, new)
         if not changes:
             changes = [Change("*", NO_CHANGE, "*", detail="text changed (formatting/ordering) but no profile change")]
         return self.annotate(changes, source_type, item_conf)
+
+
+    def _watches(self, old: Profile, new: Profile) -> list[Change]:
+        olds, news = {norm(w.question): w for w in old.watches}, {norm(w.question): w for w in new.watches}
+        out: list[Change] = []
+        for k, o in olds.items():
+            n = news.get(k)
+            if n is None:
+                out.append(Change("watches", REMOVED, o.question, o.value, None, o.evidence, None))
+            elif not _same(_Item(k, o.value, o.evidence), _Item(k, n.value, n.evidence)):
+                out.append(Change("watches", MODIFIED, n.question, o.value, n.value, o.evidence, n.evidence,
+                                  round(jaccard(o.value, n.value), 4)))
+        out += [Change("watches", ADDED, n.question, None, n.value, None, n.evidence)
+                for k, n in news.items() if k not in olds]
+        return out
+
+
+S3_LISTS = ("integrations", "customers", "compliance")
 
 
 def _fmt(p: float | None) -> str:

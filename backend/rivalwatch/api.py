@@ -12,12 +12,12 @@ import threading
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -37,7 +37,7 @@ from .ingest.models import CollectionStatus, DiscoveryReport, SourceType
 from .llm_client import LLM, make_llm
 from .pipeline import EventBus, Pipeline
 from .scheduler import Monitor
-from .schema import Profile
+from .schema import MAX_WATCHES, Profile
 from .workspace import Workspaces
 
 TUNABLE = {"retry_limit": int, "request_delay": float, "reworded_threshold": float, "pair_threshold": float,
@@ -88,6 +88,10 @@ class CompanyPatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     is_baseline: bool | None = None
     schedule: Literal["manual", "daily", "weekly"] | None = None
+    # custom watches: plain questions ("Do they offer SSO on the Starter plan?"), answered from every page as cited
+    # facts and diffed like a field. Sent whole; [] clears them.
+    watches: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]] | None = \
+        Field(default=None, max_length=MAX_WATCHES)
 
 
 class PageIn(BaseModel):

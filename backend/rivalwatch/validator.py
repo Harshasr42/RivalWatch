@@ -8,7 +8,9 @@ Rejection rules (documented for the paper):
      R5a pricing-plan items copied into `features`: at least 2 features (or every feature) whose value or evidence
          tokens are all contained in one plan's included item or plan evidence.
      R5b one evidence excerpt reused across different field groups (value_proposition, target_market, features,
-         pricing_tiers, open_roles). Identical excerpts within one group are allowed.
+         pricing_tiers, open_roles, ...). Identical excerpts within one group are allowed. Watch answers are exempt:
+         they legitimately cite the line that also states a feature or plan.
+  Watch answers to questions that were not asked are dropped (never stored), not rejected.
 Single unmatched excerpts are NOT rejected; they lower that field's confidence instead.
 """
 import json
@@ -63,7 +65,7 @@ def repair_json(raw: str) -> str | None:
     return s
 
 
-def validate(raw: str, page_text: str) -> Result[Profile]:
+def validate(raw: str, page_text: str, watches: list[str] | tuple[str, ...] = ()) -> Result[Profile]:
     try:
         data = json.loads(raw)
     except (json.JSONDecodeError, TypeError) as e:
@@ -74,6 +76,9 @@ def validate(raw: str, page_text: str) -> Result[Profile]:
         first = e.errors()[0]
         loc = ".".join(str(x) for x in first["loc"])
         return Err("R2_schema", f"schema violation at {loc}: {first['msg']}")
+    asked = {norm(q): q for q in watches}
+    profile.watches = [w.model_copy(update={"question": asked[norm(w.question)]}) for w in profile.watches
+                       if norm(w.question) in asked]
     items = profile.items()
     if any(not it.evidence.strip() for _, _, it in items):
         return Err("R3_missing_evidence", "an item has empty evidence")
@@ -106,6 +111,8 @@ def contamination(profile: Profile) -> Err | None:
                    "plan contents belong only in pricing_tiers[].included")
     groups: dict[str, set[str]] = {}
     for field, _, it in profile.items():
+        if field == "watches":
+            continue
         k = _key(it.evidence)
         if k:
             groups.setdefault(k, set()).add(field)

@@ -49,6 +49,8 @@ class Company(Base):
     # External intelligence: official domain (default: host of base_url) + known name variants for entity resolution
     domain: Mapped[str | None] = mapped_column(String(200))
     aliases: Mapped[list | None] = mapped_column(JSON(none_as_null=True))
+    # Custom watches: plain questions answered from every page as cited facts and diffed like a field
+    watches: Mapped[list | None] = mapped_column(JSON(none_as_null=True))
     __table_args__ = (Index("one_baseline", "is_baseline", unique=True, sqlite_where=text("is_baseline = 1"),
                             postgresql_where=text("is_baseline")),)
 

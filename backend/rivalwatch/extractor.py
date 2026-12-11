@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from .errors import Err
 from .llm_client import LLM
-from .schema import PROMPT_VERSION, SCHEMA_VERSION, Profile
+from .schema import MAX_WATCHES, PROMPT_VERSION, SCHEMA_VERSION, Profile
 from .validator import repair_json, validate
 
 MAX_CHARS = 40_000
@@ -32,8 +32,11 @@ Rules:
 - Never copy pricing-plan contents into "features": what a plan includes goes ONLY in that plan's "included".
 - Use a different evidence excerpt for each field; one sentence must not be the evidence for two different fields.
 - open_roles: job openings listed on the page (title, department, location if stated).
+- integrations: named third-party products it integrates with (e.g. "Slack"); customers: customer companies the
+  page names or shows; compliance: certifications / attestations stated (e.g. "SOC 2 Type II", "ISO 27001", "GDPR");
+  trial: free trial or free-plan terms as stated (e.g. "14-day free trial, no card required").
 - self_confidence: your confidence 0-1 that the item is correct and directly supported.
-
+{watch_rules}
 Page URL: {url}
 Page kind: {kind}
 --- PAGE TEXT START ---
@@ -60,8 +63,18 @@ class Extraction:
     meta: dict = field(default_factory=dict)
 
 
-def extract(text: str, url: str, kind: str, llm: LLM, retry_limit: int = 2) -> Extraction:
-    base = PROMPT.format(url=url, kind=kind, text=text[:MAX_CHARS])
+WATCH_RULES = """- watches: the user asked these questions about this competitor. For each one this page answers, add
+  {{"question": <the question exactly as written>, "value": <short answer>, "evidence": <verbatim excerpt>}}.
+  Skip questions the page does not answer; never answer from outside knowledge.
+{questions}
+"""
+
+
+def extract(text: str, url: str, kind: str, llm: LLM, retry_limit: int = 2,
+            watches: list[str] | tuple[str, ...] = ()) -> Extraction:
+    qs = "\n".join(f"  * {q}" for q in watches[:MAX_WATCHES])
+    base = PROMPT.format(url=url, kind=kind, text=text[:MAX_CHARS],
+                         watch_rules=WATCH_RULES.format(questions=qs) if qs else "")
     schema = Profile.model_json_schema()
     version = f"{PROMPT_VERSION}/{SCHEMA_VERSION}"
     prompt = base
@@ -87,7 +100,7 @@ def extract(text: str, url: str, kind: str, llm: LLM, retry_limit: int = 2) -> E
         if (fixed := repair_json(raw)) is not None:
             raw = fixed
             meta["repaired"] += 1
-        checked = validate(raw, text)
+        checked = validate(raw, text, watches)
         if not isinstance(checked, Err):
             return done(checked.value, attempt)
         rejections.append(f"{checked.kind}: {checked.reason}")

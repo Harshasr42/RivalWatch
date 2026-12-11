@@ -33,7 +33,8 @@ from .ingest.connectors.ats import AtsJobsConnector
 from .ingest.connectors.feed import RssChangelogConnector
 from .ingest.models import CollectionStatus, RawDocument, SourceType, sha256
 from .llm_client import LLM
-from .schema import PROMPT_VERSION, SCHEMA_VERSION, Profile
+from .schema import MAX_WATCHES, PROMPT_VERSION, SCHEMA_VERSION, Profile
+from .validator import norm
 
 NO_KEY = "GEMINI_API_KEY not set - add it to .env to enable extraction"
 CONNECTOR_LANES = {SourceType.RSS_CHANGELOG, SourceType.ATS_JOBS}  # collected over HTTP, not Playwright
@@ -51,6 +52,13 @@ def collection_status_of(err: Err) -> CollectionStatus:
 
 
 SKIP_MSG = "Manual capture page (user_snapshot) — update via browser extension"
+
+
+def company_watches(s: Session, page_id: int) -> list[str]:
+    """The competitor's custom watch questions (plain text, at most MAX_WATCHES)."""
+    page = s.get(store.Page, page_id)
+    company = s.get(store.Company, page.company_id) if page else None
+    return [q for q in (company.watches or []) if isinstance(q, str) and q.strip()][:MAX_WATCHES] if company else []
 
 
 def manual_only(s: Session, page_id: int, lane: str | None) -> bool:
@@ -304,10 +312,10 @@ class Pipeline:
                           content_hash=page_clean.content_hash, screenshot_path=raw.value.screenshot_path,
                           fetched_at=raw.value.fetched_at)
 
-            def run_extract() -> Extraction:
+            def run_extract(watches: list[str]) -> Extraction:
                 if self.llm is None:
                     return Extraction(None, 0, error=NO_KEY)
-                return extract(page_clean.text, url, kind, self.llm, params.retry_limit)
+                return extract(page_clean.text, url, kind, self.llm, params.retry_limit, watches)
             return self._analyse(run_id, page_id, common, run_extract, done, params)
         except Exception as e:  # recorded as a failure for this page; the run continues
             self.log(run_id, f"internal error: {type(e).__name__}: {e}", level="error", page_id=page_id,
@@ -345,13 +353,16 @@ class Pipeline:
         common = dict(**base, title=doc.canonical_title or None, text=doc.clean_markdown,
                       content_hash=sha256(doc.clean_markdown), fetched_at=doc.collected_at)
         return self._analyse(run_id, page_id, common,
-                             lambda: extract_document(doc, self.llm, kind, params.retry_limit), done, params)
+                             lambda w: extract_document(doc, self.llm, kind, params.retry_limit, w), done, params)
 
-    def _analyse(self, run_id: int, page_id: int, common: dict, run_extract: Callable[[], Extraction], done,
+    def _analyse(self, run_id: int, page_id: int, common: dict, run_extract: Callable[[list[str]], Extraction], done,
                  params: RunParams) -> PageOutcome:
-        content_hash = common["content_hash"]
         with self.sessions() as s:
             prev = store.latest_profile_snapshot(s, page_id)
+            watches = company_watches(s, page_id)
+        if watches:  # a new / edited watch question must reach the model even when the page text is unchanged
+            common["content_hash"] = sha256(common["content_hash"] + "\nwatches:" + "\n".join(sorted(watches)))
+        content_hash = common["content_hash"]
         same = bool(prev and prev.content_hash == content_hash)
         self.log(run_id, f"sha256 {content_hash[:12]}… {'same as' if same else 'differs from'} previous",
                  page_id=page_id, step="hash", hash=content_hash, same=same)
@@ -366,7 +377,7 @@ class Pipeline:
         if self.llm is not None:
             self.log(run_id, f"extracting with {self.llm.model_id}", page_id=page_id, step="extract",
                      model_id=self.llm.model_id)
-        ex = run_extract()
+        ex = run_extract(watches)
         if ex.profile is None and ex.attempts == 0:  # never reached the model (no key, nothing to extract)
             return done(store.Snapshot(**common, status=PageStatus.EXTRACTION_FAILURE, reason=ex.error),
                         PageOutcome(page_id, PageStatus.EXTRACTION_FAILURE))
@@ -394,7 +405,7 @@ class Pipeline:
                               sampling=self.llm.sampling() if ex.attempts and hasattr(self.llm, "sampling") else None)
         out = done(snap, PageOutcome(page_id, PageStatus.OK, model_called=ex.attempts > 0))
         if prev:
-            out.changes = self._persist_changes(run_id, page_id, prev, snap, ex.profile, conf, params)
+            out.changes = self._persist_changes(run_id, page_id, prev, snap, ex.profile, conf, params, watches)
         else:
             self.log(run_id, "first snapshot of this page: baseline stored, nothing to compare", page_id=page_id,
                      step="compare", meaningful=0, total=0)
@@ -405,10 +416,14 @@ class Pipeline:
         return ChangeDetector(params.mode, embed, params.reworded_threshold, params.pair_threshold)
 
     def _persist_changes(self, run_id: int, page_id: int, prev: store.Snapshot, snap: store.Snapshot,
-                         new_profile: Profile, conf: list[dict], params: RunParams) -> list[int]:
+                         new_profile: Profile, conf: list[dict], params: RunParams,
+                         watches: list[str] | None = None) -> list[int]:
         det = self.detector(params)
+        old = Profile.model_validate(prev.profile)
+        asked = {norm(q) for q in watches or []}  # a question the user deleted is not a "Removed" change
+        old.watches = [w for w in old.watches if norm(w.question) in asked]
         conf_by = {(c["field"], c["key"]): c["score"] for c in conf}
-        changes = det.detect(Profile.model_validate(prev.profile), new_profile, snap.source_type or "web_page", conf_by)
+        changes = det.detect(old, new_profile, snap.source_type or "web_page", conf_by)
         if det.semantic_error:
             self.log(run_id, f"semantic layer unavailable, rule-only used: {det.semantic_error}", level="warn",
                      page_id=page_id, step="compare")

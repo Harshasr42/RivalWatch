@@ -40,7 +40,8 @@ def ats_profile(doc: RawDocument) -> Profile:
     return Profile(open_roles=roles)
 
 
-def extract_document(doc: RawDocument, llm: LLM | None, kind: str | None = None, retry_limit: int = 2) -> Extraction:
+def extract_document(doc: RawDocument, llm: LLM | None, kind: str | None = None, retry_limit: int = 2,
+                     watches: list[str] | None = None) -> Extraction:
     if doc.status != CollectionStatus.FETCHED:
         reason = doc.metadata.get("reason") or ""
         return Extraction(None, 0, error=f"not extracted: {doc.status.value}{': ' + reason if reason else ''}")
@@ -51,7 +52,7 @@ def extract_document(doc: RawDocument, llm: LLM | None, kind: str | None = None,
     if llm is None:
         return Extraction(None, 0, error="GEMINI_API_KEY not set - add it to .env to enable extraction")
     kind = kind or doc.metadata.get("kind") or LANE_KIND.get(doc.source_type, "other")
-    return extract(doc.clean_markdown, doc.source_url, kind, llm, retry_limit)
+    return extract(doc.clean_markdown, doc.source_url, kind, llm, retry_limit, watches or [])
 
 
 def diff_documents(old: RawDocument, old_profile: Profile, new: RawDocument, new_profile: Profile,

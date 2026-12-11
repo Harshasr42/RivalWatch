@@ -4,7 +4,7 @@ export type Workspace = { active: "real" | "demo"; demo_available: boolean; labe
 
 export type Company = {
   id: number; name: string; base_url: string; is_baseline: boolean; schedule: "manual" | "daily" | "weekly";
-  created_at: string; domain: string | null; aliases: string[] | null;
+  created_at: string; domain: string | null; aliases: string[] | null; watches?: string[] | null;
 };
 export type SourceType = "web_page" | "sitemap_page" | "rss_changelog" | "ats_jobs" | "user_snapshot";
 export type CollectionStatus = "fetched" | "robots_disallowed" | "http_blocked" | "timeout" | "parse_error";
@@ -52,6 +52,8 @@ export type Role = { title: string; department: string | null; location: string 
 export type Profile = {
   value_proposition: Evidenced | null; target_market: Evidenced | null; features: Evidenced[];
   pricing_tiers: Tier[]; open_roles: Role[];
+  integrations?: Evidenced[]; customers?: Evidenced[]; compliance?: Evidenced[]; trial?: Evidenced | null;
+  watches?: (Evidenced & { question: string })[];
 };
 export type FieldConfidence = { field: string; key: string; score: number; low: boolean; components: Record<string, number> };
 export type Snapshot = {

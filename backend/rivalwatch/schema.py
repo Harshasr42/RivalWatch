@@ -6,8 +6,9 @@ input and readable as properties: plan_name, amount, billing_period, included_li
 """
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
-PROMPT_VERSION = "p3"  # p3: multi-currency pricing qualifiers + feature/positioning tags
-SCHEMA_VERSION = "s2"  # s2: additive optional fields over s1 (s1 profiles still validate)
+PROMPT_VERSION = "p4"  # p4: integrations, customers, compliance, trial terms + custom watch questions
+SCHEMA_VERSION = "s3"  # s3: additive optional fields over s2 (s1/s2 profiles still validate)
+MAX_WATCHES = 10  # custom watch questions per competitor
 
 _SOURCE_QUOTE = Field(min_length=1, validation_alias=AliasChoices("evidence", "source_quote"),
                       description="Verbatim excerpt copied from the page text")
@@ -106,6 +107,16 @@ class PricingTier(BaseModel):
         return self.evidence
 
 
+class WatchAnswer(BaseModel):
+    """Answer to a user's custom watch question, cited like any other fact (only when the page states it)."""
+    model_config = ConfigDict(populate_by_name=True)
+
+    question: str = Field(min_length=1, description="The watch question, copied exactly as asked")
+    value: str = Field(min_length=1, description="Short answer as the page states it")
+    evidence: str = _SOURCE_QUOTE
+    self_confidence: float | None = Field(default=None, ge=0, le=1)
+
+
 class Role(BaseModel):
     """Open role on a careers page (extension used by the hiring-signal feature)."""
     model_config = ConfigDict(populate_by_name=True)
@@ -123,15 +134,24 @@ class Profile(BaseModel):
     features: list[FeatureFact] = Field(default_factory=list)
     pricing_tiers: list[PricingTier] = Field(default_factory=list)
     open_roles: list[Role] = Field(default_factory=list)
+    # s3 (all optional, evidence-backed; empty when the page does not state them)
+    integrations: list[FeatureFact] = Field(default_factory=list, description="Named third-party integrations")
+    customers: list[FeatureFact] = Field(default_factory=list, description="Customers / logos the page claims")
+    compliance: list[FeatureFact] = Field(default_factory=list, description="Certifications, e.g. SOC 2, ISO 27001")
+    trial: PositioningFact | None = Field(default=None, description="Free trial / freemium terms")
+    watches: list[WatchAnswer] = Field(default_factory=list, description="Answers to the custom watch questions")
 
     def items(self) -> list[tuple[str, str, BaseModel]]:
         """(field, key, item) for every evidenced item — used by confidence and evaluation."""
         out: list[tuple[str, str, BaseModel]] = []
-        for f in ("value_proposition", "target_market"):
+        for f in ("value_proposition", "target_market", "trial"):
             it = getattr(self, f)
             if it:
                 out.append((f, f, it))
         out += [("features", it.value, it) for it in self.features]
         out += [("pricing_tiers", it.name, it) for it in self.pricing_tiers]
         out += [("open_roles", it.title, it) for it in self.open_roles]
+        for f in ("integrations", "customers", "compliance"):
+            out += [(f, it.value, it) for it in getattr(self, f)]
+        out += [("watches", it.question, it) for it in self.watches]
         return out

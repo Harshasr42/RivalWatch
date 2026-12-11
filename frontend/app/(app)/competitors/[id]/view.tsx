@@ -35,6 +35,9 @@ function collect(snaps: Snapshot[]): ProfileRow[] {
       extra: `${money(t.price, t.currency)}${t.period ? ` / ${t.period}` : ""}${t.included.length ? ` · ${t.included.join(", ")}` : ""}` }));
     p.features.forEach((f) => push({ field: "features", key: f.value, value: f.value, evidence: f.evidence, snap: s, conf: conf(s, "features", f.value) }));
     p.open_roles.forEach((r) => push({ field: "open_roles", key: r.title, value: r.title, evidence: r.evidence, snap: s, conf: conf(s, "open_roles", r.title), extra: [r.department, r.location].filter(Boolean).join(" · ") }));
+    if (p.trial) push({ field: "trial", key: "trial", value: p.trial.value, evidence: p.trial.evidence, snap: s, conf: conf(s, "trial", "trial") });
+    for (const f of ["integrations", "customers", "compliance"] as const) (p[f] ?? []).forEach((x) => push({ field: f, key: x.value, value: x.value, evidence: x.evidence, snap: s, conf: conf(s, f, x.value) }));
+    (p.watches ?? []).forEach((w) => push({ field: "watches", key: w.question, value: w.value, evidence: w.evidence, snap: s, conf: conf(s, "watches", w.question), extra: w.question }));
   }
   return rows;
 }
@@ -50,8 +53,10 @@ function ProfileTab({ company }: { company: CompanyDetail }) {
     return { ok: true as const, data: snaps };
   }, [company.id, epoch]);
 
-  const SECTIONS: [string, string][] = [["value_proposition", "Value proposition"], ["target_market", "Target market"], ["pricing_tiers", "Pricing tiers"], ["features", "Product features"], ["open_roles", "Open roles"]];
+  const SECTIONS: [string, string][] = [["watches", "Custom watches"], ["value_proposition", "Value proposition"], ["target_market", "Target market"], ["pricing_tiers", "Pricing tiers"], ["trial", "Free trial"], ["features", "Product features"], ["integrations", "Integrations"], ["customers", "Customers"], ["compliance", "Compliance"], ["open_roles", "Open roles"]];
   return (
+    <div className="space-y-6">
+    <WatchEditor company={company} />
     <Load r={latest} rows={5} empty={(s) => s.length ? null : (
       <Empty title="No extracted profile yet">Run the pipeline on this company’s tracked pages. Absent fields stay empty and are never inferred.</Empty>
     )}>
@@ -91,6 +96,41 @@ function ProfileTab({ company }: { company: CompanyDetail }) {
         );
       }}
     </Load>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ custom watches */
+function WatchEditor({ company }: { company: CompanyDetail }) {
+  const { toast } = useApp();
+  const [watches, setWatches] = useState<string[]>(company.watches ?? []);
+  const [draft, setDraft] = useState("");
+  const save = async (next: string[]) => {
+    const r = await api.updateCompany(company.id, { watches: next });
+    if (r.ok) { setWatches(r.data.watches ?? []); toast(next.length > watches.length ? "Watch added. It is answered on the next run." : "Watch removed"); }
+    else toast(r.error, "error");
+  };
+  return (
+    <Panel title="Custom watches">
+      <p className="text-sm text-ink-muted">Plain questions you want answered from this competitor’s pages, such as “Is SSO included in the cheapest plan?”. Each answer is cited and tracked like any other field. Up to 10.</p>
+      {watches.length ? (
+        <ul className="mt-3 space-y-1.5">
+          {watches.map((w) => (
+            <li key={w} className="flex items-center gap-2 rounded-md border border-line px-3 py-1.5 text-sm">
+              <span className="min-w-0 flex-1">{w}</span>
+              <button type="button" aria-label={`Remove watch: ${w}`} onClick={() => save(watches.filter((x) => x !== w))} className="text-ink-faint hover:text-removed"><X className="size-4" /></button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); const q = draft.trim(); if (q.length >= 3 && !watches.includes(q)) { save([...watches, q]); setDraft(""); } }}>
+        <label htmlFor="watch-q" className="sr-only">New watch question</label>
+        <input id="watch-q" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={200} disabled={watches.length >= 10}
+          placeholder={watches.length >= 10 ? "10 watches is the limit" : "Ask something to keep watching…"}
+          className="h-9 min-w-0 flex-1 rounded-md border border-line-strong bg-ground px-3 text-sm text-ink placeholder:text-ink-faint" />
+        <Button type="submit" disabled={draft.trim().length < 3 || watches.length >= 10}>Add watch</Button>
+      </form>
+    </Panel>
   );
 }
 
