@@ -148,3 +148,14 @@ def test_contact_goes_only_to_wikimedia(settings, tmp_path):
     http.get("https://www.wikidata.org/w/api.php", "wd")
     http.get("https://hn.algolia.com/api/v1/search", "hn")
     assert "me@example.org" in seen["www.wikidata.org"] and "me@example.org" not in seen["hn.algolia.com"]
+
+
+def test_grounding_accepts_redirect_chunks_by_domain():
+    redirect = "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AbC123"
+    payload = {"text": "```json\n" + json.dumps([
+        {"event_type": "funding", "title": "Ledgerly raises $12M", "source_url": "https://www.techcrunch.com/2026/l"},
+        {"event_type": "launch", "title": "Invented", "source_url": "https://made-up.example/x"}]) + "\n```",
+        "chunks": [{"uri": redirect, "title": "techcrunch.com"}]}
+    items = grounding.parse(payload)
+    assert [i.title for i in items] == ["Ledgerly raises $12M"]
+    assert items[0].raw["grounding_uri"] == redirect

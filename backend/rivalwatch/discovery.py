@@ -62,7 +62,8 @@ def discover(base_url: str, settings: Settings) -> Result[list[DiscoveredPage]]:
     candidates: list[tuple[str, str, str]] = [(origin + "/", "", "root")]
     with httpx.Client(timeout=settings.timeout, follow_redirects=True,
                       headers={"User-Agent": settings.user_agent}) as client:
-        candidates += [(u, "", "sitemap") for u in _sitemap_urls(client, origin)]
+        if robots.allowed(origin + "/sitemap.xml"):  # robots.txt first: nothing is fetched before it allows it
+            candidates += [(u, "", "sitemap") for u in _sitemap_urls(client, origin)]
         if robots.allowed(origin + "/"):
             try:
                 r = client.get(origin + "/")

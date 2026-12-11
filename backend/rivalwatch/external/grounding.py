@@ -1,13 +1,14 @@
 """Google Search ONLY via Gemini "Grounding with Google Search" (official; google.com is never scraped).
 Off unless GROUNDING_ENABLED=true (needs billing on the Gemini project). Monthly usage is counted in the DB and the
-connector stops at GROUNDING_MONTHLY_CAP, well before the free allowance runs out. Only events whose source URL is
-among the grounding chunks returned by the API are kept (the model cannot invent a citation)."""
+connector stops at GROUNDING_MONTHLY_CAP, well before the free allowance runs out. Only events whose source URL
+(or its domain) is among the grounding chunks returned by the API are kept (the model cannot invent a citation)."""
 from __future__ import annotations
 
 import json
 import re
 from collections.abc import Callable
 from datetime import UTC, datetime
+from urllib.parse import urlsplit
 
 from sqlalchemy.orm import Session
 
@@ -34,6 +35,8 @@ def usage(s: Session) -> int:
 
 
 def bump(s: Session) -> None:
+    """Count a paid call and commit at once, so a refresh that fails later can never under-count usage against
+    the cap. Grounding is the first connector of a refresh (service.connectors), so nothing else is pending yet."""
     u = s.get(store.GroundingUsage, month())
     if u is None:
         s.add(store.GroundingUsage(month=month(), calls=1))
@@ -107,16 +110,34 @@ def parse(payload: dict) -> list[RawItem]:
         events = json.loads(m.group(0)) if m else []
     except json.JSONDecodeError:
         events = []
-    grounded = {c["uri"]: c.get("title") for c in payload.get("chunks", [])}
+    chunks = payload.get("chunks", [])
+    grounded = {c["uri"]: c.get("title") for c in chunks}
+    # Gemini's chunk URIs are usually vertexaisearch redirect links whose title is the source domain, so a cited URL
+    # also counts when its domain is one of the grounded sources. A domain no search result came from is dropped.
+    by_domain = {_domain(c.get("title") or ""): c for c in chunks} | \
+                {_domain(c["uri"]): c for c in chunks if REDIRECT not in c["uri"]}
+    by_domain.pop("", None)
     out = []
     for e in events if isinstance(events, list) else []:
         url = (e or {}).get("source_url")
-        if not url or url not in grounded:  # citation must be a real grounding chunk
+        chunk = {"uri": url, "title": grounded[url]} if url in grounded else by_domain.get(_domain(url or ""))
+        if not url or chunk is None:  # citation must come from a real grounding chunk
             continue
         try:
             ts = datetime.fromisoformat(e["date"]).replace(tzinfo=UTC) if e.get("date") else None
         except ValueError:
             ts = None
-        out.append(RawItem("grounding", "news", url, e.get("title") or grounded[url] or url, e.get("summary"),
-                           grounded[url], None, ts, raw={"event_type": e.get("event_type")}))
+        out.append(RawItem("grounding", "news", url, e.get("title") or chunk.get("title") or url, e.get("summary"),
+                           chunk.get("title"), None, ts,
+                           raw={"event_type": e.get("event_type"), "grounding_uri": chunk["uri"]}))
     return out
+
+
+REDIRECT = "grounding-api-redirect"
+
+
+def _domain(s: str) -> str:
+    """'https://www.TechCrunch.com/x' or 'techcrunch.com' -> 'techcrunch.com'; '' when it is not a domain."""
+    host = (urlsplit(s).hostname if "://" in s else s.strip().split("/")[0]) or ""
+    host = host.lower().removeprefix("www.")
+    return host if "." in host and " " not in host else ""
