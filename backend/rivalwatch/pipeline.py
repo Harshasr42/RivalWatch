@@ -179,7 +179,8 @@ class Pipeline:
                 q = q.where(store.Page.id.in_(page_ids)) if page_ids else \
                     q.where(store.Page.company_id == run.company_id, store.Page.tracked.is_(True))
                 ids = list(s.scalars(q.order_by(store.Page.id)))
-                rows = s.execute(select(store.Page.id, store.Page.source_type, store.Page.url).where(store.Page.id.in_(ids))).all()
+                rows = s.execute(select(store.Page.id, store.Page.source_type, store.Page.url)
+                                 .where(store.Page.id.in_(ids))).all()
                 lane_of = {r.id: r.source_type for r in rows}
                 url_of = {r.id: r.url for r in rows}
                 skip = {pid for pid in ids if manual_only(s, pid, lane_of.get(pid))}

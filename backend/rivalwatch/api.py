@@ -16,7 +16,6 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
@@ -160,8 +159,6 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
         monitor.shutdown()
 
     app = FastAPI(title="RivalWatch API", version="0.1.0", lifespan=lifespan)
-    app.add_middleware(CORSMiddleware, allow_origins=["*"],
-                       allow_methods=["*"], allow_headers=["*"])
     app.state.pipeline = pipeline
     app.state.monitor = monitor
     app.state.ctx = ctx
@@ -484,7 +481,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
 
     @app.post("/snapshots/manual", status_code=201)
     def manual_snapshot_app(body: ManualSnapshotIn, s: Session = Depends(db)):
-        """From the RivalWatch UI (CORS-limited to the app origin)."""
+        """From the RivalWatch UI: CORS allows only ALLOWED_ORIGINS, and API_TOKEN applies when set."""
         return manual_snapshot(body, s)
 
     @app.post(CAPTURE_PATH, status_code=201)
@@ -625,16 +622,22 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
 
     @app.middleware("http")
     async def global_cors(request: Request, call_next):
-        """Outermost guarantee for the frontend (another origin): answer every preflight and stamp CORS headers on every
-        response. The capture endpoint keeps its own stricter headers (incl. private-network preflight)."""
+        """Outermost layer: CORS for ALLOWED_ORIGINS only, then the API_TOKEN check (skipped when it is empty).
+        The capture endpoint keeps its own headers and token (incl. private-network preflight)."""
         if request.url.path == CAPTURE_PATH:
             return await call_next(request)
-        hdrs = {"Access-Control-Allow-Origin": "*",
+        origin = (request.headers.get("origin") or "").rstrip("/")
+        hdrs = {"Access-Control-Allow-Origin": origin, "Vary": "Origin",
                 "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-                # the "*" wildcard does not cover Authorization, so it is listed explicitly
-                "Access-Control-Allow-Headers": "Authorization, Content-Type, *"}
+                "Access-Control-Allow-Headers": "Authorization, Content-Type"} if origin in settings.origins else {}
         if request.method == "OPTIONS":
-            return Response(status_code=204, headers=hdrs)
+            return Response(status_code=204 if hdrs else 403, headers=hdrs)
+        token = settings.api_token
+        if token and request.url.path != "/health":
+            given = (request.headers.get("authorization") or "").removeprefix("Bearer ").strip()
+            if not hmac.compare_digest(given.encode(), token.encode()):
+                return Response('{"detail":"missing or invalid API token"}', status_code=401,
+                                media_type="application/json", headers=hdrs)
         resp = await call_next(request)
         resp.headers.update(hdrs)
         return resp

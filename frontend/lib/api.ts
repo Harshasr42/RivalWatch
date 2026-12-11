@@ -1,7 +1,8 @@
 ﻿// Typed client for the RivalWatch API. Every call returns a Result; nothing throws to the UI.
 import type * as T from "./types";
 
-export const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
+// Same-origin by default (proxy.ts forwards /rw-api/* to the backend with the API token); NEXT_PUBLIC_API_URL calls it directly.
+export const API = (process.env.NEXT_PUBLIC_API_URL || "/rw-api").replace(/\/$/, "");
 
 export type Result<V> = { ok: true; data: V } | { ok: false; error: string; status?: number };
 

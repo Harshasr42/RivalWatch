@@ -80,3 +80,21 @@ def test_full_flow_discover_run_review_undo_evidence_export(client, server):
     assert csv.status_code == 200 and "item_key" in csv.text
     assert client.get("/runlog", params={"run_id": rid2}).json()
     assert client.get("/settings").json()["features"]["extraction"]["hint"]  # no key in test settings
+
+
+def test_cors_only_for_allowed_origins_and_api_token(settings, oracle_llm):
+    from fastapi.testclient import TestClient
+
+    c = TestClient(create_app(settings, llm=oracle_llm, start_scheduler=False))
+    ok = c.get("/health", headers={"Origin": "http://localhost:3000"})
+    assert ok.headers["access-control-allow-origin"] == "http://localhost:3000"
+    evil = c.get("/health", headers={"Origin": "https://evil.test"})
+    assert "access-control-allow-origin" not in evil.headers
+    pre = c.options("/snapshots/manual", headers={"Origin": "https://evil.test", "Access-Control-Request-Method": "POST"})
+    assert pre.status_code == 403
+
+    locked = TestClient(create_app(settings.model_copy(update={"api_token": "t" * 24}), llm=oracle_llm,
+                                   start_scheduler=False))
+    assert locked.get("/companies").status_code == 401
+    assert locked.get("/companies", headers={"Authorization": "Bearer " + "t" * 24}).status_code == 200
+    assert locked.get("/health").status_code == 200
