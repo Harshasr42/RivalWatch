@@ -53,6 +53,7 @@ export function GettingStarted({ moves, changes }: { moves: Resource<Move[]>; ch
   const { workspace, companies, openGuide, epoch } = useApp();
   const dismissed = useFlag(DISMISSED, true); // hidden until localStorage is read (no hydration flash)
   const visitedBattlecards = useFlag(BATTLECARDS_VISITED, false);
+  const asked = useFlag(ASKED, false);
   const show = workspace?.active === "real" && !dismissed;
   const captured = useResource(async () => {
     if (!show) return { ok: true as const, data: false };
@@ -62,7 +63,9 @@ export function GettingStarted({ moves, changes }: { moves: Resource<Move[]>; ch
   if (!show) return null;
 
   const steps: Step[] = [
-    { done: companies.length > 0, title: "Add a competitor & run Auto-Discovery", body: "Enter a homepage; RivalWatch finds pricing, changelog, careers and sitemap pages that robots.txt allows.",
+    { done: companies.some((c) => c.is_baseline), title: "Add your own company", body: "Your company is the baseline: positioning, gaps and battlecards compare every competitor against it.",
+      actions: <LinkButton href="/competitors" variant="ghost">Add my company →</LinkButton> },
+    { done: companies.some((c) => !c.is_baseline), title: "Add a competitor & run Auto-Discovery", body: "Enter a homepage; RivalWatch finds pricing, changelog, careers and sitemap pages that robots.txt allows.",
       actions: <LinkButton href="/competitors" variant="ghost">Add competitor →</LinkButton> },
     { done: (captured.state === "ok" && captured.data) || (changes.state === "ok" && changes.data.some((c) => c.source_type === "user_snapshot")),
       title: "Capture a page via Chrome Extension or Manual Snapshot", body: "For pages RivalWatch can’t collect itself. Stored with the user_snapshot lane.",
@@ -71,21 +74,23 @@ export function GettingStarted({ moves, changes }: { moves: Resource<Move[]>; ch
       actions: <LinkButton href="/moves" variant="ghost">Open moves →</LinkButton> },
     { done: visitedBattlecards, title: "Open a cited battlecard", body: "Battlecards summarise each competitor; every line links to the evidence behind it.",
       actions: <LinkButton href="/battlecards" variant="ghost">Open battlecards →</LinkButton> },
+    { done: asked, title: "Ask RivalWatch a question", body: "Plain-language questions, answered only from stored evidence with citations. Also from Ctrl+K.",
+      actions: <LinkButton href="/ask" variant="ghost">Ask →</LinkButton> },
   ];
   const n = steps.filter((s) => s.done).length;
   const dismiss = () => setFlag(DISMISSED);
 
   return (
-    <Panel className="mb-6" code={`${n}/4`} title="Getting started"
+    <Panel className="mb-6" code={`${n}/${steps.length}`} title="Getting started"
       actions={<button type="button" onClick={dismiss} aria-label="Dismiss getting started" className="rw-press inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-raised hover:text-ink"><X className="size-4" /></button>}>
       <p className="mb-3 max-w-[70ch] text-sm text-ink-muted">
-        RivalWatch watches your competitors’ public web pages, uses AI to pull out pricing, features and positioning, and shows what changed, with the page text that proves it. Four steps get you to a first result. New to a term?{" "}
+        RivalWatch watches your competitors’ public web pages, uses AI to pull out pricing, features and positioning, and shows what changed, with the page text that proves it. A few steps get you to a first result. New to a term?{" "}
         <button type="button" onClick={() => openGuide("glossary")} className="text-signal hover:underline">Open the glossary</button>.
       </p>
-      <div className="mb-4 h-1 overflow-hidden rounded-full bg-raised" role="progressbar" aria-valuemin={0} aria-valuemax={4} aria-valuenow={n} aria-label="Getting started progress">
-        <div className="h-full bg-signal transition-[width] duration-[var(--duration-medium)]" style={{ width: `${(n / 4) * 100}%` }} />
+      <div className="mb-4 h-1 overflow-hidden rounded-full bg-raised" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={n} aria-label="Getting started progress">
+        <div className="h-full bg-signal transition-[width] duration-[var(--duration-medium)]" style={{ width: `${(n / steps.length) * 100}%` }} />
       </div>
-      <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {steps.map((s, i) => (
           <li key={s.title} className={cn("flex flex-col gap-2 rounded-md border border-line p-3", s.done && "opacity-70")}>
             <div className="flex items-start gap-2">
@@ -117,7 +122,7 @@ const SECTIONS: { id: string; title: string; href?: string; cta?: string; body: 
       <li><span className="text-ink">Decide:</span> changes become moves, battlecards and alerts, each citing its evidence.</li>
     </ol> },
   { id: "discovery", title: "Auto-Discovery", href: "/competitors", cta: "Add a competitor",
-    body: <p>Add a competitor’s homepage and RivalWatch discovers its pricing, changelog/RSS, careers (ATS) and sitemap pages. It honours robots.txt; a blocked page is reported, never worked around. Suggested competitors are on the Competitors page (“Suggest competitors”).</p> },
+    body: <p>Add a competitor’s homepage and RivalWatch discovers its pricing, changelog/RSS, careers (ATS) and sitemap pages. It honours robots.txt; a blocked page is reported, never worked around. Suggested competitors are under Setup → Find competitors.</p> },
   { id: "capture", title: "Chrome Capture Extension", href: "/competitors", cta: "Manual snapshot",
     body: <>
       <p>For pages RivalWatch can’t collect, send what you see in your own browser. It runs through the same cleaner, diff and Evidence Gate, stored with the <span className="font-mono">user_snapshot</span> lane.</p>
@@ -134,7 +139,7 @@ const SECTIONS: { id: string; title: string; href?: string; cta?: string; body: 
   { id: "battlecards", title: "Battlecards & Positioning", href: "/battlecards", cta: "Open battlecards",
     body: <p>Build a battlecard per competitor from profile items, moves and external evidence; uncited lines are dropped. Positioning compares features and pricing against your baseline company and is linked from Battlecards.</p> },
   { id: "ask", title: "Ask RivalWatch (optional)", href: "/ask", cta: "Ask a question",
-    body: <p>Ask in plain language. Answers come only from stored evidence with inline citations; if nothing supports an answer, it says so. This page is not in the sidebar; open it from this link or by URL.</p> },
+    body: <p>Ask in plain language. Answers come only from stored evidence with inline citations; if nothing supports an answer, it says so. Open it from the sidebar, the Ask button in the top bar, or type a question in Ctrl+K.</p> },
 ];
 
 const GLOSSARY: [string, string][] = [
@@ -172,7 +177,7 @@ export function GuideDrawer() {
         ))}
         <section id="guide-checklist" aria-labelledby="guide-checklist-h" className="scroll-mt-2">
           <h3 id="guide-checklist-h" className="mb-1.5 font-display text-base text-ink">Getting started checklist</h3>
-          <p>The four-step checklist sits at the top of the Command centre in the Live workspace. Dismissed it? Bring it back.</p>
+          <p>The getting-started checklist sits at the top of the Command centre in the Live workspace. Dismissed it? Bring it back.</p>
           <Link href="/command" onClick={() => { clearFlag(DISMISSED); closeGuide(); }} className="mt-2 inline-block text-signal hover:underline">Show it again →</Link>
         </section>
         <section id="guide-glossary" aria-labelledby="guide-glossary-h" className="scroll-mt-2">

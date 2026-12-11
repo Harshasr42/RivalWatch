@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Building2, CornerDownLeft, Moon, Play, RefreshCw, Search } from "lucide-react";
+import { Building2, CornerDownLeft, MessageSquareText, Moon, Play, RefreshCw, Search } from "lucide-react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useSurface } from "@/components/motion/surface";
@@ -25,6 +25,10 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const items = useMemo<Item[]>(() => {
     const go = (href: string) => () => { router.push(href); onClose(); };
     const nav: Item[] = NAV.map((n) => ({ id: n.href, label: n.label, hint: n.desc, group: "Go to", icon: n.icon, run: go(n.href) }));
+    const cosAsk: Item[] = companies.filter((c) => !c.is_baseline).flatMap((c) => [
+      { id: `b${c.id}`, label: `Battlecard: ${c.name}`, hint: "Battlecards", group: "Companies", icon: Building2, run: go(`/battlecards?company=${c.id}`) },
+      { id: `m${c.id}`, label: `Moves: ${c.name}`, hint: "Moves & review", group: "Companies", icon: Building2, run: go(`/moves?company=${c.id}`) },
+    ]);
     const cos: Item[] = companies.map((c) => ({ id: `c${c.id}`, label: c.name, hint: c.is_baseline ? "Your company (baseline)" : c.base_url, group: "Companies", icon: Building2, run: go(`/competitors/${c.id}`) }));
     const actions: Item[] = [
       { id: "theme", label: "Toggle light / dark theme", hint: "Appearance", group: "Actions", icon: Moon,
@@ -36,14 +40,17 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       ...companies.filter((c) => !c.is_baseline).map((c) => ({ id: `run${c.id}`, label: `Run now: ${c.name}`, hint: "Collect → … → Persist, live", group: "Actions", icon: Play,
         run: async () => { onClose(); const r = await api.startRun(c.id); if (r.ok) router.push(`/runs/${r.data.run_id}`); else toast(r.error, "error"); } })),
     ];
-    return [...nav, ...cos, ...actions];
+    return [...nav, ...cos, ...cosAsk, ...actions];
   }, [companies, workspace, router, onClose, switchWorkspace, toast]);
 
   const filtered = useMemo(() => {
     const t = q.trim().toLowerCase();
-    if (!t) return items.filter((i) => i.group !== "Actions" || !i.id.startsWith("run"));
-    return items.filter((i) => (i.label + " " + i.hint + " " + i.group).toLowerCase().includes(t)).slice(0, 30);
-  }, [q, items]);
+    if (!t) return items.filter((i) => (i.group !== "Actions" || !i.id.startsWith("run")) && !/^[bm]\d/.test(i.id));
+    const ask: Item = { id: "ask-q", label: `Ask RivalWatch: “${q.trim()}”`, hint: "Answer from stored evidence", group: "Ask", icon: MessageSquareText,
+      run: () => { router.push(`/ask?q=${encodeURIComponent(q.trim())}`); onClose(); } };
+    const hits = items.filter((i) => (i.label + " " + i.hint + " " + i.group).toLowerCase().includes(t)).slice(0, 30);
+    return t.length >= 3 ? [...hits, ask] : hits;
+  }, [q, items, router, onClose]);
   const cur = Math.min(sel, Math.max(0, filtered.length - 1));
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -60,7 +67,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       <div className="overflow-hidden rounded-xl border border-line-strong bg-surface shadow-[var(--rw-shadow)]" onKeyDown={onKey}>
         <div className="flex items-center gap-3 border-b border-line px-4">
           <Search className="size-4 text-ink-faint" aria-hidden />
-          <input ref={input} value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }} placeholder="Type a page, company or action…"
+          <input ref={input} value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }} placeholder="Type a page, company, action, or a question to ask…"
             role="combobox" aria-expanded="true" aria-controls="rw-palette-list" aria-activedescendant={filtered[cur] ? `pal-${filtered[cur].id}` : undefined}
             aria-label="Search commands" className="h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-faint" />
           <kbd className="font-mono text-2xs text-ink-faint">Esc</kbd>

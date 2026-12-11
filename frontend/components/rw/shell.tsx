@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-import { CircleHelp, Menu, Search } from "lucide-react";
+import { CircleHelp, Menu, MessageSquareText, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useApp } from "./app-context";
 import { CommandPalette } from "./command-palette";
@@ -145,11 +145,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button type="button" onClick={() => setPalette(true)}
             className="ml-auto flex h-9 min-w-0 items-center gap-2 rounded-md border border-line-strong px-3 text-sm text-ink-muted transition-colors hover:border-ink-faint hover:text-ink sm:ml-0 sm:w-72">
             <Search className="size-4 shrink-0" aria-hidden />
-            <span className="hidden truncate sm:inline">Search pages, companies, actions</span>
+            <span className="hidden truncate sm:inline">Search or ask anything</span>
             <span className="ml-auto hidden gap-1 sm:flex"><Kbd>Ctrl</Kbd><Kbd>K</Kbd></span>
             <span className="sr-only sm:hidden">Open command palette</span>
           </button>
           <div className="flex items-center gap-2 sm:ml-auto">
+            <Link href="/ask" title="Ask RivalWatch (g a)"
+              className="rw-press inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong px-2 text-xs text-ink-muted transition-colors hover:border-ink-faint hover:text-ink">
+              <MessageSquareText className="size-4" aria-hidden /><span className="hidden font-mono uppercase tracking-[0.06em] md:inline">Ask</span><span className="sr-only md:hidden">Ask RivalWatch</span>
+            </Link>
             <div className="hidden sm:flex"><WorkspaceSwitch /></div>
             <button type="button" onClick={() => openGuide()} aria-label="Open guide" title="Guide (?)"
               className="rw-press inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong px-2 text-xs text-ink-muted transition-colors hover:border-ink-faint hover:text-ink">

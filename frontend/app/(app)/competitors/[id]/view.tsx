@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Camera, Check, ExternalLink, Play, RefreshCw, ScanSearch, ShieldAlert, Swords, X } from "lucide-react";
+import { Camera, Check, Crosshair, ExternalLink, MessageSquareText, Play, RefreshCw, ScanSearch, ShieldAlert, Swords, X } from "lucide-react";
 import { useApp } from "@/components/rw/app-context";
 import { ChartFrame, DataTable, TrendArea } from "@/components/rw/charts";
 import { useEvidence } from "@/components/rw/evidence";
@@ -380,6 +380,8 @@ export default function CompetitorView() {
         lead={<a href={co.base_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-sm hover:text-ink">{host(co.base_url)} <ExternalLink className="size-3" /></a>}
         actions={<>
           {!co.is_baseline ? <Link href={`/battlecards?company=${co.id}`} className="inline-flex h-9 items-center gap-2 rounded-md border border-line-strong px-3.5 text-sm hover:bg-raised"><Swords className="size-4" /> Battlecard</Link> : null}
+          <Link href={`/positioning`} className="inline-flex h-9 items-center gap-2 rounded-md border border-line-strong px-3.5 text-sm hover:bg-raised"><Crosshair className="size-4" /> Positioning</Link>
+          <Link href={`/ask?company=${co.id}`} className="inline-flex h-9 items-center gap-2 rounded-md border border-line-strong px-3.5 text-sm hover:bg-raised"><MessageSquareText className="size-4" /> Ask about {co.name}</Link>
           <Button onClick={() => setSnapFor(blocked[0] ?? null)} disabled={workspace?.active === "demo"} title={workspace?.active === "demo" ? "Manual snapshots run the real pipeline, so they are off in the demo workspace" : "Paste page copy or upload a saved .html page"}><Camera /> Manual snapshot</Button>
           <Button variant="primary" busy={busy} onClick={async () => { setBusy(true); await runNow(co.id); setBusy(false); }}><Play /> {workspace?.active === "demo" ? "Replay run" : "Run now"}</Button>
         </>} />

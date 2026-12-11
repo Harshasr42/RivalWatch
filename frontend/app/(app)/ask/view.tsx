@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ArrowUp, ShieldQuestion } from "lucide-react";
 import { useApp } from "@/components/rw/app-context";
 import { useEvidence } from "@/components/rw/evidence";
@@ -82,23 +83,32 @@ export default function AskView() {
   const rivals = companies.filter((c) => !c.is_baseline);
   const ex = useResource(() => api.askExamples(), [epoch]);
   const [q, setQ] = useState("");
-  const [company, setCompany] = useState<number | "">("");
+  const params = useSearchParams(); // deep link from Ctrl+K, the top bar or a competitor: /ask?q=…&company=…
+  const [company, setCompany] = useState<number | "">(() => Number(params.get("company")) || "");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [turns]);
 
-  const ask = async (question: string) => {
+  const ask = async (question: string, scope: number | "" = company) => {
     const text = question.trim();
     if (text.length < 3 || busy) return;
     setTurns((t) => [...t, { q: text }]);
     setQ("");
     setBusy(true);
-    const r = await api.ask(text, company === "" ? undefined : company);
+    const r = await api.ask(text, scope === "" ? undefined : scope);
     setBusy(false);
     if (r.ok) setFlag(ASKED);
     setTurns((t) => t.map((x, i) => (i === t.length - 1 ? (r.ok ? { ...x, a: r.data } : { ...x, error: r.error }) : x)));
   };
+
+  const asked = useRef<string | null>(null); // a deep-linked question is asked once on arrival
+  useEffect(() => {
+    const pq = params.get("q") ?? "";
+    if (pq.trim().length < 3 || asked.current === pq) return;
+    asked.current = pq;
+    void ask(pq, Number(params.get("company")) || "");
+  }, [params]); // eslint-disable-line react-hooks/exhaustive-deps -- ask is recreated each render; run per URL only
 
   return (
     <div className="mx-auto max-w-4xl">
