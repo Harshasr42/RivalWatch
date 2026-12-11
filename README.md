@@ -53,8 +53,14 @@ Copy `.env.example` to `.env` in the repository root (`RivalWatch/.env`) and add
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key_here
-CAPTURE_TOKEN=rivalwatch-local-123
+# 16+ random characters: python -c "import secrets; print(secrets.token_urlsafe(24))"
+CAPTURE_TOKEN=
+# Optional, for any deployment: protects the whole API. The UI's server-side proxy sends it; browsers never see it.
+API_TOKEN=
 ```
+
+The UI talks to the API through its own `/rw-api/*` proxy (`frontend/proxy.ts`), so only the Next.js app needs to be
+reachable by users. Every other setting is documented in `.env.example`.
 
 ### 2. One-Command Launch (Windows)
 From the repository root:
@@ -81,8 +87,8 @@ playwright install chromium
 # Optional: seed the offline 13-week Sandbox workspace (0 API calls)
 python -m rivalwatch.demo.seed
 
-# Start FastAPI server
-uvicorn rivalwatch.api:create_app --factory --reload --port 8000
+# Start FastAPI server (no --reload: Playwright runs in worker threads, which --reload breaks on Windows)
+uvicorn rivalwatch.main:app --host 127.0.0.1 --port 8000
 ```
 
 #### Terminal 2 — Frontend (Port `3000`)
@@ -118,12 +124,13 @@ ruff check .
 ```
 
 ### Run the 3-Run Blind Held-Out Benchmark
-Verifies dataset SHA-256 hashes (zero live network calls during evaluation) and executes 3 independent runs reporting mean and min–max ranges:
+Verifies dataset SHA-256 hashes (zero live network calls during evaluation) and executes 3 independent runs reporting mean and min–max ranges.
+Run these **from the repository root** (`evaluation/` is not inside `backend/`), with the backend venv's Python:
 
 ```bash
 # Offline smoke check (zero API calls):
-python -m evaluation.run_benchmark --provider fake
+backend/.venv/Scripts/python -m evaluation.run_benchmark --provider fake
 
 # Full evaluation with Gemini (writes evaluation/BENCHMARK.md):
-python -m evaluation.run_benchmark --provider gemini
+backend/.venv/Scripts/python -m evaluation.run_benchmark --provider gemini
 ```

@@ -42,6 +42,7 @@ export function PagePicker({ company, onChange, discovery }: { company: CompanyD
   const [report, setReport] = useState<SourceDiscovery | null>(discovery ?? null);
   const [url, setUrl] = useState("");
   const [kind, setKind] = useState("other");
+  const [source, setSource] = useState<"web_page" | "rss_changelog" | "ats_jobs">("web_page");
   const [err, setErr] = useState<string | null>(null);
   const demo = workspace?.active === "demo";
 
@@ -74,7 +75,7 @@ export function PagePicker({ company, onChange, discovery }: { company: CompanyD
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr(null);
-    const r = await api.addPage(company.id, { url: url.trim(), kind, tracked: true });
+    const r = await api.addPage(company.id, { url: url.trim(), kind, tracked: true, source_type: source });
     if (r.ok) { onChange([...company.pages, r.data]); setUrl(""); } else setErr(r.error);
   };
 
@@ -117,13 +118,19 @@ export function PagePicker({ company, onChange, discovery }: { company: CompanyD
           ))}
         </ul>
       ) : <p className="rounded-md border border-dashed border-line-strong px-3 py-4 text-sm text-ink-muted">No pages yet. Auto-discover them or add a URL below.</p>}
-      <form onSubmit={add} className="grid gap-2 sm:grid-cols-[1fr_140px_auto]">
+      <form onSubmit={add} className="grid gap-2 sm:grid-cols-[1fr_170px_140px_auto]">
         <label className="sr-only" htmlFor="custom-url">Custom page URL</label>
         <input id="custom-url" className={inputCls} placeholder="https://example.com/pricing" value={url} onChange={(e) => setUrl(e.target.value)} aria-invalid={!!err || undefined} required />
+        <label className="sr-only" htmlFor="custom-source">Source type</label>
+        <select id="custom-source" className={inputCls} value={source} onChange={(e) => setSource(e.target.value as typeof source)}>
+          <option value="web_page">Web page</option>
+          <option value="rss_changelog">RSS / changelog feed</option>
+          <option value="ats_jobs">Job board (Greenhouse, Lever, Ashby)</option>
+        </select>
         <label className="sr-only" htmlFor="custom-kind">Page kind</label>
         <select id="custom-kind" className={inputCls} value={kind} onChange={(e) => setKind(e.target.value)}>{KINDS.map((k) => <option key={k}>{k}</option>)}</select>
         <Button type="submit"><Plus /> Add URL</Button>
-        {err ? <p role="alert" className="text-xs text-removed sm:col-span-3">{err}</p> : null}
+        {err ? <p role="alert" className="text-xs text-removed sm:col-span-4">{err}</p> : null}
       </form>
     </div>
   );

@@ -50,7 +50,7 @@ export const api = {
   updateCompany: (id: number, b: Partial<Pick<T.Company, "name" | "is_baseline" | "schedule">>) => patch<T.Company>(`/companies/${id}`, b),
   deleteCompany: (id: number) => del(`/companies/${id}`),
   discoverPages: (id: number) => post<T.Page[]>(`/companies/${id}/discover`),
-  addPage: (id: number, b: { url: string; kind?: string; tracked?: boolean }) => post<T.Page>(`/companies/${id}/pages`, b),
+  addPage: (id: number, b: { url: string; kind?: string; tracked?: boolean; source_type?: "web_page" | "rss_changelog" | "ats_jobs" }) => post<T.Page>(`/companies/${id}/pages`, b),
   updatePage: (pid: number, b: { tracked?: boolean; kind?: string }) => patch<T.Page>(`/pages/${pid}`, b),
   deletePage: (pid: number) => del(`/pages/${pid}`),
 
