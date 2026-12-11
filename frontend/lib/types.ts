@@ -29,7 +29,7 @@ export type Verification = "verified" | "downgraded";
 export type Severity = "low" | "medium" | "high" | "critical";
 
 export type RunStats = {
-  attempted: number; ok: number; unchanged: number; collection_failure: number; robots_blocked: number;
+  attempted: number; skipped?: number; ok: number; unchanged: number; collection_failure: number; robots_blocked: number;
   extraction_failure: number; model_calls: number; model_calls_saved: number; changes: number;
   meaningful_changes: number; page_ms: number[];
 };

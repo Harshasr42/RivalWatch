@@ -4,6 +4,7 @@ import re
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
 
 from rivalwatch import ask, competitor_discovery, store
 from rivalwatch.api import create_app
@@ -21,6 +22,37 @@ def test_keyword_mode_without_key(world):
         assert any("Pro" in c["text"] for c in hit["citations"]) and all(c["date"] for c in hit["citations"])
         miss = ask.ask(s, None, "Who won the 1998 football world cup?")
         assert miss["answer"] == ask.NO_EVIDENCE and miss["citations"] == []
+
+
+def test_reindex_dedupes_duplicate_profile_items(world):
+    """A profile listing the same plan twice yields one key twice; the batch insert must not hit UNIQUE(key)."""
+    _, sessions, _ = world
+    with sessions() as s:
+        snap = next(x for x in s.scalars(select(store.Snapshot).where(store.Snapshot.status == "ok"))
+                    if (x.profile or {}).get("pricing_tiers"))
+        tiers = snap.profile["pricing_tiers"]
+        snap.profile = {**snap.profile, "pricing_tiers": [*tiers, tiers[0]]}
+        s.commit()
+        first = ask.reindex(s, None)
+        keys = list(s.scalars(select(store.EvidenceChunk.key)))
+        assert first["added"] == len(keys) == len(set(keys))
+        assert ask.reindex(s, None)["added"] == 0
+
+
+def test_ask_falls_back_when_index_sync_fails(world, monkeypatch):
+    st, sessions, _ = world
+    with sessions() as s:
+        ask.reindex(s, None)
+
+    def broken(*_a):
+        raise OperationalError("INSERT INTO evidence_index", {}, Exception("database is locked"))
+
+    monkeypatch.setattr(ask, "reindex", broken)
+    c = TestClient(create_app(st, start_scheduler=False, use_env_llm=False))
+    r = c.post("/ask", json={"question": "How much does Ledgerly Pro cost per month?"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["retrieval"] == "keyword" and body["citations"] and "OperationalError" in body["index_error"]
 
 
 def test_grounded_answer_with_validated_citations(world, monkeypatch):

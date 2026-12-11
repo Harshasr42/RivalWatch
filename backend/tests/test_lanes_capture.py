@@ -13,11 +13,12 @@ from sqlalchemy import select
 from rivalwatch import ask, hiring, store
 from rivalwatch.api import create_app
 from rivalwatch.collector import PoliteDelay, RobotsPolicy
+from rivalwatch.errors import Err, PageStatus
 from rivalwatch.ingest import AtsJobsConnector, ConnectorRegistry, RssChangelogConnector
 from rivalwatch.ingest.connectors.ats import parse_target
 from rivalwatch.ingest.models import DiscoveredSource, DiscoveryReport, SourceType
 from rivalwatch.llm_client import FakeLLM
-from rivalwatch.pipeline import Pipeline
+from rivalwatch.pipeline import SKIP_MSG, Pipeline
 
 GH = "https://boards-api.greenhouse.io/v1/boards/acme/jobs?content=true"
 FEED = "https://acme.com/feed"
@@ -156,6 +157,42 @@ def test_manual_snapshot_runs_pipeline_and_capture_needs_token(settings):
     assert ch["source_type"] == "user_snapshot" and ch["after_snippet"] == "Pro plan costs USD 59 per month."
     assert c.post("/snapshots/manual", json={"url": "https://nobody.example/x", "content": "hi"}).status_code == 404
     assert c.post("/snapshots/manual", json={"url": url, "content": "   "}).status_code == 422
+
+
+def test_run_now_skips_manual_capture_pages(settings):
+    """Pages only the extension can update are skipped by server runs: no fetch, no new snapshot, neutral event."""
+    sessions = store.make_session_factory(settings.db_url)
+    asked: list[str] = []
+
+    class FakeCollector:
+        def collect(self, url):
+            asked.append(url)
+            return Err(PageStatus.ROBOTS_BLOCKED, "disallowed by robots.txt")
+
+    pipe = Pipeline(settings, sessions, None, collector_factory=lambda _s: contextlib.nullcontext(FakeCollector()))
+    blocked, manual_lane, open_ = "https://help.acme.com/a", "https://acme.com/m", "https://acme.com/pricing"
+    with sessions() as s:
+        c = store.Company(name="Acme", base_url="https://acme.com")
+        s.add(c)
+        s.flush()
+        pages = [store.Page(company_id=c.id, url=u, kind="other", tracked=True, source_type=lane)
+                 for u, lane in ((blocked, "web_page"), (manual_lane, "user_snapshot"), (open_, "web_page"))]
+        s.add_all(pages)
+        s.flush()
+        s.add_all([store.Snapshot(page_id=pages[0].id, url=blocked, status="robots_blocked"),
+                   store.Snapshot(page_id=pages[0].id, url=blocked, status="ok", profile={}, source_type="user_snapshot",
+                                  content_hash="h")])
+        s.commit()
+        cid, pid = c.id, pages[0].id
+    stats = pipe.execute(run_id := pipe.create_run(cid))
+    assert stats["skipped"] == 2 and stats["attempted"] == 1 and stats["robots_blocked"] == 1
+    assert asked == [open_]
+    with sessions() as s:
+        assert store.latest_profile_snapshot(s, pid).source_type == "user_snapshot"
+        assert len(list(s.scalars(select(store.Snapshot).where(store.Snapshot.page_id == pid)))) == 2
+        ev = s.scalars(select(store.RunEvent).where(store.RunEvent.run_id == run_id, store.RunEvent.page_id == pid,
+                                                    store.RunEvent.message == SKIP_MSG)).one()
+        assert ev.level == "info" and ev.data["status"] == "skipped"
 
 
 def test_capture_disabled_without_token(settings):

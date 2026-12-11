@@ -50,6 +50,20 @@ def collection_status_of(err: Err) -> CollectionStatus:
     return CollectionStatus.PARSE_ERROR
 
 
+SKIP_MSG = "Manual capture page (user_snapshot) — update via browser extension"
+
+
+def manual_only(s: Session, page_id: int, lane: str | None) -> bool:
+    """A page only the browser extension / manual snapshot can update: its lane is user_snapshot, or robots.txt
+    blocks us and its latest valid snapshot is a user capture. Server runs skip it instead of re-fetching."""
+    if lane == SourceType.USER_SNAPSHOT:
+        return True
+    prev = store.latest_profile_snapshot(s, page_id)
+    return bool(prev and prev.source_type == SourceType.USER_SNAPSHOT and s.scalars(
+        select(store.Snapshot.id).where(store.Snapshot.page_id == page_id,
+                                        store.Snapshot.status == PageStatus.ROBOTS_BLOCKED).limit(1)).first())
+
+
 def http_lanes(settings: Settings) -> AbstractContextManager[ConnectorRegistry]:
     """Feed + ATS connectors on one polite httpx client (robots for our UA, per-host delay), closed after the run."""
     @contextmanager
@@ -165,14 +179,24 @@ class Pipeline:
                 q = q.where(store.Page.id.in_(page_ids)) if page_ids else \
                     q.where(store.Page.company_id == run.company_id, store.Page.tracked.is_(True))
                 ids = list(s.scalars(q.order_by(store.Page.id)))
-                lane_of = dict(s.execute(select(store.Page.id, store.Page.source_type).where(store.Page.id.in_(ids))).all())
+                rows = s.execute(select(store.Page.id, store.Page.source_type, store.Page.url).where(store.Page.id.in_(ids))).all()
+                lane_of = {r.id: r.source_type for r in rows}
+                url_of = {r.id: r.url for r in rows}
+                skip = {pid for pid in ids if manual_only(s, pid, lane_of.get(pid))}
             self.log(run_id, f"run started: {len(ids)} page(s)", step="run", total=len(ids), page_ids=ids)
             with ExitStack() as stack:  # open Playwright / the HTTP lanes only when a page needs them
-                via_lane = [lane_of.get(i) in CONNECTOR_LANES for i in ids]
+                via_lane = [lane_of.get(i) in CONNECTOR_LANES for i in ids if i not in skip]
                 collector = stack.enter_context(self.collector_factory(params.screenshots)) \
                     if not all(via_lane) else None
                 lanes = stack.enter_context(self.lane_factory()) if any(via_lane) else None
                 for i, pid in enumerate(ids, 1):
+                    if pid in skip:  # no server fetch, no snapshot: history and diff baseline stay as they are
+                        stats["skipped"] += 1
+                        self.log(run_id, SKIP_MSG, page_id=pid, step="collect", status="skipped", skip=True,
+                                 url=url_of.get(pid))
+                        self.log(run_id, f"page {i}/{len(ids)}: skipped", page_id=pid, step="persist", status="skipped",
+                                 progress=i / max(1, len(ids)))
+                        continue
                     out = self.process_page(collector, pid, run_id, params, lanes)
                     self._count(stats, out)
                     self.log(run_id, f"page {i}/{len(ids)}: {out.status}", page_id=pid, step="persist", status=out.status,
@@ -185,7 +209,7 @@ class Pipeline:
 
     @staticmethod
     def _new_stats() -> dict:
-        return {"attempted": 0, "ok": 0, "unchanged": 0, "collection_failure": 0, "robots_blocked": 0,
+        return {"attempted": 0, "skipped": 0, "ok": 0, "unchanged": 0, "collection_failure": 0, "robots_blocked": 0,
                 "extraction_failure": 0, "model_calls": 0, "model_calls_saved": 0, "changes": 0,
                 "meaningful_changes": 0, "page_ms": []}
 

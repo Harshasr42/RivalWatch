@@ -70,6 +70,7 @@ export function applyEvent(m: RunModel, e: RunEvent): RunModel {
   switch (step) {
     case "collect":
       if (e.message.startsWith("collecting ")) { mark("collect", "active"); lane.url = e.message.slice(11); lane.kind = (d.kind as string) ?? lane.kind; }
+      else if (d.status === "skipped") { for (const s of STEPS) mark(s.key, "skipped"); lane.status = "skipped"; lane.note = e.message; lane.url = (d.url as string) ?? lane.url; }
       else { mark("collect", "failed"); lane.status = (d.status as string) ?? "collection_failure"; lane.note = e.message; }
       break;
     case "clean": mark("collect", "done"); mark("clean", "done"); lane.note = e.message; break;
@@ -94,7 +95,7 @@ export function applyEvent(m: RunModel, e: RunEvent): RunModel {
       break;
     case "compare": mark("compare", "done"); lane.meaningful = typeof d.meaningful === "number" ? d.meaningful : lane.meaningful; lane.note = e.message; break;
     case "persist":
-      mark("persist", "done"); lane.status = (d.status as string) ?? lane.status; lane.snapshotId = (d.snapshot_id as number) ?? lane.snapshotId;
+      mark("persist", d.status === "skipped" ? "skipped" : "done"); lane.status = (d.status as string) ?? lane.status; lane.snapshotId = (d.snapshot_id as number) ?? lane.snapshotId;
       for (const s of STEPS) if (cells[s.key] === "active") mark(s.key, "done");
       if (lane.status && FAIL.has(lane.status)) for (const s of STEPS) if (cells[s.key] === "idle") mark(s.key, "skipped");
       break;

@@ -4,11 +4,14 @@ finds nothing relevant or the model cannot ground an answer. Without an LLM it r
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.dialects import postgresql, sqlite
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from . import store
@@ -20,6 +23,7 @@ from .llm_client import LLM
 from .llm_tasks import run_json_task
 from .schema import Profile
 
+log = logging.getLogger("rivalwatch.ask")
 VERSION = "ask-p2"  # p2: trust levels, inline [K] marks, change evidence
 NO_EVIDENCE = "I don't have evidence for that."
 MIN_SIMILARITY = 0.60  # cosine (embedding mode); below -> refuse. Untuned default, reported as such.
@@ -90,10 +94,14 @@ def _chunks(s: Session) -> list[dict]:
 
 def reindex(s: Session, llm: LLM | None) -> dict:
     have = set(s.scalars(select(store.EvidenceChunk.key)))
-    new = [c for c in _chunks(s) if c["key"] not in have]
-    for c in new:
-        s.add(store.EvidenceChunk(**c))
-    s.flush()
+    # one profile can list the same item twice (same key): dedupe, and let a concurrent reindex win the race.
+    # DO NOTHING, not UPDATE: the key hashes the text, so an existing row is identical and may already be embedded.
+    new = list({c["key"]: c for c in _chunks(s) if c["key"] not in have}.values())
+    insert = postgresql.insert if s.get_bind().dialect.name == "postgresql" else sqlite.insert
+    added = 0
+    for i in range(0, len(new), 500):  # stay under SQLite's bound-parameter limit
+        added += s.execute(insert(store.EvidenceChunk).values(new[i:i + 500])
+                           .on_conflict_do_nothing(index_elements=["key"])).rowcount
     embedded, error = 0, None
     if llm is not None:
         todo = list(s.scalars(select(store.EvidenceChunk).where(
@@ -109,7 +117,7 @@ def reindex(s: Session, llm: LLM | None) -> dict:
                 embedded += 1
     s.commit()
     total = len(list(s.scalars(select(store.EvidenceChunk.id))))
-    return {"added": len(new), "embedded": embedded, "total": total, "embed_error": error}
+    return {"added": added, "embedded": embedded, "total": total, "embed_error": error}
 
 
 def _terms(t: str) -> set[str]:
@@ -210,13 +218,23 @@ class AskIn(BaseModel):
 @router.post("/ask")
 def ask_route(body: AskIn, s: Session = Depends(db), ctx: Ctx = Depends(ctx_of)):
     llm = ctx.llm
-    reindex(s, llm)  # cheap when nothing new; embeddings are cached on disk by content
+    try:
+        reindex(s, llm)  # cheap when nothing new; embeddings are cached on disk by content
+    except SQLAlchemyError as e:  # answer from the existing index (keyword fallback) instead of failing the request
+        s.rollback()
+        log.warning("ask: evidence index sync failed, using the existing index", exc_info=True)
+        return {**ask(s, llm, body.question, body.company_id), "index_error": f"{type(e).__name__}: {e}"}
     return ask(s, llm, body.question, body.company_id)
 
 
 @router.post("/ask/reindex")
 def reindex_route(s: Session = Depends(db), ctx: Ctx = Depends(ctx_of)):
-    return reindex(s, ctx.llm)
+    try:
+        return reindex(s, ctx.llm)
+    except SQLAlchemyError as e:
+        s.rollback()
+        log.warning("ask: reindex failed", exc_info=True)
+        raise HTTPException(503, f"evidence index update failed: {type(e).__name__}") from e
 
 
 @router.get("/ask/examples")

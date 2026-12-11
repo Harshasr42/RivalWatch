@@ -44,7 +44,7 @@ function Lane({ lane, index }: { lane: PageLane; index: number }) {
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <Badge>{lane.kind ?? "page"}</Badge>
-          {final ? <Badge tone={final === "ok" ? "signal" : final === "unchanged" ? "neutral" : final === "robots_blocked" ? "evidence" : "removed"}>{final.replace("_", " ")}</Badge> : null}
+          {final ? <Badge tone={final === "ok" ? "signal" : final === "unchanged" || final === "skipped" ? "neutral" : final === "robots_blocked" ? "evidence" : "removed"}>{final.replace("_", " ")}</Badge> : null}
         </div>
         <p className="mt-1 truncate font-mono text-xs" title={lane.url ?? undefined}>{lane.url ? host(lane.url) : `page #${lane.pageId}`}</p>
         <p className="mt-0.5 truncate text-2xs text-ink-muted" aria-live="polite">{lane.note ?? "waiting"}</p>
@@ -208,11 +208,12 @@ export default function LiveRunView() {
         <Panel className="rw-arrive mt-6" code="Result" title={`Run ${model.status ?? run.status}`}
           actions={stats.meaningful_changes ? <Link href={`/moves?tab=changes&company=${run.company_id}`} className="text-sm text-signal hover:underline">Review {stats.meaningful_changes} change(s) →</Link> : null}>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7">
-            <Stat label="Attempted" value={stats.attempted} />
+            <Stat label="Attempted" value={stats.attempted} note={stats.skipped ? "server fetches" : undefined} />
             <Stat label="Extracted" value={stats.ok} tone="signal" />
             <Stat label="Unchanged" value={stats.unchanged} note="hash match" />
             <Stat label="Failed" value={stats.collection_failure + stats.extraction_failure} tone={stats.collection_failure + stats.extraction_failure ? "removed" : undefined} />
             <Stat label="Robots blocked" value={stats.robots_blocked} />
+            {stats.skipped ? <Stat label="Skipped" value={stats.skipped} note="manual capture" /> : null}
             <Stat label="Model calls" value={stats.model_calls} note={`${stats.model_calls_saved} saved by hashing`} />
             <Stat label="Meaningful changes" value={stats.meaningful_changes} tone="evidence" />
           </div>
