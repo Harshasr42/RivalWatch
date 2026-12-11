@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     capture_token: str = ""  # bearer token for POST /api/snapshots/manual (browser-capture extension / bookmarklet)
     api_token: str = ""  # shared bearer token for the whole API; empty = no auth (local dev). The Next proxy sends it.
     allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"  # browser origins allowed to call the API
+    rate_limit_per_min: int = 120  # write requests (POST/PUT/PATCH/DELETE) per client IP per minute; 0 = off
 
     @property
     def origins(self) -> set[str]:

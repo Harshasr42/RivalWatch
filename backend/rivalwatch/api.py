@@ -9,6 +9,8 @@ import io
 import json
 import re
 import threading
+import time
+from collections import deque
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -16,10 +18,10 @@ from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field, StringConstraints, field_validator
-from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import select, text
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 from sse_starlette.sse import EventSourceResponse
 
@@ -154,7 +156,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
     real_ctx = Ctx(settings, lambda: llm, lambda: sessions, lambda: "real", lambda: pipeline)
     monitor = Monitor(pipeline, {  # schedules run in the REAL workspace only
         "briefing-weekly": (lambda: weekly_briefing(real_ctx), {"weeks": 1}),
-        "external-daily": (lambda: refresh_external(real_ctx), {"days": 1})})
+        "external-daily": (lambda: refresh_external(real_ctx), {"days": 1})}, persist=True)
     spaces = Workspaces(settings, sessions, llm, pipeline)
     ctx = Ctx(settings, spaces.llm, spaces.sessions, lambda: spaces.active, spaces.pipeline, spaces.screenshot_dir)
     pipeline.post_run.append(lambda run_id: after_run(real_ctx, run_id))
@@ -243,7 +245,12 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
     @app.get("/health")
     def health():
         cur = ctx.llm
-        return {"ok": True, "llm": cur.provider if cur else None, "workspace": spaces.active}
+        try:
+            with ctx.sessions()() as s:
+                s.execute(text("SELECT 1"))
+        except SQLAlchemyError as e:
+            return JSONResponse({"ok": False, "db": f"unreachable: {type(e).__name__}"}, status_code=503)
+        return {"ok": True, "db": "ok", "llm": cur.provider if cur else None, "workspace": spaces.active}
 
     @app.get("/settings")
     def get_settings_route():
@@ -628,6 +635,8 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
               briefing.router, alerts.router, ask.router, competitor_discovery.router, external_router, analytics.router):
         app.include_router(r)
 
+    write_limiter = RateLimiter()
+
     @app.middleware("http")
     async def global_cors(request: Request, call_next):
         """Outermost layer: CORS for ALLOWED_ORIGINS only, then the API_TOKEN check (skipped when it is empty).
@@ -646,11 +655,40 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
             if not hmac.compare_digest(given.encode(), token.encode()):
                 return Response('{"detail":"missing or invalid API token"}', status_code=401,
                                 media_type="application/json", headers=hdrs)
+        if settings.rate_limit_per_min and request.method in WRITE_METHODS:
+            ip = request.client.host if request.client else "?"
+            if token:  # authenticated, so it came through our Next proxy, whose X-Forwarded-For names the browser
+                ip = (request.headers.get("x-forwarded-for") or ip).split(",")[0].strip()
+            if not write_limiter.allow(ip, settings.rate_limit_per_min):
+                return Response('{"detail":"too many write requests; retry in a minute"}', status_code=429,
+                                media_type="application/json", headers=hdrs | {"Retry-After": "60"})
         resp = await call_next(request)
         resp.headers.update(hdrs)
         return resp
 
     return app
+
+
+WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+class RateLimiter:
+    """Per-key sliding one-minute window, in memory (single API process)."""
+
+    def __init__(self) -> None:
+        self.hits: dict[str, deque[float]] = {}
+
+    def allow(self, key: str, per_min: int) -> bool:
+        now = time.monotonic()
+        if len(self.hits) > 10_000:  # forget idle keys so the table can't grow without bound
+            self.hits = {k: q for k, q in self.hits.items() if q and now - q[-1] < 60}
+        q = self.hits.setdefault(key, deque())
+        while q and now - q[0] >= 60:
+            q.popleft()
+        if len(q) >= per_min:
+            return False
+        q.append(now)
+        return True
 
 
 def after_run(ctx: Ctx, run_id: int) -> dict:
