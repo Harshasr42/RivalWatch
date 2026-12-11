@@ -143,6 +143,7 @@ def test_hand_counted_dataset(tmp_path):
         "unchanged": 1,
         "collection_failure": 1,
         "robots_blocked": 1,
+        "blocked_by_site": 0,
         "extraction_failure": 1,
     }
     assert rel["pages"]["attempted"] == sum(
