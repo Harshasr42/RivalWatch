@@ -342,7 +342,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
     def discover_pages(cid: int, s: Session = Depends(db)):
         real_only("Page discovery (network)")
         c = get_or_404(s, store.Company, cid)
-        res = discover(c.base_url, settings)
+        res = discover(c.base_url, settings, ctx.llm)  # LLM only labels links the keyword map misses
         if isinstance(res, Err):
             raise HTTPException(502, res.reason)
         existing = {p.url for p in s.scalars(select(store.Page).where(store.Page.company_id == cid))}

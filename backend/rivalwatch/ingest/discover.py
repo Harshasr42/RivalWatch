@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from ..collector import PoliteDelay, RobotsPolicy
+from ..discovery import classify
 from .connectors.ats import API
 from .connectors.feed import _local
 from .models import CollectionStatus, DiscoveredSource, DiscoveryReport, SourceType
@@ -29,7 +30,9 @@ def _locs(xml_text: str) -> tuple[bool, list[str]]:
 
 def _kind_of(url: str) -> str | None:
     segs = [s.lower() for s in urlsplit(url).path.split("/") if s]
-    return next((k for k in KINDS if k in segs or any(s.startswith(k) for s in segs[:1])), None)
+    hit = next((k for k in KINDS if k in segs or any(s.startswith(k) for s in segs[:1])), None)
+    # top-level pages only for the synonym/multilingual map (/plans, /preise, /tarifs, /customers, /trust)
+    return hit or (classify(url) if len(segs) == 1 else None)
 
 
 def _slugs(domain: str) -> list[str]:

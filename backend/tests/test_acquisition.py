@@ -10,6 +10,42 @@ def test_classify():
     assert classify("https://x.com/jobs") == "careers"
     assert classify("https://x.com/whats-new") == "changelog"
     assert classify("https://x.com/about") is None
+    assert classify("https://x.de/preise") == "pricing" and classify("https://x.fr/tarifs") == "pricing"
+    assert classify("https://x.es/precios") == "pricing" and classify("https://x.com/product/integrations") == "integrations"
+    assert classify("https://x.com/case-studies") == "customers" and classify("https://x.com/trust") == "security"
+    assert classify("https://x.com/newsroom") == "blog" and classify("https://x.de/karriere") == "careers"
+    assert classify("https://x.com/p/42", "Erfolgsgeschichten") is None  # left for the LLM fallback
+
+
+def test_discover_llm_fallback_labels_unknown_nav_links(monkeypatch, settings):
+    import json
+
+    import httpx
+
+    from rivalwatch import discovery as disc
+    from rivalwatch.llm_client import FakeLLM
+
+    home = '<a href="/p/42">Erfolgsgeschichten</a><a href="/preise">Preise</a><a href="/impressum">Impressum</a>'
+
+    def handler(req):
+        if req.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(200, text=home) if req.url.path == "/" else httpx.Response(404)
+
+    real = httpx.Client
+    monkeypatch.setattr(disc.httpx, "Client", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
+    monkeypatch.setattr(disc.RobotsPolicy, "allowed", lambda self, url: True)
+    prompts = []
+
+    def responder(prompt):
+        prompts.append(prompt)
+        idx = next(ln.split(".")[0] for ln in prompt.splitlines() if "Erfolgsgeschichten" in ln)
+        return json.dumps({"links": [{"i": int(idx), "kind": "customers"}]})
+
+    res = disc.discover("https://acme.de", settings, FakeLLM(responder))
+    got = {d.kind: (d.url.removeprefix("https://acme.de"), d.source) for d in res.value}
+    assert got["pricing"] == ("/preise", "nav") and got["customers"] == ("/p/42", "nav-llm")
+    assert len(prompts) == 1 and "Preise" not in prompts[0]  # keyword hits never go to the model
 
 
 def test_discover_finds_pages_via_sitemap_and_nav_respecting_robots(server, settings):

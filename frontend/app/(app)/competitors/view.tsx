@@ -12,7 +12,7 @@ import type { Company, CompanyDetail, Page, Run, SourceDiscovery } from "@/lib/t
 import { useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
 
-export const KINDS = ["home", "pricing", "features", "changelog", "blog", "careers", "other"];
+export const KINDS = ["home", "pricing", "features", "integrations", "customers", "security", "changelog", "blog", "careers", "other"];
 
 /** Run now. In the demo workspace collection is offline, so this opens a replay of the company's latest recorded run instead. */
 export function useRunNow() {
