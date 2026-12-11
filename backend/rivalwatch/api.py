@@ -44,7 +44,7 @@ from .scheduler import Monitor
 from .schema import MAX_WATCHES, Profile
 from .workspace import Workspaces
 
-TUNABLE = {"retry_limit": int, "request_delay": float, "reworded_threshold": float, "pair_threshold": float,
+TUNABLE = {"retry_limit": int, "reworded_threshold": float, "pair_threshold": float,
            "low_confidence_threshold": float, "mode": str}
 MAX_SNAPSHOT_CHARS = 5_000_000
 CAPTURE_PATH = "/api/snapshots/manual"  # token-authenticated twin of /snapshots/manual for the browser extension
@@ -151,6 +151,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
         llm = make_llm(settings)
     bus = EventBus()
     pipeline = Pipeline(settings, sessions, llm, bus, collector_factory, lane_factory)
+    pipeline.fail_interrupted_runs()  # a run left `running` by a restart would never finish
     discover_sources_fn = discover_sources_fn or (lambda domain: discover_competitor_sources(
         domain, user_agent=settings.user_agent, delay=settings.request_delay, timeout=min(settings.timeout, 15)))
     real_ctx = Ctx(settings, lambda: llm, lambda: sessions, lambda: "real", lambda: pipeline)
@@ -399,7 +400,9 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
     def start_run(body: RunIn, s: Session = Depends(db)):
         real_only("Running the collector")
         get_or_404(s, store.Company, body.company_id)
-        run_id = pipeline.create_run(body.company_id, "manual")
+        run_id = pipeline.create_exclusive_run(body.company_id, "manual")
+        if run_id is None:
+            raise HTTPException(409, "a run for this company is already in progress; wait for it to finish")
         threading.Thread(target=pipeline.execute, args=(run_id, body.page_ids), daemon=True).start()
         return {"run_id": run_id}
 

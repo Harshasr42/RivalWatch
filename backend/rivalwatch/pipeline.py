@@ -143,6 +143,7 @@ class Pipeline:
         self.lane_factory = lane_factory or (lambda: http_lanes(settings))
         self.tuned = load_tuned_params(settings.tuned_params_path) if settings.tuned_params_path else None
         self.post_run: list[Callable[[int], object]] = []  # Tier 2 hooks (visual diff, alerts, moves); never fatal
+        self._run_lock = threading.Lock()
 
     def params(self, **overrides) -> RunParams:
         p = RunParams(retry_limit=self.settings.retry_limit,
@@ -169,6 +170,27 @@ class Pipeline:
             s.add(run)
             s.commit()
             return run.id
+
+    def create_exclusive_run(self, company_id: int, trigger: str = "manual", attempt: int = 0) -> int | None:
+        """A new run, or None while another run of this company is still running (overlapping runs would diff
+        against the same previous snapshot and store every change twice)."""
+        with self._run_lock:
+            with self.sessions() as s:
+                if s.scalars(select(store.Run.id).where(store.Run.company_id == company_id,
+                                                        store.Run.status == "running").limit(1)).first():
+                    return None
+            return self.create_run(company_id, trigger, attempt)
+
+    def fail_interrupted_runs(self) -> int:
+        """At startup no run can still be going: a `running` row was cut off by a restart. Mark it failed."""
+        with self.sessions() as s:
+            runs = list(s.scalars(select(store.Run).where(store.Run.status == "running")))
+            for r in runs:
+                r.status, r.finished_at = "failed", store.now()
+                s.add(store.RunEvent(run_id=r.id, level="error", message="run interrupted by a server restart",
+                                     data={"step": "run", "status": "failed"}))
+            s.commit()
+            return len(runs)
 
     def log(self, run_id: int, message: str, level: str = "info", page_id: int | None = None, **data) -> None:
         ev = {"ts": store.now().isoformat(), "level": level, "page_id": page_id, "message": message, "data": data}
@@ -324,12 +346,18 @@ class Pipeline:
                                        reason=f"internal error: {type(e).__name__}: {e}"),
                         PageOutcome(page_id, PageStatus.COLLECTION_FAILURE))
 
-    def _saver(self, run_id: int, page_id: int, t0: float) -> Callable[[store.Snapshot, PageOutcome], PageOutcome]:
-        def done(snap: store.Snapshot, out: PageOutcome) -> PageOutcome:
+    def _saver(self, run_id: int, page_id: int, t0: float) -> Callable[..., PageOutcome]:
+        def done(snap: store.Snapshot, out: PageOutcome,
+                 with_rows: Callable[[Session, store.Snapshot], list[int]] | None = None) -> PageOutcome:
+            """Save the snapshot and (with_rows) its change rows in ONE transaction: if the changes can't be
+            written, the snapshot isn't either, so the next run still diffs against the older one."""
             out.elapsed_ms = int((time.monotonic() - t0) * 1000)
             snap.elapsed_ms = out.elapsed_ms
             with self.sessions() as s:
                 s.add(snap)
+                s.flush()
+                if with_rows is not None:
+                    out.changes = with_rows(s, snap)
                 s.commit()
                 out.snapshot_id = snap.id
             self.log(run_id, f"snapshot #{snap.id} saved ({snap.status})", page_id=page_id, step="snapshot",
@@ -403,10 +431,15 @@ class Pipeline:
                               attempts=ex.attempts, rejections=ex.rejections, extraction_meta=ex.meta,
                               previous_snapshot_id=prev.id if prev else None,
                               sampling=self.llm.sampling() if ex.attempts and hasattr(self.llm, "sampling") else None)
-        out = done(snap, PageOutcome(page_id, PageStatus.OK, model_called=ex.attempts > 0))
-        if prev:
-            out.changes = self._persist_changes(run_id, page_id, prev, snap, ex.profile, conf, params, watches)
+        outcome = PageOutcome(page_id, PageStatus.OK, model_called=ex.attempts > 0)
+        if prev:  # detect first (may call the embedder), then write snapshot + changes together
+            det, changes, conf_by = self._detect_changes(run_id, page_id, prev, ex.profile, conf, params, watches,
+                                                         common.get("source_type") or "web_page")
+            out = done(snap, outcome, lambda s, new: self._write_changes(s, det, changes, conf_by, page_id, prev, new,
+                                                                         params))
+            self._log_changes(run_id, page_id, changes)
         else:
+            out = done(snap, outcome)
             self.log(run_id, "first snapshot of this page: baseline stored, nothing to compare", page_id=page_id,
                      step="compare", meaningful=0, total=0)
         return out
@@ -415,35 +448,37 @@ class Pipeline:
         embed = self.llm.embed if (self.llm and params.mode == "hybrid") else None
         return ChangeDetector(params.mode, embed, params.reworded_threshold, params.pair_threshold)
 
-    def _persist_changes(self, run_id: int, page_id: int, prev: store.Snapshot, snap: store.Snapshot,
-                         new_profile: Profile, conf: list[dict], params: RunParams,
-                         watches: list[str] | None = None) -> list[int]:
+    def _detect_changes(self, run_id: int, page_id: int, prev: store.Snapshot, new_profile: Profile, conf: list[dict],
+                        params: RunParams, watches: list[str] | None, source_type: str):
         det = self.detector(params)
         old = Profile.model_validate(prev.profile)
         asked = {norm(q) for q in watches or []}  # a question the user deleted is not a "Removed" change
         old.watches = [w for w in old.watches if norm(w.question) in asked]
         conf_by = {(c["field"], c["key"]): c["score"] for c in conf}
-        changes = det.detect(old, new_profile, snap.source_type or "web_page", conf_by)
+        changes = det.detect(old, new_profile, source_type, conf_by)
         if det.semantic_error:
             self.log(run_id, f"semantic layer unavailable, rule-only used: {det.semantic_error}", level="warn",
                      page_id=page_id, step="compare")
-        ids = []
-        with self.sessions() as s:
-            for ch in changes:
-                c = conf_by.get(conf_key(ch))
-                status, priority = review_routing(ch.field, ch.change_type)
-                row = store.Change(page_id=page_id, old_snapshot_id=prev.id, new_snapshot_id=snap.id,
-                                   detection_mode=det.mode, confidence=c,
-                                   low_confidence=c is not None and c < params.low_confidence_threshold,
-                                   review_status=status, priority=priority,
-                                   **ch.to_dict())
-                s.add(row)
-                s.flush()
-                ids.append(row.id)
-            s.commit()
+        return det, changes, conf_by
+
+    @staticmethod
+    def _write_changes(s: Session, det: ChangeDetector, changes: list, conf_by: dict, page_id: int,
+                       prev: store.Snapshot, snap: store.Snapshot, params: RunParams) -> list[int]:
+        rows = []
+        for ch in changes:
+            c = conf_by.get(conf_key(ch))
+            status, priority = review_routing(ch.field, ch.change_type)
+            rows.append(store.Change(page_id=page_id, old_snapshot_id=prev.id, new_snapshot_id=snap.id,
+                                     detection_mode=det.mode, confidence=c,
+                                     low_confidence=c is not None and c < params.low_confidence_threshold,
+                                     review_status=status, priority=priority, **ch.to_dict()))
+        s.add_all(rows)
+        s.flush()
+        return [r.id for r in rows]
+
+    def _log_changes(self, run_id: int, page_id: int, changes: list) -> None:
         meaningful = sum(1 for c in changes if c.change_type in MEANINGFUL)
         low = sum(1 for c in changes if review_routing(c.field, c.change_type) == ("pending", "low"))
         self.log(run_id, f"{meaningful} meaningful change(s), {low} low-priority for review, "
                          f"{len(changes) - meaningful - low} other", page_id=page_id, step="compare",
                  meaningful=meaningful, total=len(changes))
-        return ids

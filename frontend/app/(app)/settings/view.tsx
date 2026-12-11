@@ -15,12 +15,12 @@ const FEATURE_LABEL: Record<string, string> = { extraction: "Extraction (Gemini)
 function Tunables({ s, onSaved }: { s: Settings; onSaved: () => void }) {
   const { toast } = useApp();
   const e = s.effective;
-  const [v, setV] = useState({ retry_limit: String(e.retry_limit), request_delay: String(s.request_delay), mode: e.mode, reworded_threshold: String(e.reworded_threshold), pair_threshold: String(e.pair_threshold), low_confidence_threshold: String(e.low_confidence_threshold) });
+  const [v, setV] = useState({ retry_limit: String(e.retry_limit), mode: e.mode, reworded_threshold: String(e.reworded_threshold), pair_threshold: String(e.pair_threshold), low_confidence_threshold: String(e.low_confidence_threshold) });
   const [busy, setBusy] = useState(false);
   const save = async (ev: React.FormEvent) => {
     ev.preventDefault();
     setBusy(true);
-    const r = await api.saveSettings({ ...v, retry_limit: Number(v.retry_limit), request_delay: Number(v.request_delay), reworded_threshold: Number(v.reworded_threshold), pair_threshold: Number(v.pair_threshold), low_confidence_threshold: Number(v.low_confidence_threshold) });
+    const r = await api.saveSettings({ ...v, retry_limit: Number(v.retry_limit), reworded_threshold: Number(v.reworded_threshold), pair_threshold: Number(v.pair_threshold), low_confidence_threshold: Number(v.low_confidence_threshold) });
     setBusy(false);
     if (r.ok) { toast("Settings saved for this workspace"); onSaved(); } else toast(r.error, "error");
   };
@@ -30,7 +30,7 @@ function Tunables({ s, onSaved }: { s: Settings; onSaved: () => void }) {
   return (
     <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
       {num("retry_limit", "Validator retries (n)", "Invalid model output is retried with feedback up to n times.", "1", "0", "5")}
-      {num("request_delay", "Polite delay per host (s)", "Wait between requests to the same site.", "0.1", "0", "30")}
+      <Field label="Polite delay per host (s)" hint="Wait between requests to the same site. Set REQUEST_DELAY in .env and restart.">{(id) => <input id={id} className={inputCls} value={s.request_delay} readOnly />}</Field>
       <Field label="Change detection" hint="Hybrid adds the embedding layer to tell Reworded from Modified.">{(id) => (
         <select id={id} className={inputCls} value={v.mode} onChange={(x) => setV({ ...v, mode: x.target.value as "rule" | "hybrid" })}><option value="hybrid">Hybrid (rule + semantic)</option><option value="rule">Rule only</option></select>
       )}</Field>

@@ -86,7 +86,10 @@ class Monitor:
                 for j in self.scheduler.get_jobs()]
 
     def job(self, company_id: int, attempt: int = 0) -> None:
-        run_id = self.pipeline.create_run(company_id, "scheduled" if attempt == 0 else "retry", attempt)
+        run_id = self.pipeline.create_exclusive_run(company_id, "scheduled" if attempt == 0 else "retry", attempt)
+        if run_id is None:  # a manual run of this company is still going: skip this turn, the next one follows
+            logging.getLogger("rivalwatch.scheduler").info("company %s busy; scheduled run skipped", company_id)
+            return
         stats = self.pipeline.execute(run_id)
         failed = stats.get("collection_failure", 0)
         whole_run_failed = stats.get("attempted", 0) > 0 and failed == stats["attempted"]
