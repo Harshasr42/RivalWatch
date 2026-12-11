@@ -30,6 +30,8 @@ from .config import ROOT, Settings, get_settings
 from .discovery import discover, normalize_url
 from .errors import Err
 from .eval_status import evaluation_status
+from .external.service import http_for as external_http
+from .external.service import refresh as external_refresh
 from .external.service import router as external_router
 from .ingest import UserSnapshotConnector, discover_competitor_sources
 from .ingest.discover import _kind_of
@@ -149,10 +151,12 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
     pipeline = Pipeline(settings, sessions, llm, bus, collector_factory, lane_factory)
     discover_sources_fn = discover_sources_fn or (lambda domain: discover_competitor_sources(
         domain, user_agent=settings.user_agent, delay=settings.request_delay, timeout=min(settings.timeout, 15)))
-    monitor = Monitor(pipeline)  # schedules run in the REAL workspace only
+    real_ctx = Ctx(settings, lambda: llm, lambda: sessions, lambda: "real", lambda: pipeline)
+    monitor = Monitor(pipeline, {  # schedules run in the REAL workspace only
+        "briefing-weekly": (lambda: weekly_briefing(real_ctx), {"weeks": 1}),
+        "external-daily": (lambda: refresh_external(real_ctx), {"days": 1})})
     spaces = Workspaces(settings, sessions, llm, pipeline)
     ctx = Ctx(settings, spaces.llm, spaces.sessions, lambda: spaces.active, spaces.pipeline, spaces.screenshot_dir)
-    real_ctx = Ctx(settings, lambda: llm, lambda: sessions, lambda: "real", lambda: pipeline)
     pipeline.post_run.append(lambda run_id: after_run(real_ctx, run_id))
 
     @asynccontextmanager
@@ -662,5 +666,33 @@ def after_run(ctx: Ctx, run_id: int) -> dict:
             mv = moves.detect(s, ctx.llm, cid)
             out["moves"] = mv["created"]
             out["move_alerts"] = alerts.on_moves(s, ctx, mv["created"])
+    if cid and ctx.settings.external_after_run:  # same company's external intelligence (failures = coverage rows)
+        out["external"] = refresh_external(ctx, [cid])
     return out
+
+
+def refresh_external(ctx: Ctx, company_ids: list[int] | None = None) -> dict:
+    """External-intelligence refresh (all companies by default). One company's failure never stops the rest."""
+    out: dict = {}
+    with ctx.sessions()() as s:
+        q = select(store.Company)
+        if company_ids is not None:
+            q = q.where(store.Company.id.in_(company_ids))
+        for c in s.scalars(q).all():
+            try:
+                res = external_refresh(s, c, external_http(ctx, c), ctx)
+                out[c.id] = {"new": len(res["new_items"])}
+            except Exception as e:  # noqa: BLE001 - recorded, never raised into a run or the scheduler
+                s.rollback()
+                out[c.id] = {"error": f"{type(e).__name__}: {e}"[:300]}
+    return out
+
+
+def weekly_briefing(ctx: Ctx) -> int:
+    """Build the 7-day briefing and send it to the channels configured for alerts (Telegram / email)."""
+    with ctx.sessions()() as s:
+        b = briefing.build(s, ctx.llm, 7)
+        alerts.deliver(ctx, alerts.default_channels(ctx.settings), "Weekly competitor briefing",
+                       briefing.markdown(b))
+        return b.id
 

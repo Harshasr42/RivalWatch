@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     llm_seed: int | None = 42  # fixed sampling seed (dropped automatically if a model rejects it)
     grounding_enabled: bool = False
     grounding_monthly_cap: int = 300  # hard stop well below the free grounded-request allowance
+    external_after_run: bool = True  # refresh external intelligence for a company right after each of its runs
 
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""

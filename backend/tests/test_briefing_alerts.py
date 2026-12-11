@@ -70,3 +70,26 @@ def test_alerts_api_and_offline_demo_channels(world):
     assert c.post("/alerts/test", json={"channel": "telegram"}).json()["result"].startswith("not_configured")
     configured = st.model_copy(update={"telegram_bot_token": "t", "telegram_chat_id": "1"})
     assert alerts.send_telegram(configured, "x", online=False).startswith("skipped")
+
+
+def test_default_rules_use_configured_channels_and_app_jobs_scheduled(world, monkeypatch):
+    st, sessions, _ = world
+    st.telegram_bot_token, st.telegram_chat_id = "t", "c"
+    with sessions() as s:
+        s.query(store.AlertRule).delete()
+        s.commit()
+        alerts.ensure_default_rules(s, st)
+        assert {tuple(r.channels) for r in s.query(store.AlertRule)} == {("in_app", "telegram")}
+    st.telegram_bot_token = ""
+    with TestClient(create_app(st, start_scheduler=True)) as c:
+        jobs = {j["id"] for j in c.get("/settings").json().get("schedules", [])}
+    assert {"briefing-weekly", "external-daily"} <= jobs
+
+
+def test_weekly_briefing_job_builds_and_delivers(world):
+    from rivalwatch.api import weekly_briefing
+
+    st, sessions, _ = world
+    bid = weekly_briefing(ctx_for(st, sessions))
+    with sessions() as s:
+        assert s.get(store.Briefing, bid) is not None

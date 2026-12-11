@@ -25,10 +25,16 @@ DEFAULT_RULES = [("Any pricing change", "pricing_change"), ("High-significance s
                  ("Funding, leadership and launch news", "external_event")]
 
 
-def ensure_default_rules(s: Session) -> None:
+def default_channels(settings: Settings | None) -> list[str]:
+    """In-app always; Telegram / email too when they are configured (so defaults reach people, not just the app)."""
+    st = settings.feature_status() if settings else {}
+    return ["in_app"] + [ch for ch in ("telegram", "email") if (st.get(ch) or {}).get("enabled")]
+
+
+def ensure_default_rules(s: Session, settings: Settings | None = None) -> None:
     if s.scalars(select(store.AlertRule).limit(1)).first() is None:
         for name, kind in DEFAULT_RULES:
-            s.add(store.AlertRule(name=name, kind=kind, channels=["in_app"]))
+            s.add(store.AlertRule(name=name, kind=kind, channels=default_channels(settings)))
         s.commit()
 
 
@@ -88,8 +94,8 @@ def _fire(s: Session, ctx: Ctx, rule: store.AlertRule, company_id: int | None, r
     return a.id
 
 
-def _rules(s: Session) -> list[store.AlertRule]:
-    ensure_default_rules(s)
+def _rules(s: Session, settings: Settings | None = None) -> list[store.AlertRule]:
+    ensure_default_rules(s, settings)
     return list(s.scalars(select(store.AlertRule).where(store.AlertRule.enabled.is_(True))))
 
 
@@ -103,7 +109,7 @@ def on_changes(s: Session, ctx: Ctx, change_ids: list[int]) -> list[int]:
     if not change_ids:
         return []
     out = []
-    rules = _rules(s)
+    rules = _rules(s, ctx.settings)
     for ch, p in s.execute(select(store.Change, store.Page).join(store.Page, store.Change.page_id == store.Page.id)
                            .where(store.Change.id.in_(change_ids), store.Change.change_type.in_(MEANINGFUL))):
         name = _name(s, p.company_id)
@@ -126,7 +132,7 @@ def on_moves(s: Session, ctx: Ctx, move_ids: list[int]) -> list[int]:
     if not move_ids:
         return []
     out = []
-    rules = _rules(s)
+    rules = _rules(s, ctx.settings)
     for m in s.scalars(select(store.Move).where(store.Move.id.in_(move_ids), store.Move.gate_passed.is_(True))):
         name = _name(s, m.company_id)
         ev = s.scalars(select(store.MoveEvidence).where(store.MoveEvidence.move_id == m.id).limit(1)).first()
@@ -146,7 +152,7 @@ def on_external(s: Session, ctx: Ctx, item_ids: list[int]) -> list[int]:
     if not item_ids:
         return []
     out = []
-    rules = _rules(s)
+    rules = _rules(s, ctx.settings)
     for x in s.scalars(select(store.ExternalItem).where(store.ExternalItem.id.in_(item_ids),
                                                         store.ExternalItem.resolution == "matched",
                                                         store.ExternalItem.is_primary.is_(True))):
@@ -182,7 +188,7 @@ class RulePatch(BaseModel):
 
 @router.get("/alert-rules")
 def rules_route(s: Session = Depends(db), ctx: Ctx = Depends(ctx_of)):
-    ensure_default_rules(s)
+    ensure_default_rules(s, ctx.settings)
     st = ctx.settings.feature_status()
     return {"rules": [row(r) for r in s.scalars(select(store.AlertRule).order_by(store.AlertRule.id))],
             "channels": {"in_app": {"enabled": True, "hint": None}, "telegram": st["telegram"], "email": st["email"]}}

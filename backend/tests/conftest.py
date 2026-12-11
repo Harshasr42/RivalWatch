@@ -1,4 +1,8 @@
+import os
+
 import pytest
+
+os.environ.setdefault("EXTERNAL_AFTER_RUN", "false")  # tests never reach live news/status APIs after a run
 from evaluation import gt
 from evaluation.fixture_server import FixtureServer
 

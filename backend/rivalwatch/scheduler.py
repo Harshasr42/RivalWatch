@@ -1,6 +1,8 @@
-"""Scheduled monitoring: manual | daily | weekly per company, with retry + exponential backoff."""
+"""Scheduled monitoring: manual | daily | weekly per company, with retry + exponential backoff, plus app-wide
+jobs (weekly briefing, daily external-intelligence refresh) registered by the API."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -15,13 +17,27 @@ BACKOFF_BASE_MIN = 5  # 5, 10, 20 minutes
 
 
 class Monitor:
-    def __init__(self, pipeline: Pipeline):
+    def __init__(self, pipeline: Pipeline, app_jobs: dict[str, tuple[Callable[[], object], dict]] | None = None):
         self.pipeline = pipeline
+        self.app_jobs = app_jobs or {}  # job id -> (function, interval kwargs)
         self.scheduler = BackgroundScheduler(timezone="UTC", job_defaults={"coalesce": True, "max_instances": 1})
 
     def start(self) -> None:
         self.scheduler.start()
+        for job_id, (fn, every) in self.app_jobs.items():
+            self.scheduler.add_job(self._safe(job_id, fn), "interval", id=job_id, replace_existing=True, **every)
         self.sync()
+
+    @staticmethod
+    def _safe(job_id: str, fn: Callable[[], object]) -> Callable[[], None]:
+        def run() -> None:
+            try:
+                fn()
+            except Exception:  # noqa: BLE001 - a failing app job must not stop the scheduler; it is logged
+                import logging
+
+                logging.getLogger("rivalwatch.scheduler").exception("scheduled job %s failed", job_id)
+        return run
 
     def shutdown(self) -> None:
         if self.scheduler.running:
