@@ -159,3 +159,21 @@ def test_grounding_accepts_redirect_chunks_by_domain():
     items = grounding.parse(payload)
     assert [i.title for i in items] == ["Ledgerly raises $12M"]
     assert items[0].raw["grounding_uri"] == redirect
+
+
+def test_statuspage_incidents_and_no_status_page(tmp_path):
+    import json as _json
+
+    from rivalwatch.external.base import CompanyCtx, MockHttp
+    from rivalwatch.external.connectors import StatusPage
+
+    (tmp_path / "statuspage.json").write_text(_json.dumps({"incidents": [{
+        "id": "abc", "name": "Elevated API errors", "status": "resolved", "impact": "major",
+        "created_at": "2026-11-02T10:00:00Z", "shortlink": "https://stspg.io/abc",
+        "incident_updates": [{"body": "We are investigating."}], "components": [{"name": "API"}]}]}), "utf-8")
+    items = StatusPage().fetch(CompanyCtx(1, "Acme", "acme.com"), MockHttp(tmp_path)).value
+    assert len(items) == 1 and items[0].kind == "incident" and "Acme incident" in items[0].title
+    assert "major" in items[0].summary and items[0].raw["components"] == ["API"]
+    empty = tmp_path / "none"
+    empty.mkdir()
+    assert StatusPage().fetch(CompanyCtx(1, "Acme", None), MockHttp(empty)).value == []

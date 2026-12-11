@@ -281,3 +281,34 @@ def test_discovery_robots_unreachable_means_no_probes():
     http = client({"https://acme.com/robots.txt": httpx.ConnectError("down")})
     rep = discover_competitor_sources("https://acme.com/", http=http, user_agent=UA, delay=0)
     assert rep.domain == "acme.com" and rep.robots_status == "unreachable" and rep.sources == []
+
+
+def test_discovery_follows_homepage_feed_links_and_new_ats():
+    home = ('<html><head><link rel="alternate" type="application/rss+xml" href="/blog/index.xml">'
+            '<link rel="alternate" type="application/atom+xml" href="https://evil.example/feed"></head></html>')
+    routes = {"https://acme.com/robots.txt": r("", 404), "https://acme.com/": r(home),
+              "https://acme.com/blog/index.xml": r(RSS),
+              "https://apply.workable.com/api/v1/widget/accounts/acme": r(json={"name": "Acme", "jobs": [
+                  {"title": "Senior Engineer", "department": "R&D", "city": "Berlin", "country": "Germany",
+                   "url": "https://apply.workable.com/acme/j/1"}]}),
+              "https://api.smartrecruiters.com/v1/companies/acme/postings": r(json={"totalFound": 0, "content": []})}
+    rep = discover_competitor_sources("acme.com", http=client(routes), user_agent=UA, delay=0)
+    found = {(s.source_type, s.kind, s.url) for s in rep.sources}
+    assert (SourceType.RSS_CHANGELOG, "feed", "https://acme.com/blog/index.xml") in found
+    assert not any("evil" in u for _, _, u in found)  # feeds off the competitor's domain are ignored
+    assert {k for t, k, _ in found if t == SourceType.ATS_JOBS} == {"workable"}  # empty SmartRecruiters = no hit
+
+
+def test_ats_workable_and_smartrecruiters_normalise():
+    sr = {"content": [{"id": "7", "name": "Head of Sales", "company": {"identifier": "acme"},
+                       "department": {"label": "Sales"}, "location": {"city": "Austin", "country": "us"}}]}
+    routes = {"https://api.smartrecruiters.com/v1/companies/acme/postings": r(json=sr)}
+    http, robots, delay = parts(routes)
+    doc = AtsJobsConnector(http, robots, delay).collect(1, "https://jobs.smartrecruiters.com/acme")
+    assert doc.status == CollectionStatus.FETCHED
+    role = doc.metadata["roles"][0]
+    assert (role["title"], role["department"], role["seniority"], role["location"]) == \
+        ("Head of Sales", "Sales", "director", "Austin, us")
+    from rivalwatch.ingest.connectors.ats import parse_target
+    assert parse_target("https://apply.workable.com/api/v1/widget/accounts/acme") == ("workable", "acme")
+    assert parse_target("https://apply.workable.com/acme/") == ("workable", "acme")

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 
@@ -16,7 +16,10 @@ from .models import CollectionStatus, DiscoveredSource, DiscoveryReport, SourceT
 from .net import polite_get
 
 KINDS = ("pricing", "features", "security", "enterprise", "docs", "changelog")
-FEED_PATHS = ("/feed", "/rss")
+FEED_PATHS = ("/feed", "/rss", "/blog/feed", "/feed.xml")
+MAX_LINKED_FEEDS = 3  # <link rel="alternate"> feeds announced on the homepage (blog, press, changelog)
+_ALT_FEED = re.compile(r"<link\b[^>]*\btype=[\"']application/(?:rss|atom)\+xml[\"'][^>]*>", re.IGNORECASE)
+_HREF = re.compile(r"\bhref=[\"']([^\"']+)[\"']", re.IGNORECASE)
 MAX_PER_KIND = 5
 MAX_SUB_SITEMAPS = 3
 _FEED_MARK = re.compile(r"<(rss|feed|rdf:RDF)\b", re.IGNORECASE)
@@ -103,11 +106,22 @@ def discover_competitor_sources(domain: str, *, http: httpx.Client | None = None
                     per_kind[kind] = per_kind.get(kind, 0) + 1
                     add(SourceType.SITEMAP_PAGE, loc, kind, f"listed in {sm}")
 
-        # feeds
-        for path in FEED_PATHS:
-            r = get(origin + path)
+        # feeds: the ones the homepage announces first (blog / press / changelog), then common paths
+        linked: list[str] = []
+        home = get(origin + "/")
+        if home is not None:
+            for tag in _ALT_FEED.findall(home.text[:200_000]):
+                m = _HREF.search(tag)
+                url = urljoin(origin + "/", m.group(1)) if m else ""
+                if url and urlsplit(url).netloc.endswith(domain) and url not in linked:
+                    linked.append(url)
+        for url in [*linked[:MAX_LINKED_FEEDS], *(origin + p for p in FEED_PATHS)]:
+            if any(s.url == url for s in report.sources):
+                continue
+            r = get(url)
             if r is not None and _FEED_MARK.search(r.text[:2000]):
-                add(SourceType.RSS_CHANGELOG, origin + path, "feed", "200 with RSS/Atom markup")
+                how = "announced on the homepage" if url in linked else "200 with RSS/Atom markup"
+                add(SourceType.RSS_CHANGELOG, url, "feed", how)
 
         # public ATS boards (slug guessed from the domain)
         for slug in _slugs(domain):
@@ -120,7 +134,8 @@ def discover_competitor_sources(domain: str, *, http: httpx.Client | None = None
                     data = r.json()
                 except ValueError:
                     continue
-                found = bool(data) if provider == "lever" else isinstance(data, dict) and "jobs" in data
+                found = bool(data) if provider == "lever" else bool(data.get("content")) \
+                    if provider == "smartrecruiters" and isinstance(data, dict) else isinstance(data, dict) and "jobs" in data
                 if found:
                     add(SourceType.ATS_JOBS, url, provider, f"public {provider} board '{slug}' returned jobs payload")
     finally:

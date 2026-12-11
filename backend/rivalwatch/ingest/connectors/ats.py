@@ -1,4 +1,4 @@
-"""AtsJobsConnector: public Greenhouse / Lever / Ashby job-board JSON, normalised to role dicts
+"""AtsJobsConnector: public Greenhouse / Lever / Ashby / Workable / SmartRecruiters job-board JSON, normalised to role dicts
 (title, department, seniority, location) compatible with hiring.py (`department`, `summarize`)."""
 from __future__ import annotations
 
@@ -14,11 +14,15 @@ API = {
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{t}/jobs?content=true",  # content=true is what includes departments
     "lever": "https://api.lever.co/v0/postings/{t}?mode=json",
     "ashby": "https://api.ashbyhq.com/posting-api/job-board/{t}",
+    "workable": "https://apply.workable.com/api/v1/widget/accounts/{t}",
+    "smartrecruiters": "https://api.smartrecruiters.com/v1/companies/{t}/postings",
 }
 BOARD_HOSTS = {"boards.greenhouse.io": "greenhouse", "job-boards.greenhouse.io": "greenhouse",
-               "jobs.lever.co": "lever", "jobs.ashbyhq.com": "ashby"}
-# the API URLs in API (what discovery stores): token is the 3rd path segment of each
-API_HOSTS = {"boards-api.greenhouse.io": "greenhouse", "api.lever.co": "lever", "api.ashbyhq.com": "ashby"}
+               "jobs.lever.co": "lever", "jobs.ashbyhq.com": "ashby", "apply.workable.com": "workable",
+               "jobs.smartrecruiters.com": "smartrecruiters", "careers.smartrecruiters.com": "smartrecruiters"}
+# the API URLs in API (what discovery stores): (provider, index of the token path segment)
+API_HOSTS = {"boards-api.greenhouse.io": ("greenhouse", 2), "api.lever.co": ("lever", 2),
+             "api.ashbyhq.com": ("ashby", 2), "api.smartrecruiters.com": ("smartrecruiters", 2)}
 SENIORITY = (  # first match wins, most senior first
     ("exec", r"\b(chief|cto|cfo|coo|ceo|cmo|cpo|vp|vice president|svp|evp)\b"),
     ("director", r"\b(director|head of)\b"), ("principal", r"\b(principal|distinguished|fellow)\b"),
@@ -39,8 +43,11 @@ def parse_target(target: str) -> tuple[str, str]:
     else:
         parts = urlsplit(target)
         host, segs = parts.netloc.lower(), parts.path.strip("/").split("/")
-        if host in API_HOSTS:
-            provider, token = API_HOSTS[host], segs[2] if len(segs) > 2 else ""
+        if host == "apply.workable.com" and segs[0] == "api":  # api/v1/widget/accounts/{t}
+            provider, token = "workable", segs[4] if len(segs) > 4 else ""
+        elif host in API_HOSTS:
+            provider, i = API_HOSTS[host]
+            token = segs[i] if len(segs) > i else ""
         else:
             provider, token = BOARD_HOSTS.get(host, ""), segs[0]
     if provider not in API or not re.fullmatch(r"[A-Za-z0-9_.-]+", token or ""):
@@ -58,6 +65,17 @@ def normalize_jobs(provider: str, data) -> list[dict]:
                 or (j.get("categories") or {}).get("team", ""),
                 "location": (j.get("categories") or {}).get("location", ""), "url": j.get("hostedUrl", "")}
                for j in data]
+    elif provider == "workable":
+        raw = [{"title": j.get("title", ""), "department": j.get("department") or "",
+                "location": ", ".join(x for x in (j.get("city"), j.get("country")) if x), "url": j.get("url", "")}
+               for j in data["jobs"]]
+    elif provider == "smartrecruiters":
+        raw = [{"title": j.get("name", ""), "department": (j.get("department") or {}).get("label", "")
+                or (j.get("function") or {}).get("label", ""),
+                "location": ", ".join(x for x in ((j.get("location") or {}).get("city"),
+                                                  (j.get("location") or {}).get("country")) if x),
+                "url": f"https://jobs.smartrecruiters.com/{(j.get('company') or {}).get('identifier', '')}/{j.get('id', '')}"}
+               for j in data["content"]]
     else:  # ashby
         raw = [{"title": j.get("title", ""), "department": j.get("department") or j.get("team") or "",
                 "location": j.get("location", ""), "url": j.get("jobUrl", "")} for j in data["jobs"]]

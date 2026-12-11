@@ -196,7 +196,7 @@ def timeline(s: Session, cid: int) -> list[dict]:
     for x in s.scalars(select(store.ExternalItem).where(store.ExternalItem.company_id == cid,
                                                         store.ExternalItem.resolution == "matched",
                                                         store.ExternalItem.is_primary.is_(True),
-                                                        store.ExternalItem.kind.in_(["news", "social", "release"]))):
+                                                        store.ExternalItem.kind.in_(["news", "social", "release", "incident"]))):
         ev.append({"type": "external", "id": x.id, "ts": x.published_at.isoformat() if x.published_at else None,
                    "title": x.title, "detail": x.summary, "url": x.url, "source": x.publisher or x.source,
                    "reliability": x.reliability, "event_type": x.event_type, "review_status": x.review_status,

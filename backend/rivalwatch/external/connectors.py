@@ -290,4 +290,39 @@ class Reddit:
         return Ok(out)
 
 
-ALL = [GDELT(), GoogleNewsRSS(), Wikidata(), GitHub(), HackerNews(), Reddit()]
+class StatusPage:
+    """Public Atlassian Statuspage API on status.<domain> -> reliability incidents. No status page = no items."""
+    name, requires, tier = "statuspage", None, "official"
+
+    def available(self, settings: Settings):
+        return True, None
+
+    def fetch(self, c: CompanyCtx, http: Http) -> Result[list[RawItem]]:
+        if not c.domain:
+            return Ok([])
+        base = f"https://status.{c.domain.removeprefix('www.')}"
+        res = http.get(f"{base}/api/v2/incidents.json", "statuspage")
+        if isinstance(res, Err):
+            return Ok([]) if "HTTP 404" in res.reason or "HTTP 403" in res.reason else res
+        data = _json(res.value, "statuspage")
+        if isinstance(data, Err):
+            return Ok([])  # an HTML status page from another vendor: nothing we can read reliably
+        out = []
+        for inc in data.value.get("incidents", [])[:30]:
+            try:
+                ts = datetime.fromisoformat((inc.get("created_at") or "").replace("Z", "+00:00"))
+            except ValueError:
+                ts = None
+            updates = inc.get("incident_updates") or []
+            body = _strip_html((updates[-1] if updates else {}).get("body"))
+            impact = inc.get("impact") or "none"
+            out.append(RawItem("statuspage", "incident", inc.get("shortlink") or f"{base}/incidents/{inc.get('id')}",
+                               f"{c.name} incident: {inc.get('name') or 'service disruption'}",
+                               f"Impact {impact}, status {inc.get('status')}." + (f" {body[:400]}" if body else ""),
+                               "Status page", base, ts, native_id=f"statuspage:{inc.get('id')}",
+                               raw={"impact": impact, "status": inc.get("status"),
+                                    "components": [x.get("name") for x in inc.get("components") or []]}))
+        return Ok(out)
+
+
+ALL = [GDELT(), GoogleNewsRSS(), Wikidata(), GitHub(), HackerNews(), Reddit(), StatusPage()]
