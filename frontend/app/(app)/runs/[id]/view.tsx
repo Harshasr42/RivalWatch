@@ -44,7 +44,7 @@ function Lane({ lane, index }: { lane: PageLane; index: number }) {
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <Badge>{lane.kind ?? "page"}</Badge>
-          {final ? <Badge tone={final === "ok" ? "signal" : final === "unchanged" || final === "skipped" ? "neutral" : final === "robots_blocked" ? "evidence" : "removed"}>{final.replace("_", " ")}</Badge> : null}
+          {final ? <Badge tone={final === "ok" ? "signal" : final === "unchanged" || final === "skipped" ? "neutral" : final === "robots_blocked" || final === "blocked_by_site" ? "evidence" : "removed"}>{final.replaceAll("_", " ")}</Badge> : null}
         </div>
         <p className="mt-1 truncate font-mono text-xs" title={lane.url ?? undefined}>{lane.url ? host(lane.url) : `page #${lane.pageId}`}</p>
         <p className="mt-0.5 truncate text-2xs text-ink-muted" aria-live="polite">{lane.note ?? "waiting"}</p>
@@ -213,6 +213,7 @@ export default function LiveRunView() {
             <Stat label="Unchanged" value={stats.unchanged} note="hash match" />
             <Stat label="Failed" value={stats.collection_failure + stats.extraction_failure} tone={stats.collection_failure + stats.extraction_failure ? "removed" : undefined} />
             <Stat label="Robots blocked" value={stats.robots_blocked} />
+            {stats.blocked_by_site ? <Stat label="Blocked by site" value={stats.blocked_by_site} note="use browser capture" /> : null}
             {stats.skipped ? <Stat label="Skipped" value={stats.skipped} note="manual capture" /> : null}
             <Stat label="Model calls" value={stats.model_calls} note={`${stats.model_calls_saved} saved by hashing`} />
             <Stat label="Meaningful changes" value={stats.meaningful_changes} tone="evidence" />

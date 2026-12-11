@@ -37,7 +37,7 @@ export default function MethodologyView() {
             ))}
           </ol>
           <ul className="mt-4 space-y-1.5 text-sm text-ink-muted">
-            <li><span className="font-medium text-ink">Collection failure</span> is persisted with its reason and is never treated as an empty page. <span className="font-medium text-ink">robots_blocked</span> is its own status.</li>
+            <li><span className="font-medium text-ink">Collection failure</span> is persisted with its reason and is never treated as an empty page. <span className="font-medium text-ink">robots_blocked</span> is its own status, and so is <span className="font-medium text-ink">blocked_by_site</span> (a 403 or bot challenge): RivalWatch never tries to get around it and points you to the browser-capture extension instead. When robots.txt cannot be reached it is retried once, then reported as a collection failure, not as a block.</li>
             <li><span className="font-medium text-ink">Same hash as last time</span> means the snapshot is stored as unchanged and the model is not called.</li>
             <li><span className="font-medium text-ink">Still invalid after n retries</span> means extraction_failure. A run never crashes on one page. Live progress streams over SSE (see any run).</li>
           </ul>

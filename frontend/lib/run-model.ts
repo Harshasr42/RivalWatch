@@ -41,7 +41,7 @@ const blank = (pageId: number): PageLane => ({
   cells: Object.fromEntries(STEPS.map((s) => [s.key, "idle"])) as Record<string, Cell>,
 });
 
-const FAIL = new Set(["collection_failure", "robots_blocked", "extraction_failure"]);
+const FAIL = new Set(["collection_failure", "robots_blocked", "blocked_by_site", "extraction_failure"]);
 
 export function applyEvent(m: RunModel, e: RunEvent): RunModel {
   const step = stepOf(e);

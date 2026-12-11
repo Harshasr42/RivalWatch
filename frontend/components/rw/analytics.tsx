@@ -112,7 +112,7 @@ function Reliability({ r }: { r: Analytics["run_reliability"] }) {
   if (!p.attempted) return <p className="text-sm text-ink-muted">{r.runs.total} run(s) recorded, but none has finished collecting pages yet.</p>;
   const rows: [string, number, string][] = [
     ["Collected, new content", p.ok, VIZ[0]], ["Unchanged, skipped", p.unchanged, VIZ[0]],
-    ["Collection failed", p.collection_failure, VIZ[3]], ["Blocked by robots.txt", p.robots_blocked, VIZ[1]], ["Extraction failed", p.extraction_failure, VIZ[3]],
+    ["Collection failed", p.collection_failure, VIZ[3]], ["Blocked by robots.txt", p.robots_blocked, VIZ[1]], ["Blocked by the site", p.blocked_by_site ?? 0, VIZ[1]], ["Extraction failed", p.extraction_failure, VIZ[3]],
   ];
   return (
     <div className="space-y-4">

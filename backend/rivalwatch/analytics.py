@@ -15,7 +15,8 @@ from . import store
 from .api_util import db
 from .change_detector import MEANINGFUL
 
-RUN_OUTCOMES = ("ok", "unchanged", "collection_failure", "robots_blocked", "extraction_failure")
+RUN_OUTCOMES = ("ok", "unchanged", "collection_failure", "robots_blocked", "blocked_by_site",
+                "extraction_failure")
 AGE_BUCKETS = (("Under 1 day", 1), ("1 to 3 days", 3), ("3 to 7 days", 7), ("7 days or more", None))
 
 

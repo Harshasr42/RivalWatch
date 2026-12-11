@@ -31,7 +31,7 @@ export default function RunsView() {
                       <td className="px-3 py-2.5">{companyName(r.company_id)}</td>
                       <td className="px-3 py-2.5 font-mono text-xs text-ink-muted">{r.trigger}{r.attempt ? ` ·${r.attempt}` : ""}</td>
                       <td className="px-3 py-2.5"><Badge tone={r.status === "done" ? "signal" : r.status === "failed" ? "removed" : "evidence"}>{r.status}</Badge></td>
-                      <td className="px-3 py-2.5 font-mono text-xs tnum">{s ? `${s.ok + s.unchanged}/${s.attempted}${s.collection_failure + s.extraction_failure ? ` · ${s.collection_failure + s.extraction_failure} failed` : ""}${s.robots_blocked ? ` · ${s.robots_blocked} blocked` : ""}` : "—"}</td>
+                      <td className="px-3 py-2.5 font-mono text-xs tnum">{s ? `${s.ok + s.unchanged}/${s.attempted}${s.collection_failure + s.extraction_failure ? ` · ${s.collection_failure + s.extraction_failure} failed` : ""}${s.robots_blocked + (s.blocked_by_site ?? 0) ? ` · ${s.robots_blocked + (s.blocked_by_site ?? 0)} blocked` : ""}` : "—"}</td>
                       <td className="px-3 py-2.5 font-mono text-xs tnum">{s ? `${s.model_calls} (${s.model_calls_saved} saved)` : "—"}</td>
                       <td className="px-3 py-2.5 font-mono text-xs tnum">{s?.meaningful_changes ?? "—"}</td>
                       <td className="px-3 py-2.5 text-xs text-ink-muted" title={fmtDate(r.started_at, true)}>{ago(r.started_at)}</td>

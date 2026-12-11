@@ -11,6 +11,7 @@ class PageStatus(StrEnum):
     UNCHANGED = "unchanged"
     COLLECTION_FAILURE = "collection_failure"
     ROBOTS_BLOCKED = "robots_blocked"
+    BLOCKED_BY_SITE = "blocked_by_site"  # 403 / bot challenge: never bypassed; use the browser-capture extension
     EXTRACTION_FAILURE = "extraction_failure"
 
 

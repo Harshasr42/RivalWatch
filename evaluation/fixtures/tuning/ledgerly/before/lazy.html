@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Ledgerly customers</title></head>
+<body>
+<div id="onetrust-banner-sdk" style="position:fixed;bottom:0;left:0;right:0;background:#eee;padding:1em">
+  We use cookies. <button id="onetrust-accept-btn-handler" onclick="document.getElementById('onetrust-banner-sdk').remove(); document.body.dataset.consent='accepted'">Accept all</button>
+</div>
+<main>
+  <h1>Teams that run their books on Ledgerly</h1>
+  <details><summary>Is there a free trial?</summary><p>Yes: 14 days, no card required.</p></details>
+  <div style="height:3000px"></div>
+  <section id="more"></section>
+</main>
+<script>
+  // Lazy-loaded section: only appears once the reader scrolls near the bottom.
+  window.addEventListener('scroll', function () {
+    if (window.scrollY + window.innerHeight >= document.body.scrollHeight - 200 && !window.__loaded) {
+      window.__loaded = true;
+      document.getElementById('more').innerHTML = '<h2>Customer stories</h2><p>Northwind Traders cut month-end close from 9 days to 3.</p>';
+    }
+  });
+</script>
+</body></html>

@@ -29,7 +29,7 @@ export type Verification = "verified" | "downgraded";
 export type Severity = "low" | "medium" | "high" | "critical";
 
 export type RunStats = {
-  attempted: number; skipped?: number; ok: number; unchanged: number; collection_failure: number; robots_blocked: number;
+  attempted: number; skipped?: number; ok: number; unchanged: number; collection_failure: number; robots_blocked: number; blocked_by_site?: number;
   extraction_failure: number; model_calls: number; model_calls_saved: number; changes: number;
   meaningful_changes: number; page_ms: number[];
 };
@@ -149,7 +149,7 @@ export type Analytics = {
   pricing_history: { plans: PricePlan[] };
   run_reliability: {
     runs: { total: number; done: number; failed: number; running: number };
-    pages: { attempted: number; ok: number; unchanged: number; collection_failure: number; robots_blocked: number; extraction_failure: number };
+    pages: { attempted: number; ok: number; unchanged: number; collection_failure: number; robots_blocked: number; blocked_by_site?: number; extraction_failure: number };
     page_success_rate: number | null;
   };
   pending_reviews: { moves: AgeSummary; changes: AgeSummary };

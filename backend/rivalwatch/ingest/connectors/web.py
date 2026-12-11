@@ -34,6 +34,8 @@ def playwright_fetcher(collector: Collector) -> Fetcher:
             return Fetched(0, "")  # unreachable in practice: the connector checks robots first
         if res.reason.startswith("timeout"):
             raise FetchTimeout(res.reason)
+        if res.kind == PageStatus.BLOCKED_BY_SITE:
+            return Fetched(403, "")
         if res.reason.startswith("HTTP "):
             return Fetched(int(res.reason.split()[1]), "")
         return Fetched(0, "")

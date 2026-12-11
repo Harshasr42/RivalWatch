@@ -45,7 +45,7 @@ def collection_status_of(err: Err) -> CollectionStatus:
         return CollectionStatus.ROBOTS_DISALLOWED
     if err.reason.startswith("timeout"):
         return CollectionStatus.TIMEOUT
-    if err.reason.startswith(("HTTP ", "browser error")):
+    if err.kind == PageStatus.BLOCKED_BY_SITE or err.reason.startswith(("HTTP ", "browser error", "robots.txt")):
         return CollectionStatus.HTTP_BLOCKED
     return CollectionStatus.PARSE_ERROR
 
@@ -54,14 +54,15 @@ SKIP_MSG = "Manual capture page (user_snapshot) — update via browser extension
 
 
 def manual_only(s: Session, page_id: int, lane: str | None) -> bool:
-    """A page only the browser extension / manual snapshot can update: its lane is user_snapshot, or robots.txt
-    blocks us and its latest valid snapshot is a user capture. Server runs skip it instead of re-fetching."""
+    """A page only the browser extension / manual snapshot can update: its lane is user_snapshot, or robots.txt /
+    the site's bot protection blocks us and its latest valid snapshot is a user capture. Server runs skip it instead of re-fetching."""
     if lane == SourceType.USER_SNAPSHOT:
         return True
     prev = store.latest_profile_snapshot(s, page_id)
     return bool(prev and prev.source_type == SourceType.USER_SNAPSHOT and s.scalars(
         select(store.Snapshot.id).where(store.Snapshot.page_id == page_id,
-                                        store.Snapshot.status == PageStatus.ROBOTS_BLOCKED).limit(1)).first())
+                                        store.Snapshot.status.in_(
+                                            (PageStatus.ROBOTS_BLOCKED, PageStatus.BLOCKED_BY_SITE))).limit(1)).first())
 
 
 def http_lanes(settings: Settings) -> AbstractContextManager[ConnectorRegistry]:
@@ -211,7 +212,7 @@ class Pipeline:
     @staticmethod
     def _new_stats() -> dict:
         return {"attempted": 0, "skipped": 0, "ok": 0, "unchanged": 0, "collection_failure": 0, "robots_blocked": 0,
-                "extraction_failure": 0, "model_calls": 0, "model_calls_saved": 0, "changes": 0,
+                "blocked_by_site": 0, "extraction_failure": 0, "model_calls": 0, "model_calls_saved": 0, "changes": 0,
                 "meaningful_changes": 0, "page_ms": []}
 
     @staticmethod

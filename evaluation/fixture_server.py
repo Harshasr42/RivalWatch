@@ -20,9 +20,12 @@ SITES: dict[str, dict] = {
                    "/changelog": "changelog.html", "/careers": "careers.html",
                    "/internal/roadmap": "internal/roadmap.html",
                    # Sprint 2 hard tuning pages (not linked from nav/sitemap; tracked as custom URLs)
-                   "/compare": "compare.html", "/solutions/agencies": "agencies.html"},
+                   "/compare": "compare.html", "/solutions/agencies": "agencies.html",
+                   # Phase 2 collection cases: lazy-load + cookie banner + <details>, PDF, non-English
+                   "/customers": "lazy.html", "/docs/price-sheet.pdf": "price-sheet.pdf", "/preise": "preise.html"},
         "fail": {"/status"},
         "slow": set(),
+        "challenge": {"/members": "challenge.html"},  # 403 bot-challenge interstitial
     },
     "stackpulse": {
         "split": "heldout",
@@ -93,6 +96,8 @@ class FixtureServer:
                     return self._send(200, xml.encode(), "application/xml")
                 if path in cfg["fail"]:
                     return self._send(500, b"<h1>Internal Server Error</h1>")
+                if path in cfg.get("challenge", {}):
+                    return self._send(403, (root / "before" / cfg["challenge"][path]).read_bytes())
                 if path in cfg["slow"]:
                     time.sleep(server.slow_seconds)
                     return self._send(200, b"<h1>Too late</h1>")
@@ -102,7 +107,8 @@ class FixtureServer:
                 f = root / server.version / rel
                 if not f.exists():
                     f = root / "before" / rel
-                return self._send(200, f.read_bytes())
+                ctype = "application/pdf" if f.suffix == ".pdf" else "text/html; charset=utf-8"
+                return self._send(200, f.read_bytes(), ctype)
 
         return H
 

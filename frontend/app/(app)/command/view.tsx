@@ -54,14 +54,14 @@ function Health({ runs }: { runs: Run[] }) {
       {rows.map(({ c, r }) => {
         const s = r?.stats;
         const failed = s ? s.collection_failure + s.extraction_failure : 0;
-        const tone = !r ? "faint" : r.status === "failed" || (s && failed === s.attempted && s.attempted > 0) ? "removed" : failed || s?.robots_blocked ? "evidence" : "signal";
+        const tone = !r ? "faint" : r.status === "failed" || (s && failed === s.attempted && s.attempted > 0) ? "removed" : failed || s?.robots_blocked || s?.blocked_by_site ? "evidence" : "signal";
         return (
           <li key={c.id} className="flex items-center gap-3 py-2.5">
             <span aria-hidden className={cn("size-2 shrink-0 rounded-full", tone === "signal" && "bg-signal", tone === "evidence" && "bg-evidence", tone === "removed" && "bg-removed", tone === "faint" && "bg-line-strong")} />
             <Link href={`/competitors/${c.id}`} className="min-w-0 flex-1 truncate text-sm hover:text-signal">{c.name}{c.is_baseline ? <span className="ml-2 label-code">you</span> : null}</Link>
             {r && s ? (
               <span className="font-mono text-2xs text-ink-muted tnum">
-                {s.ok + s.unchanged}/{s.attempted} ok{failed ? ` · ${failed} failed` : ""}{s.robots_blocked ? ` · ${s.robots_blocked} blocked` : ""}
+                {s.ok + s.unchanged}/{s.attempted} ok{failed ? ` · ${failed} failed` : ""}{s.robots_blocked + (s.blocked_by_site ?? 0) ? ` · ${s.robots_blocked + (s.blocked_by_site ?? 0)} blocked` : ""}
               </span>
             ) : <span className="font-mono text-2xs text-ink-faint">never run</span>}
             <Link href={r ? `/runs/${r.id}` : `/competitors/${c.id}`} className="font-mono text-2xs text-ink-faint hover:text-ink">{r ? ago(r.started_at) : "set up"}</Link>

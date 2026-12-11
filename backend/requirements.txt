@@ -11,6 +11,7 @@ psycopg2-binary>=2.9  # Postgres via DATABASE_URL (free hosted DB; Render free h
 google-genai>=1.0
 apscheduler>=3.10,<4
 httpx>=0.27
+pypdf>=5.0  # text of PDF price sheets / docs (collector)
 pillow>=10.4
 numpy>=2.0
 pytest>=8.3
