@@ -2,19 +2,15 @@
 
 > Ground truth must be signed off in `GROUND_TRUTH_REVIEW.md` before any number is quoted. Matching rules: M1–M6 (`gt.py`), ER1/DD1 (connector GT files), MV1 (moves GT files).
 
-> **STATUS — NOT YET QUOTABLE IN THE PAPER.** Ground-truth sign-off: **0 of 3 reviewers** have signed and **0 of 35 per-page rows** are reviewed (`GROUND_TRUTH_REVIEW.md` is the source of truth). Every number below is measured against ground truth that has not been signed off.
+> Ground-truth sign-off complete: 3 of 3 reviewers (`GROUND_TRUTH_REVIEW.md`).
 >
-> **STALE — 1. Blind held-out set — numbers for the paper:** generated on prompt/schema `p2/s1`, but the code is now `p3/s2`. These numbers do not describe the shipped code. Re-run `backend/.venv/Scripts/python -m evaluation.evaluate` (needs `GEMINI_API_KEY`) before quoting them.
->
-> **STALE — 2. Development set (not blind) — for reference only:** generated on prompt/schema `p2/s1`, but the code is now `p3/s2`. These numbers do not describe the shipped code. Re-run `backend/.venv/Scripts/python -m evaluation.evaluate` (needs `GEMINI_API_KEY`) before quoting them.
->
-> `BENCHMARK.md` (generated 2026-12-02T14:21:36+00:00) was run later on the current `p3/s2` and covers extraction, diff classification, Evidence Gate and lane coverage. Its extraction figures differ from the tables below because the two runs used different prompt versions; for those metrics use BENCHMARK.md, subject to the same sign-off.
+> **STALE — 2. Development set (not blind) — for reference only:** generated on prompt/schema `p2/s1`, but the code is now `p4/s3`. These numbers do not describe the shipped code. Re-run `backend/.venv/Scripts/python -m evaluation.evaluate` (needs `GEMINI_API_KEY`) before quoting them.
 >
 > `—` means the value is absent from the results file (not measured or not applicable); it is never a zero.
 
 ## 1. Blind held-out set — numbers for the paper
 
-Generated **2026-12-01T15:16:54+00:00** · provider **gemini** · model `gemini-3.5-flash-lite` · embeddings `gemini-embedding-2` · prompt/schema `p2/s1` · **3 independent draws** · sampling {'temperature': 0.0, 'seed': 42, 'seed_supported': True, 'draw': [0, 1, 2]}
+Generated **2026-12-11T17:06:17+00:00** · provider **gemini** · model `gemini-3.5-flash-lite` · embeddings `gemini-embedding-2` · prompt/schema `p4/s3` · **3 independent draws** · sampling {'temperature': 0.0, 'seed': 42, 'seed_supported': True, 'draw': [0, 1, 2]}
 Split: **blind held-out set** (13 tracked fixture pages × before/after). Params: tuned_params.json. Reworded threshold 0.84, pair threshold 0.7, confidence weights {'evidence': 0.1, 'match': 0.1, 'retry': 0.3, 'self': 0.5}.
 > Authored and frozen (fixtures/blind/MANIFEST.sha256, verified before this run) on 2026-12-01 before any Sprint 2 tuning; never used for tuning or design decisions. Caveat: written by the same team/agent that built the system, so it is blind to tuning, not independent of the authors.
 
@@ -27,7 +23,7 @@ LLM-dependent values: **mean (min–max) over draws**. A single number means eve
 | Validator: malformed outputs rejected | 13/13 |
 | Validator: valid outputs falsely rejected | 0/3 |
 | Cleaner hash stability | 8/9 |
-| Page discovery P / R / F1 | 1.000 / 1.000 / 1.000 |
+| Page discovery P / R / F1 | 0.833 / 1.000 / 0.909 |
 
 Change detection on ground-truth profiles (detector alone):
 
@@ -53,20 +49,20 @@ Strategic-move classification (GT profiles → detector → moves; MV1 = same ty
 | rules only | 10 | 0 | 0 | 1.000 | 1.000 | 1.000 | 0.900 | 0.900 | 0 |
 | LLM + gate | 8 | 0 | 2 | 1 | 0.800 | 0.889 | 1 | 0.500 | 0 |
 
-LLM + gate: proposals hidden by the gate 1; move-confidence calibration ECE 0.182, Brier 0.117 over 9 shown moves. (Rules-only ECE 0.236.)
+LLM + gate: proposals hidden by the gate 0; move-confidence calibration ECE 0.183, Brier 0.119 over 9 shown moves. (Rules-only ECE 0.236.)
 
 ### End to end (fixture server → collector → cleaner → hash → Gemini → validator → detector)
 
 | Metric | Value |
 |---|---|
 | Pages rendered / attempted | 20/26 |
-| Page status correct | 25/26 |
+| Page status correct | 21/26 |
 | JS-rendered pages with content | 2/2 |
-| Validator rejections of real model outputs | 1 (of 20 attempts) |
-| Extraction micro P / R / F1 | 0.877 / 0.991 / 0.930 |
-| Price / period / currency accuracy | 1 / 0.923 / 1 |
-| Model calls saved by hashing | 11/30 |
-| Confidence calibration ECE / Brier | 0.142 / 0.144 (80 items, 12 wrong) |
+| Validator rejections of real model outputs | 14.333 (13–15) (of 29.667 (29–30) attempts) |
+| Extraction micro P / R / F1 | 0.841 / 0.685 / 0.755 |
+| Price / period / currency accuracy | 1 / 0.857 / 1 |
+| Model calls saved by hashing | 10/30 |
+| Confidence calibration ECE / Brier | 0.114 / 0.156 (63 items, 11 wrong) |
 | Hiring: open-role totals correct | 4/4; department counts exact 4; trend label 2/2 |
 | Visual change (per page) P / R / F1 | 1 / 1 / 1 (threshold 0.5% of page area) |
 
@@ -74,12 +70,12 @@ Change detection end to end (same extractions):
 
 | Mode | Detected | Missed | False alarms | Precision | Recall | F1 |
 |---|---|---|---|---|---|---|
-| rule | 18 | 1 | 8 | 0.692 | 0.947 | 0.800 |
-| hybrid | 18 | 1 | 4 | 0.818 | 0.947 | 0.878 |
+| rule | 13 | 6 | 1 | 0.929 | 0.684 | 0.788 |
+| hybrid | 12 | 7 | 1 | 0.923 | 0.632 | 0.750 |
 
 “Rendered” means the fetch did not end in `collection_failure` or `robots_blocked`. The fixtures include pages that are blocked or failing on purpose, so rendered < attempted is expected; “status correct” is the pass/fail measure.
 
-Mean time per page with a model call: 7454 ms (per-draw means 7240–7622; n = 19/19/19 pages per draw). Local fixture server, full pipeline, including any LLM-cache hits (526 in this run), so this is pipeline time and not pure API latency. LLM usage: {'api_calls': 112, 'cache_hits': 526, 'retries_429_503': 1}. Wall time 681.1 s.
+Mean time per page with a model call: 17921 ms (per-draw means 14659–23259; n = 20/20/20 pages per draw). Local fixture server, full pipeline, including any LLM-cache hits (583 in this run), so this is pipeline time and not pure API latency. LLM usage: {'api_calls': 158, 'cache_hits': 583, 'retries_429_503': 60}. Wall time 1226.8 s.
 
 > **Model choice.** Extraction used gemini-3.5-flash-lite and embeddings gemini-embedding-2: gemini-2.5-flash is retired for new keys (404), and every full flash model (3.5-3.8) returned 503 'high demand' on 2026-11-30; gemini-3.8-flash was probed again on 2026-12-01 and still returned 503. Re-run on another model with: backend/.venv/Scripts/python -m evaluation.evaluate --model <id> --embed-model <id>
 

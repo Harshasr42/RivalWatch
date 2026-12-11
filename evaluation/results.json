@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-01T15:16:54+00:00",
+  "generated_at": "2026-12-11T17:06:17+00:00",
   "provider": "gemini",
   "model_id": "gemini-3.5-flash-lite",
   "embed_model_id": "gemini-embedding-2",
-  "prompt_version": "p2",
-  "schema_version": "s1",
+  "prompt_version": "p4",
+  "schema_version": "s3",
   "sampling": {
     "temperature": 0.0,
     "seed": 42,
@@ -41,11 +41,11 @@
     "max_rpm": 10
   },
   "llm_stats": {
-    "api_calls": 112,
-    "cache_hits": 526,
-    "retries_429_503": 1
+    "api_calls": 158,
+    "cache_hits": 583,
+    "retries_429_503": 60
   },
-  "wall_time_s": 681.1,
+  "wall_time_s": 1226.8,
   "environment": {
     "python": "3.13.3",
     "os": "Windows-11-10.0.26300-SP0"
@@ -146,18 +146,20 @@
     },
     "discovery": {
       "tp": 10,
-      "fp": 0,
+      "fp": 2,
       "fn": 0,
-      "precision": 1.0,
+      "precision": 0.8333,
       "recall": 1.0,
-      "f1": 1.0,
+      "f1": 0.9091,
       "detail": {
         "tallyforge": {
           "found": {
             "home": "/",
             "pricing": "/pricing",
             "features": "/platform",
+            "security": "/security",
             "changelog": "/updates",
+            "blog": "/press",
             "careers": "/careers"
           },
           "expected": {
@@ -411,7 +413,7 @@
         "collection": {
           "page_fetches_attempted": 26,
           "rendered": 20,
-          "status_correct": 25,
+          "status_correct": 21,
           "js_pages_rendered_with_content": 2,
           "js_pages": 2,
           "detail": [
@@ -433,8 +435,8 @@
               "page": "tallyforge/pricing",
               "run": "before",
               "expected": "ok",
-              "actual": "ok",
-              "reason": null
+              "actual": "extraction_failure",
+              "reason": "invalid after 3 attempts: R5_plan_items_in_features: 6 pricing-plan item(s) were copied into features (usage metering API, hosted invoices, Salesforce and NetSuite sync); plan contents belong only in pricing_tiers[].included"
             },
             {
               "page": "tallyforge/pricing",
@@ -468,8 +470,8 @@
               "page": "tallyforge/updates",
               "run": "after",
               "expected": "ok",
-              "actual": "ok",
-              "reason": null
+              "actual": "extraction_failure",
+              "reason": "invalid after 3 attempts: R5_evidence_reused_across_fields: the same evidence excerpt is used for features, integrations: \"netsuite sync invoices and payments now flow to netsuite automatically\"; each field needs the excerpt that states it"
             },
             {
               "page": "tallyforge/careers",
@@ -490,21 +492,21 @@
               "run": "before",
               "expected": "robots_blocked",
               "actual": "robots_blocked",
-              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+              "reason": "disallowed by robots.txt"
             },
             {
               "page": "tallyforge/admin",
               "run": "after",
               "expected": "robots_blocked",
               "actual": "robots_blocked",
-              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+              "reason": "disallowed by robots.txt"
             },
             {
               "page": "brightdock/home",
               "run": "before",
               "expected": "ok",
-              "actual": "ok",
-              "reason": null
+              "actual": "extraction_failure",
+              "reason": "invalid after 3 attempts: R5_evidence_reused_across_fields: the same evidence excerpt is used for features, integrations: \"brightdock brings email chat and whatsapp conversations into one calm shared inb\"; each field needs the excerpt that states it"
             },
             {
               "page": "brightdock/home",
@@ -517,8 +519,8 @@
               "page": "brightdock/plans",
               "run": "before",
               "expected": "ok",
-              "actual": "ok",
-              "reason": null
+              "actual": "extraction_failure",
+              "reason": "invalid after 3 attempts: R5_plan_items_in_features: 5 pricing-plan item(s) were copied into features (Shared inbox, Phone support, Live chat widget); plan contents belong only in pricing_tiers[].included"
             },
             {
               "page": "brightdock/plans",
@@ -574,14 +576,14 @@
               "run": "before",
               "expected": "robots_blocked",
               "actual": "robots_blocked",
-              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+              "reason": "disallowed by robots.txt"
             },
             {
               "page": "brightdock/drafts",
               "run": "after",
               "expected": "robots_blocked",
               "actual": "robots_blocked",
-              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+              "reason": "disallowed by robots.txt"
             },
             {
               "page": "brightdock/status",
@@ -600,47 +602,47 @@
           ]
         },
         "extraction": {
-          "pages_extracted": 19,
+          "pages_extracted": 15,
           "per_field": {
             "value_proposition": {
-              "tp": 4,
-              "fp": 7,
-              "fn": 0,
-              "precision": 0.3636,
-              "recall": 1.0,
-              "f1": 0.5333
-            },
-            "target_market": {
-              "tp": 4,
-              "fp": 0,
-              "fn": 0,
-              "precision": 1.0,
-              "recall": 1.0,
-              "f1": 1.0
-            },
-            "features": {
-              "tp": 29,
-              "fp": 4,
-              "fn": 0,
-              "precision": 0.8788,
-              "recall": 1.0,
-              "f1": 0.9355
-            },
-            "pricing_tiers": {
-              "tp": 13,
-              "fp": 0,
-              "fn": 0,
-              "precision": 1.0,
-              "recall": 1.0,
-              "f1": 1.0
-            },
-            "pricing_tiers.included": {
-              "tp": 38,
+              "tp": 3,
               "fp": 4,
               "fn": 1,
-              "precision": 0.9048,
-              "recall": 0.9744,
-              "f1": 0.9383
+              "precision": 0.4286,
+              "recall": 0.75,
+              "f1": 0.5455
+            },
+            "target_market": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 1,
+              "precision": 1.0,
+              "recall": 0.75,
+              "f1": 0.8571
+            },
+            "features": {
+              "tp": 21,
+              "fp": 6,
+              "fn": 8,
+              "precision": 0.7778,
+              "recall": 0.7241,
+              "f1": 0.75
+            },
+            "pricing_tiers": {
+              "tp": 7,
+              "fp": 0,
+              "fn": 6,
+              "precision": 1.0,
+              "recall": 0.5385,
+              "f1": 0.7
+            },
+            "pricing_tiers.included": {
+              "tp": 21,
+              "fp": 4,
+              "fn": 18,
+              "precision": 0.84,
+              "recall": 0.5385,
+              "f1": 0.6562
             },
             "open_roles": {
               "tp": 19,
@@ -652,35 +654,35 @@
             }
           },
           "micro": {
-            "tp": 107,
-            "fp": 15,
-            "fn": 1,
-            "precision": 0.877,
-            "recall": 0.9907,
-            "f1": 0.9304
+            "tp": 74,
+            "fp": 14,
+            "fn": 34,
+            "precision": 0.8409,
+            "recall": 0.6852,
+            "f1": 0.7551
           },
           "tier_values": {
-            "matched": 13,
-            "price_correct": 13,
-            "period_correct": 12,
-            "currency_correct": 9,
-            "currency_n": 9,
+            "matched": 7,
+            "price_correct": 7,
+            "period_correct": 6,
+            "currency_correct": 5,
+            "currency_n": 5,
             "price_accuracy": 1.0,
-            "period_accuracy": 0.9231,
+            "period_accuracy": 0.8571,
             "currency_accuracy": 1.0
           },
-          "validator_rejections_of_model_outputs": 1,
-          "model_attempts": 20,
+          "validator_rejections_of_model_outputs": 15,
+          "model_attempts": 30,
           "depends_on_llm": true
         },
         "change_detection": {
           "rule": {
-            "tp": 18,
-            "fp": 8,
-            "fn": 1,
-            "precision": 0.6923,
-            "recall": 0.9474,
-            "f1": 0.8,
+            "tp": 13,
+            "fp": 1,
+            "fn": 6,
+            "precision": 0.9286,
+            "recall": 0.6842,
+            "f1": 0.7879,
             "per_page": {
               "tallyforge/home": {
                 "statuses": [
@@ -695,39 +697,27 @@
               },
               "tallyforge/pricing": {
                 "statuses": [
-                  "ok",
+                  "extraction_failure",
                   "ok"
                 ],
-                "tp": 2,
-                "fn": 0,
-                "fp": 3,
-                "missed": [],
-                "false_alarms": [
+                "tp": 0,
+                "fn": 2,
+                "fp": 0,
+                "missed": [
                   {
                     "field": "pricing_tiers",
-                    "change_type": "Modified",
-                    "item_key": "Launch",
-                    "old_value": "Launch: USD 0/?",
-                    "new_value": "Launch: USD 0/month",
-                    "similarity": null
+                    "type": "Modified",
+                    "key": "Growth",
+                    "note": "USD 250 -> 300 /month (+20%)"
                   },
                   {
-                    "field": "pricing_tiers.included",
-                    "change_type": "Modified",
-                    "item_key": "Growth: support requests within one business day",
-                    "old_value": "support requests answered within one business day",
-                    "new_value": "support requests within one business day",
-                    "similarity": 0.8571
-                  },
-                  {
-                    "field": "pricing_tiers.included",
-                    "change_type": "Added",
-                    "item_key": "Growth: everything in Launch",
-                    "old_value": null,
-                    "new_value": "everything in Launch",
-                    "similarity": null
+                    "field": "pricing_tiers",
+                    "type": "Added",
+                    "key": "Startup",
+                    "note": "new tier USD 99/month"
                   }
-                ]
+                ],
+                "false_alarms": []
               },
               "tallyforge/platform": {
                 "statuses": [
@@ -736,23 +726,15 @@
                 ],
                 "tp": 2,
                 "fn": 0,
-                "fp": 2,
+                "fp": 1,
                 "missed": [],
                 "false_alarms": [
                   {
                     "field": "features",
-                    "change_type": "Removed",
-                    "item_key": "Automated invoicing",
-                    "old_value": "Automated invoicing",
-                    "new_value": null,
-                    "similarity": null
-                  },
-                  {
-                    "field": "features",
                     "change_type": "Added",
-                    "item_key": "Automatic invoicing",
+                    "item_key": "API",
                     "old_value": null,
-                    "new_value": "Automatic invoicing",
+                    "new_value": "API",
                     "similarity": null
                   }
                 ]
@@ -760,12 +742,18 @@
               "tallyforge/updates": {
                 "statuses": [
                   "ok",
-                  "ok"
+                  "extraction_failure"
                 ],
-                "tp": 1,
-                "fn": 0,
+                "tp": 0,
+                "fn": 1,
                 "fp": 0,
-                "missed": [],
+                "missed": [
+                  {
+                    "field": "features",
+                    "type": "Added",
+                    "key": "Token-level metering"
+                  }
+                ],
                 "false_alarms": []
               },
               "tallyforge/careers": {
@@ -781,53 +769,38 @@
               },
               "brightdock/home": {
                 "statuses": [
-                  "ok",
+                  "extraction_failure",
                   "ok"
                 ],
                 "tp": 0,
                 "fn": 0,
-                "fp": 3,
+                "fp": 0,
                 "missed": [],
-                "false_alarms": [
-                  {
-                    "field": "value_proposition",
-                    "change_type": "Modified",
-                    "item_key": "value_proposition",
-                    "old_value": "Answer every customer in minutes, not days.",
-                    "new_value": "Reply to every customer within minutes instead of days.",
-                    "similarity": 0.3333
-                  },
-                  {
-                    "field": "features",
-                    "change_type": "Removed",
-                    "item_key": "Chat integration",
-                    "old_value": "Chat integration",
-                    "new_value": null,
-                    "similarity": null
-                  },
-                  {
-                    "field": "features",
-                    "change_type": "Removed",
-                    "item_key": "WhatsApp integration",
-                    "old_value": "WhatsApp integration",
-                    "new_value": null,
-                    "similarity": null
-                  }
-                ]
+                "false_alarms": []
               },
               "brightdock/plans": {
                 "statuses": [
-                  "ok",
+                  "extraction_failure",
                   "ok"
                 ],
-                "tp": 2,
-                "fn": 1,
+                "tp": 0,
+                "fn": 3,
                 "fp": 0,
                 "missed": [
                   {
                     "field": "pricing_tiers.included",
                     "type": "Removed",
                     "key": "Starter: Phone support"
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "type": "Added",
+                    "key": "Pro: AI reply suggestions"
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "type": "Added",
+                    "key": "Enterprise: AI reply suggestions"
                   }
                 ],
                 "false_alarms": []
@@ -868,54 +841,57 @@
             },
             "low_priority_review_items": 0,
             "missed_but_in_low_priority_queue": 0,
-            "recall_including_low_priority_queue": 0.9474
+            "recall_including_low_priority_queue": 0.6842
           },
           "hybrid": {
-            "tp": 18,
-            "fp": 4,
-            "fn": 1,
-            "precision": 0.8182,
-            "recall": 0.9474,
-            "f1": 0.878,
+            "tp": 12,
+            "fp": 1,
+            "fn": 7,
+            "precision": 0.9231,
+            "recall": 0.6316,
+            "f1": 0.75,
             "per_page": {
               "tallyforge/home": {
                 "statuses": [
                   "ok",
                   "ok"
                 ],
-                "tp": 4,
-                "fn": 0,
+                "tp": 3,
+                "fn": 1,
                 "fp": 0,
-                "missed": [],
+                "missed": [
+                  {
+                    "field": "value_proposition",
+                    "type": "Modified",
+                    "key": "value_proposition",
+                    "note": "usage billing for SaaS -> metered billing for AI"
+                  }
+                ],
                 "false_alarms": []
               },
               "tallyforge/pricing": {
                 "statuses": [
-                  "ok",
+                  "extraction_failure",
                   "ok"
                 ],
-                "tp": 2,
-                "fn": 0,
-                "fp": 2,
-                "missed": [],
-                "false_alarms": [
+                "tp": 0,
+                "fn": 2,
+                "fp": 0,
+                "missed": [
                   {
                     "field": "pricing_tiers",
-                    "change_type": "Modified",
-                    "item_key": "Launch",
-                    "old_value": "Launch: USD 0/?",
-                    "new_value": "Launch: USD 0/month",
-                    "similarity": null
+                    "type": "Modified",
+                    "key": "Growth",
+                    "note": "USD 250 -> 300 /month (+20%)"
                   },
                   {
-                    "field": "pricing_tiers.included",
-                    "change_type": "Added",
-                    "item_key": "Growth: everything in Launch",
-                    "old_value": null,
-                    "new_value": "everything in Launch",
-                    "similarity": null
+                    "field": "pricing_tiers",
+                    "type": "Added",
+                    "key": "Startup",
+                    "note": "new tier USD 99/month"
                   }
-                ]
+                ],
+                "false_alarms": []
               },
               "tallyforge/platform": {
                 "statuses": [
@@ -924,19 +900,34 @@
                 ],
                 "tp": 2,
                 "fn": 0,
-                "fp": 0,
+                "fp": 1,
                 "missed": [],
-                "false_alarms": []
+                "false_alarms": [
+                  {
+                    "field": "features",
+                    "change_type": "Added",
+                    "item_key": "API",
+                    "old_value": null,
+                    "new_value": "API",
+                    "similarity": null
+                  }
+                ]
               },
               "tallyforge/updates": {
                 "statuses": [
                   "ok",
-                  "ok"
+                  "extraction_failure"
                 ],
-                "tp": 1,
-                "fn": 0,
+                "tp": 0,
+                "fn": 1,
                 "fp": 0,
-                "missed": [],
+                "missed": [
+                  {
+                    "field": "features",
+                    "type": "Added",
+                    "key": "Token-level metering"
+                  }
+                ],
                 "false_alarms": []
               },
               "tallyforge/careers": {
@@ -952,45 +943,38 @@
               },
               "brightdock/home": {
                 "statuses": [
-                  "ok",
+                  "extraction_failure",
                   "ok"
                 ],
                 "tp": 0,
                 "fn": 0,
-                "fp": 2,
+                "fp": 0,
                 "missed": [],
-                "false_alarms": [
-                  {
-                    "field": "features",
-                    "change_type": "Removed",
-                    "item_key": "Chat integration",
-                    "old_value": "Chat integration",
-                    "new_value": null,
-                    "similarity": null
-                  },
-                  {
-                    "field": "features",
-                    "change_type": "Removed",
-                    "item_key": "WhatsApp integration",
-                    "old_value": "WhatsApp integration",
-                    "new_value": null,
-                    "similarity": null
-                  }
-                ]
+                "false_alarms": []
               },
               "brightdock/plans": {
                 "statuses": [
-                  "ok",
+                  "extraction_failure",
                   "ok"
                 ],
-                "tp": 2,
-                "fn": 1,
+                "tp": 0,
+                "fn": 3,
                 "fp": 0,
                 "missed": [
                   {
                     "field": "pricing_tiers.included",
                     "type": "Removed",
                     "key": "Starter: Phone support"
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "type": "Added",
+                    "key": "Pro: AI reply suggestions"
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "type": "Added",
+                    "key": "Enterprise: AI reply suggestions"
                   }
                 ],
                 "false_alarms": []
@@ -1030,50 +1014,56 @@
               }
             },
             "low_priority_review_items": 1,
-            "missed_but_in_low_priority_queue": 0,
-            "recall_including_low_priority_queue": 0.9474
+            "missed_but_in_low_priority_queue": 1,
+            "recall_including_low_priority_queue": 0.6842
           },
           "depends_on_llm": true
         },
         "confidence_calibration": {
-          "items": 80,
-          "accuracy": 0.85,
+          "items": 63,
+          "accuracy": 0.8254,
           "bins": [
             {
+              "range": "0.6-0.8",
+              "n": 17,
+              "mean_conf": 0.7206,
+              "accuracy": 0.7647
+            },
+            {
               "range": "0.8-1.0",
-              "n": 80,
-              "mean_conf": 0.9919,
-              "accuracy": 0.85
+              "n": 46,
+              "mean_conf": 0.987,
+              "accuracy": 0.8478
             }
           ],
-          "ece": 0.1419,
-          "brier": 0.1445,
+          "ece": 0.1135,
+          "brier": 0.1559,
           "low_conf_threshold": 0.6,
           "flagged": 0,
           "flagged_that_were_wrong": 0,
-          "wrong_total": 12,
+          "wrong_total": 11,
           "depends_on_llm": true
         },
         "time_per_page": {
           "with_model_call": {
-            "n": 19,
-            "mean_ms": 7622,
-            "median_ms": 3239
+            "n": 20,
+            "mean_ms": 14659,
+            "median_ms": 11808
           },
           "unchanged_hash_skip": {
-            "n": 11,
-            "mean_ms": 1341,
-            "median_ms": 1290
+            "n": 10,
+            "mean_ms": 2052,
+            "median_ms": 1994
           },
           "failed_or_blocked": {
             "n": 9,
-            "mean_ms": 387,
-            "median_ms": 5
+            "mean_ms": 397,
+            "median_ms": 6
           },
           "all": {
             "n": 39,
-            "mean_ms": 4181,
-            "median_ms": 1615
+            "mean_ms": 8135,
+            "median_ms": 2450
           }
         },
         "hashing": {
@@ -1093,13 +1083,13 @@
             "after_repeat": {
               "pages_collected": 10,
               "model_calls_without_hashing": 10,
-              "pages_sent_to_model": 0,
-              "model_calls_saved": 10
+              "pages_sent_to_model": 1,
+              "model_calls_saved": 9
             }
           },
-          "total_saved": 11,
+          "total_saved": 10,
           "total_without_hashing": 30,
-          "saved_pct": 36.7
+          "saved_pct": 33.3
         },
         "hiring": {
           "careers_snapshots": 4,
@@ -1249,14 +1239,14 @@
           "deterministic": true,
           "note": "per page: significant pixel change between the before and after screenshots"
         },
-        "eval_db": "data\\eval\\eval-1796137542-d0.db"
+        "eval_db": "data\\eval\\eval-1797007552-d0.db"
       },
       "llm_calls": {
-        "api_calls": 35,
-        "cache_hits": 105,
-        "retries_429_503": 1
+        "api_calls": 48,
+        "cache_hits": 121,
+        "retries_429_503": 17
       },
-      "wall_time_s": 217.0
+      "wall_time_s": 326.8
     },
     {
       "draw": 1,
@@ -1480,7 +1470,7 @@
         "collection": {
           "page_fetches_attempted": 26,
           "rendered": 20,
-          "status_correct": 25,
+          "status_correct": 21,
           "js_pages_rendered_with_content": 2,
           "js_pages": 2,
           "detail": [
@@ -1502,8 +1492,8 @@
               "page": "tallyforge/pricing",
               "run": "before",
               "expected": "ok",
-              "actual": "ok",
-              "reason": null
+              "actual": "extraction_failure",
+              "reason": "invalid after 3 attempts: R5_plan_items_in_features: 6 pricing-plan item(s) were copied into features (usage metering API, hosted invoices, Salesforce and NetSuite sync); plan contents belong only in pricing_tiers[].included"
             },
             {
               "page": "tallyforge/pricing",
@@ -1537,8 +1527,8 @@
               "page": "tallyforge/updates",
               "run": "after",
               "expected": "ok",
-              "actual": "ok",
-              "reason": null
+              "actual": "extraction_failure",
+              "reason": "invalid after 3 attempts: R5_evidence_reused_across_fields: the same evidence excerpt is used for features, integrations: \"netsuite sync invoices and payments now flow to netsuite automatically\"; each field needs the excerpt that states it"
             },
             {
               "page": "tallyforge/careers",
@@ -1559,21 +1549,21 @@
               "run": "before",
               "expected": "robots_blocked",
               "actual": "robots_blocked",
-              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+              "reason": "disallowed by robots.txt"
             },
             {
               "page": "tallyforge/admin",
               "run": "after",
               "expected": "robots_blocked",
               "actual": "robots_blocked",
-              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+              "reason": "disallowed by robots.txt"
             },
             {
               "page": "brightdock/home",
               "run": "before",
               "expected": "ok",
-              "actual": "ok",
-              "reason": null
+              "actual": "extraction_failure",
+              "reason": "invalid after 3 attempts: R5_evidence_reused_across_fields: the same evidence excerpt is used for features, integrations: \"brightdock brings email chat and whatsapp conversations into one calm shared inb\"; each field needs the excerpt that states it"
             },
             {
               "page": "brightdock/home",
@@ -1586,8 +1576,8 @@
               "page": "brightdock/plans",
               "run": "before",
               "expected": "ok",
-              "actual": "ok",
-              "reason": null
+              "actual": "extraction_failure",
+              "reason": "invalid after 3 attempts: R5_plan_items_in_features: 5 pricing-plan item(s) were copied into features (Shared inbox, Phone support, Live chat widget); plan contents belong only in pricing_tiers[].included"
             },
             {
               "page": "brightdock/plans",
@@ -1643,14 +1633,14 @@
               "run": "before",
               "expected": "robots_blocked",
               "actual": "robots_blocked",
-              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+              "reason": "disallowed by robots.txt"
             },
             {
               "page": "brightdock/drafts",
               "run": "after",
               "expected": "robots_blocked",
               "actual": "robots_blocked",
-              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+              "reason": "disallowed by robots.txt"
             },
             {
               "page": "brightdock/status",
@@ -1669,47 +1659,47 @@
           ]
         },
         "extraction": {
-          "pages_extracted": 19,
+          "pages_extracted": 15,
           "per_field": {
             "value_proposition": {
-              "tp": 4,
-              "fp": 7,
-              "fn": 0,
-              "precision": 0.3636,
-              "recall": 1.0,
-              "f1": 0.5333
-            },
-            "target_market": {
-              "tp": 4,
-              "fp": 0,
-              "fn": 0,
-              "precision": 1.0,
-              "recall": 1.0,
-              "f1": 1.0
-            },
-            "features": {
-              "tp": 29,
-              "fp": 4,
-              "fn": 0,
-              "precision": 0.8788,
-              "recall": 1.0,
-              "f1": 0.9355
-            },
-            "pricing_tiers": {
-              "tp": 13,
-              "fp": 0,
-              "fn": 0,
-              "precision": 1.0,
-              "recall": 1.0,
-              "f1": 1.0
-            },
-            "pricing_tiers.included": {
-              "tp": 38,
+              "tp": 3,
               "fp": 4,
               "fn": 1,
-              "precision": 0.9048,
-              "recall": 0.9744,
-              "f1": 0.9383
+              "precision": 0.4286,
+              "recall": 0.75,
+              "f1": 0.5455
+            },
+            "target_market": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 1,
+              "precision": 1.0,
+              "recall": 0.75,
+              "f1": 0.8571
+            },
+            "features": {
+              "tp": 21,
+              "fp": 6,
+              "fn": 8,
+              "precision": 0.7778,
+              "recall": 0.7241,
+              "f1": 0.75
+            },
+            "pricing_tiers": {
+              "tp": 7,
+              "fp": 0,
+              "fn": 6,
+              "precision": 1.0,
+              "recall": 0.5385,
+              "f1": 0.7
+            },
+            "pricing_tiers.included": {
+              "tp": 21,
+              "fp": 4,
+              "fn": 18,
+              "precision": 0.84,
+              "recall": 0.5385,
+              "f1": 0.6562
             },
             "open_roles": {
               "tp": 19,
@@ -1721,35 +1711,35 @@
             }
           },
           "micro": {
-            "tp": 107,
-            "fp": 15,
-            "fn": 1,
-            "precision": 0.877,
-            "recall": 0.9907,
-            "f1": 0.9304
+            "tp": 74,
+            "fp": 14,
+            "fn": 34,
+            "precision": 0.8409,
+            "recall": 0.6852,
+            "f1": 0.7551
           },
           "tier_values": {
-            "matched": 13,
-            "price_correct": 13,
-            "period_correct": 12,
-            "currency_correct": 9,
-            "currency_n": 9,
+            "matched": 7,
+            "price_correct": 7,
+            "period_correct": 6,
+            "currency_correct": 5,
+            "currency_n": 5,
             "price_accuracy": 1.0,
-            "period_accuracy": 0.9231,
+            "period_accuracy": 0.8571,
             "currency_accuracy": 1.0
           },
-          "validator_rejections_of_model_outputs": 1,
-          "model_attempts": 20,
+          "validator_rejections_of_model_outputs": 15,
+          "model_attempts": 30,
           "depends_on_llm": true
         },
         "change_detection": {
           "rule": {
-            "tp": 18,
-            "fp": 8,
-            "fn": 1,
-            "precision": 0.6923,
-            "recall": 0.9474,
-            "f1": 0.8,
+            "tp": 13,
+            "fp": 1,
+            "fn": 6,
+            "precision": 0.9286,
+            "recall": 0.6842,
+            "f1": 0.7879,
             "per_page": {
               "tallyforge/home": {
                 "statuses": [
@@ -1764,39 +1754,27 @@
               },
               "tallyforge/pricing": {
                 "statuses": [
-                  "ok",
+                  "extraction_failure",
                   "ok"
                 ],
-                "tp": 2,
-                "fn": 0,
-                "fp": 3,
-                "missed": [],
-                "false_alarms": [
+                "tp": 0,
+                "fn": 2,
+                "fp": 0,
+                "missed": [
                   {
                     "field": "pricing_tiers",
-                    "change_type": "Modified",
-                    "item_key": "Launch",
-                    "old_value": "Launch: USD 0/?",
-                    "new_value": "Launch: USD 0/month",
-                    "similarity": null
+                    "type": "Modified",
+                    "key": "Growth",
+                    "note": "USD 250 -> 300 /month (+20%)"
                   },
                   {
-                    "field": "pricing_tiers.included",
-                    "change_type": "Modified",
-                    "item_key": "Growth: support requests within one business day",
-                    "old_value": "support requests answered within one business day",
-                    "new_value": "support requests within one business day",
-                    "similarity": 0.8571
-                  },
-                  {
-                    "field": "pricing_tiers.included",
-                    "change_type": "Added",
-                    "item_key": "Growth: everything in Launch",
-                    "old_value": null,
-                    "new_value": "everything in Launch",
-                    "similarity": null
+                    "field": "pricing_tiers",
+                    "type": "Added",
+                    "key": "Startup",
+                    "note": "new tier USD 99/month"
                   }
-                ]
+                ],
+                "false_alarms": []
               },
               "tallyforge/platform": {
                 "statuses": [
@@ -1805,23 +1783,15 @@
                 ],
                 "tp": 2,
                 "fn": 0,
-                "fp": 2,
+                "fp": 1,
                 "missed": [],
                 "false_alarms": [
                   {
                     "field": "features",
-                    "change_type": "Removed",
-                    "item_key": "Automated invoicing",
-                    "old_value": "Automated invoicing",
-                    "new_value": null,
-                    "similarity": null
-                  },
-                  {
-                    "field": "features",
                     "change_type": "Added",
-                    "item_key": "Automatic invoicing",
+                    "item_key": "API",
                     "old_value": null,
-                    "new_value": "Automatic invoicing",
+                    "new_value": "API",
                     "similarity": null
                   }
                 ]
@@ -1829,12 +1799,18 @@
               "tallyforge/updates": {
                 "statuses": [
                   "ok",
-                  "ok"
+                  "extraction_failure"
                 ],
-                "tp": 1,
-                "fn": 0,
+                "tp": 0,
+                "fn": 1,
                 "fp": 0,
-                "missed": [],
+                "missed": [
+                  {
+                    "field": "features",
+                    "type": "Added",
+                    "key": "Token-level metering"
+                  }
+                ],
                 "false_alarms": []
               },
               "tallyforge/careers": {
@@ -1850,53 +1826,38 @@
               },
               "brightdock/home": {
                 "statuses": [
-                  "ok",
+                  "extraction_failure",
                   "ok"
                 ],
                 "tp": 0,
                 "fn": 0,
-                "fp": 3,
+                "fp": 0,
                 "missed": [],
-                "false_alarms": [
-                  {
-                    "field": "value_proposition",
-                    "change_type": "Modified",
-                    "item_key": "value_proposition",
-                    "old_value": "Answer every customer in minutes, not days.",
-                    "new_value": "Reply to every customer within minutes instead of days.",
-                    "similarity": 0.3333
-                  },
-                  {
-                    "field": "features",
-                    "change_type": "Removed",
-                    "item_key": "Chat integration",
-                    "old_value": "Chat integration",
-                    "new_value": null,
-                    "similarity": null
-                  },
-                  {
-                    "field": "features",
-                    "change_type": "Removed",
-                    "item_key": "WhatsApp integration",
-                    "old_value": "WhatsApp integration",
-                    "new_value": null,
-                    "similarity": null
-                  }
-                ]
+                "false_alarms": []
               },
               "brightdock/plans": {
                 "statuses": [
-                  "ok",
+                  "extraction_failure",
                   "ok"
                 ],
-                "tp": 2,
-                "fn": 1,
+                "tp": 0,
+                "fn": 3,
                 "fp": 0,
                 "missed": [
                   {
                     "field": "pricing_tiers.included",
                     "type": "Removed",
                     "key": "Starter: Phone support"
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "type": "Added",
+                    "key": "Pro: AI reply suggestions"
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "type": "Added",
+                    "key": "Enterprise: AI reply suggestions"
                   }
                 ],
                 "false_alarms": []
@@ -1937,54 +1898,57 @@
             },
             "low_priority_review_items": 0,
             "missed_but_in_low_priority_queue": 0,
-            "recall_including_low_priority_queue": 0.9474
+            "recall_including_low_priority_queue": 0.6842
           },
           "hybrid": {
-            "tp": 18,
-            "fp": 4,
-            "fn": 1,
-            "precision": 0.8182,
-            "recall": 0.9474,
-            "f1": 0.878,
+            "tp": 12,
+            "fp": 1,
+            "fn": 7,
+            "precision": 0.9231,
+            "recall": 0.6316,
+            "f1": 0.75,
             "per_page": {
               "tallyforge/home": {
                 "statuses": [
                   "ok",
                   "ok"
                 ],
-                "tp": 4,
-                "fn": 0,
+                "tp": 3,
+                "fn": 1,
                 "fp": 0,
-                "missed": [],
+                "missed": [
+                  {
+                    "field": "value_proposition",
+                    "type": "Modified",
+                    "key": "value_proposition",
+                    "note": "usage billing for SaaS -> metered billing for AI"
+                  }
+                ],
                 "false_alarms": []
               },
               "tallyforge/pricing": {
                 "statuses": [
-                  "ok",
+                  "extraction_failure",
                   "ok"
                 ],
-                "tp": 2,
-                "fn": 0,
-                "fp": 2,
-                "missed": [],
-                "false_alarms": [
+                "tp": 0,
+                "fn": 2,
+                "fp": 0,
+                "missed": [
                   {
                     "field": "pricing_tiers",
-                    "change_type": "Modified",
-                    "item_key": "Launch",
-                    "old_value": "Launch: USD 0/?",
-                    "new_value": "Launch: USD 0/month",
-                    "similarity": null
+                    "type": "Modified",
+                    "key": "Growth",
+                    "note": "USD 250 -> 300 /month (+20%)"
                   },
                   {
-                    "field": "pricing_tiers.included",
-                    "change_type": "Added",
-                    "item_key": "Growth: everything in Launch",
-                    "old_value": null,
-                    "new_value": "everything in Launch",
-                    "similarity": null
+                    "field": "pricing_tiers",
+                    "type": "Added",
+                    "key": "Startup",
+                    "note": "new tier USD 99/month"
                   }
-                ]
+                ],
+                "false_alarms": []
               },
               "tallyforge/platform": {
                 "statuses": [
@@ -1993,19 +1957,34 @@
                 ],
                 "tp": 2,
                 "fn": 0,
-                "fp": 0,
+                "fp": 1,
                 "missed": [],
-                "false_alarms": []
+                "false_alarms": [
+                  {
+                    "field": "features",
+                    "change_type": "Added",
+                    "item_key": "API",
+                    "old_value": null,
+                    "new_value": "API",
+                    "similarity": null
+                  }
+                ]
               },
               "tallyforge/updates": {
                 "statuses": [
                   "ok",
-                  "ok"
+                  "extraction_failure"
                 ],
-                "tp": 1,
-                "fn": 0,
+                "tp": 0,
+                "fn": 1,
                 "fp": 0,
-                "missed": [],
+                "missed": [
+                  {
+                    "field": "features",
+                    "type": "Added",
+                    "key": "Token-level metering"
+                  }
+                ],
                 "false_alarms": []
               },
               "tallyforge/careers": {
@@ -2021,45 +2000,38 @@
               },
               "brightdock/home": {
                 "statuses": [
-                  "ok",
+                  "extraction_failure",
                   "ok"
                 ],
                 "tp": 0,
                 "fn": 0,
-                "fp": 2,
+                "fp": 0,
                 "missed": [],
-                "false_alarms": [
-                  {
-                    "field": "features",
-                    "change_type": "Removed",
-                    "item_key": "Chat integration",
-                    "old_value": "Chat integration",
-                    "new_value": null,
-                    "similarity": null
-                  },
-                  {
-                    "field": "features",
-                    "change_type": "Removed",
-                    "item_key": "WhatsApp integration",
-                    "old_value": "WhatsApp integration",
-                    "new_value": null,
-                    "similarity": null
-                  }
-                ]
+                "false_alarms": []
               },
               "brightdock/plans": {
                 "statuses": [
-                  "ok",
+                  "extraction_failure",
                   "ok"
                 ],
-                "tp": 2,
-                "fn": 1,
+                "tp": 0,
+                "fn": 3,
                 "fp": 0,
                 "missed": [
                   {
                     "field": "pricing_tiers.included",
                     "type": "Removed",
                     "key": "Starter: Phone support"
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "type": "Added",
+                    "key": "Pro: AI reply suggestions"
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "type": "Added",
+                    "key": "Enterprise: AI reply suggestions"
                   }
                 ],
                 "false_alarms": []
@@ -2099,50 +2071,56 @@
               }
             },
             "low_priority_review_items": 1,
-            "missed_but_in_low_priority_queue": 0,
-            "recall_including_low_priority_queue": 0.9474
+            "missed_but_in_low_priority_queue": 1,
+            "recall_including_low_priority_queue": 0.6842
           },
           "depends_on_llm": true
         },
         "confidence_calibration": {
-          "items": 80,
-          "accuracy": 0.85,
+          "items": 63,
+          "accuracy": 0.8254,
           "bins": [
             {
+              "range": "0.6-0.8",
+              "n": 17,
+              "mean_conf": 0.7206,
+              "accuracy": 0.7647
+            },
+            {
               "range": "0.8-1.0",
-              "n": 80,
-              "mean_conf": 0.9919,
-              "accuracy": 0.85
+              "n": 46,
+              "mean_conf": 0.987,
+              "accuracy": 0.8478
             }
           ],
-          "ece": 0.1419,
-          "brier": 0.1445,
+          "ece": 0.1135,
+          "brier": 0.1559,
           "low_conf_threshold": 0.6,
           "flagged": 0,
           "flagged_that_were_wrong": 0,
-          "wrong_total": 12,
+          "wrong_total": 11,
           "depends_on_llm": true
         },
         "time_per_page": {
           "with_model_call": {
-            "n": 19,
-            "mean_ms": 7501,
-            "median_ms": 4019
+            "n": 20,
+            "mean_ms": 15845,
+            "median_ms": 11420
           },
           "unchanged_hash_skip": {
-            "n": 11,
-            "mean_ms": 1349,
-            "median_ms": 1293
+            "n": 10,
+            "mean_ms": 2048,
+            "median_ms": 1970
           },
           "failed_or_blocked": {
             "n": 9,
-            "mean_ms": 389,
-            "median_ms": 5
+            "mean_ms": 404,
+            "median_ms": 7
           },
           "all": {
             "n": 39,
-            "mean_ms": 4124,
-            "median_ms": 1651
+            "mean_ms": 8744,
+            "median_ms": 2427
           }
         },
         "hashing": {
@@ -2162,13 +2140,13 @@
             "after_repeat": {
               "pages_collected": 10,
               "model_calls_without_hashing": 10,
-              "pages_sent_to_model": 0,
-              "model_calls_saved": 10
+              "pages_sent_to_model": 1,
+              "model_calls_saved": 9
             }
           },
-          "total_saved": 11,
+          "total_saved": 10,
           "total_without_hashing": 30,
-          "saved_pct": 36.7
+          "saved_pct": 33.3
         },
         "hiring": {
           "careers_snapshots": 4,
@@ -2318,14 +2296,14 @@
           "deterministic": true,
           "note": "per page: significant pixel change between the before and after screenshots"
         },
-        "eval_db": "data\\eval\\eval-1796137781-d1.db"
+        "eval_db": "data\\eval\\eval-1797007879-d1.db"
       },
       "llm_calls": {
-        "api_calls": 34,
-        "cache_hits": 105,
-        "retries_429_503": 0
+        "api_calls": 48,
+        "cache_hits": 121,
+        "retries_429_503": 17
       },
-      "wall_time_s": 213.6
+      "wall_time_s": 350.1
     },
     {
       "draw": 2,
@@ -2549,7 +2527,7 @@
         "collection": {
           "page_fetches_attempted": 26,
           "rendered": 20,
-          "status_correct": 25,
+          "status_correct": 21,
           "js_pages_rendered_with_content": 2,
           "js_pages": 2,
           "detail": [
@@ -2571,8 +2549,8 @@
               "page": "tallyforge/pricing",
               "run": "before",
               "expected": "ok",
-              "actual": "ok",
-              "reason": null
+              "actual": "extraction_failure",
+              "reason": "model call failed: Gemini API error 503: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
             },
             {
               "page": "tallyforge/pricing",
@@ -2606,8 +2584,8 @@
               "page": "tallyforge/updates",
               "run": "after",
               "expected": "ok",
-              "actual": "ok",
-              "reason": null
+              "actual": "extraction_failure",
+              "reason": "invalid after 3 attempts: R5_evidence_reused_across_fields: the same evidence excerpt is used for features, integrations: \"netsuite sync invoices and payments now flow to netsuite automatically\"; each field needs the excerpt that states it"
             },
             {
               "page": "tallyforge/careers",
@@ -2628,21 +2606,21 @@
               "run": "before",
               "expected": "robots_blocked",
               "actual": "robots_blocked",
-              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+              "reason": "disallowed by robots.txt"
             },
             {
               "page": "tallyforge/admin",
               "run": "after",
               "expected": "robots_blocked",
               "actual": "robots_blocked",
-              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+              "reason": "disallowed by robots.txt"
             },
             {
               "page": "brightdock/home",
               "run": "before",
               "expected": "ok",
-              "actual": "ok",
-              "reason": null
+              "actual": "extraction_failure",
+              "reason": "invalid after 3 attempts: R5_evidence_reused_across_fields: the same evidence excerpt is used for features, integrations: \"brightdock brings email chat and whatsapp conversations into one calm shared inb\"; each field needs the excerpt that states it"
             },
             {
               "page": "brightdock/home",
@@ -2655,8 +2633,8 @@
               "page": "brightdock/plans",
               "run": "before",
               "expected": "ok",
-              "actual": "ok",
-              "reason": null
+              "actual": "extraction_failure",
+              "reason": "invalid after 3 attempts: R5_plan_items_in_features: 5 pricing-plan item(s) were copied into features (Shared inbox, Phone support, Live chat widget); plan contents belong only in pricing_tiers[].included"
             },
             {
               "page": "brightdock/plans",
@@ -2712,14 +2690,14 @@
               "run": "before",
               "expected": "robots_blocked",
               "actual": "robots_blocked",
-              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+              "reason": "disallowed by robots.txt"
             },
             {
               "page": "brightdock/drafts",
               "run": "after",
               "expected": "robots_blocked",
               "actual": "robots_blocked",
-              "reason": "disallowed by robots.txt (or robots.txt unreachable)"
+              "reason": "disallowed by robots.txt"
             },
             {
               "page": "brightdock/status",
@@ -2738,47 +2716,47 @@
           ]
         },
         "extraction": {
-          "pages_extracted": 19,
+          "pages_extracted": 15,
           "per_field": {
             "value_proposition": {
-              "tp": 4,
-              "fp": 7,
-              "fn": 0,
-              "precision": 0.3636,
-              "recall": 1.0,
-              "f1": 0.5333
-            },
-            "target_market": {
-              "tp": 4,
-              "fp": 0,
-              "fn": 0,
-              "precision": 1.0,
-              "recall": 1.0,
-              "f1": 1.0
-            },
-            "features": {
-              "tp": 29,
-              "fp": 4,
-              "fn": 0,
-              "precision": 0.8788,
-              "recall": 1.0,
-              "f1": 0.9355
-            },
-            "pricing_tiers": {
-              "tp": 13,
-              "fp": 0,
-              "fn": 0,
-              "precision": 1.0,
-              "recall": 1.0,
-              "f1": 1.0
-            },
-            "pricing_tiers.included": {
-              "tp": 38,
+              "tp": 3,
               "fp": 4,
               "fn": 1,
-              "precision": 0.9048,
-              "recall": 0.9744,
-              "f1": 0.9383
+              "precision": 0.4286,
+              "recall": 0.75,
+              "f1": 0.5455
+            },
+            "target_market": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 1,
+              "precision": 1.0,
+              "recall": 0.75,
+              "f1": 0.8571
+            },
+            "features": {
+              "tp": 21,
+              "fp": 6,
+              "fn": 8,
+              "precision": 0.7778,
+              "recall": 0.7241,
+              "f1": 0.75
+            },
+            "pricing_tiers": {
+              "tp": 7,
+              "fp": 0,
+              "fn": 6,
+              "precision": 1.0,
+              "recall": 0.5385,
+              "f1": 0.7
+            },
+            "pricing_tiers.included": {
+              "tp": 21,
+              "fp": 4,
+              "fn": 18,
+              "precision": 0.84,
+              "recall": 0.5385,
+              "f1": 0.6562
             },
             "open_roles": {
               "tp": 19,
@@ -2790,35 +2768,35 @@
             }
           },
           "micro": {
-            "tp": 107,
-            "fp": 15,
-            "fn": 1,
-            "precision": 0.877,
-            "recall": 0.9907,
-            "f1": 0.9304
+            "tp": 74,
+            "fp": 14,
+            "fn": 34,
+            "precision": 0.8409,
+            "recall": 0.6852,
+            "f1": 0.7551
           },
           "tier_values": {
-            "matched": 13,
-            "price_correct": 13,
-            "period_correct": 12,
-            "currency_correct": 9,
-            "currency_n": 9,
+            "matched": 7,
+            "price_correct": 7,
+            "period_correct": 6,
+            "currency_correct": 5,
+            "currency_n": 5,
             "price_accuracy": 1.0,
-            "period_accuracy": 0.9231,
+            "period_accuracy": 0.8571,
             "currency_accuracy": 1.0
           },
-          "validator_rejections_of_model_outputs": 1,
-          "model_attempts": 20,
+          "validator_rejections_of_model_outputs": 13,
+          "model_attempts": 29,
           "depends_on_llm": true
         },
         "change_detection": {
           "rule": {
-            "tp": 18,
-            "fp": 8,
-            "fn": 1,
-            "precision": 0.6923,
-            "recall": 0.9474,
-            "f1": 0.8,
+            "tp": 13,
+            "fp": 1,
+            "fn": 6,
+            "precision": 0.9286,
+            "recall": 0.6842,
+            "f1": 0.7879,
             "per_page": {
               "tallyforge/home": {
                 "statuses": [
@@ -2833,39 +2811,27 @@
               },
               "tallyforge/pricing": {
                 "statuses": [
-                  "ok",
+                  "extraction_failure",
                   "ok"
                 ],
-                "tp": 2,
-                "fn": 0,
-                "fp": 3,
-                "missed": [],
-                "false_alarms": [
+                "tp": 0,
+                "fn": 2,
+                "fp": 0,
+                "missed": [
                   {
                     "field": "pricing_tiers",
-                    "change_type": "Modified",
-                    "item_key": "Launch",
-                    "old_value": "Launch: USD 0/?",
-                    "new_value": "Launch: USD 0/month",
-                    "similarity": null
+                    "type": "Modified",
+                    "key": "Growth",
+                    "note": "USD 250 -> 300 /month (+20%)"
                   },
                   {
-                    "field": "pricing_tiers.included",
-                    "change_type": "Modified",
-                    "item_key": "Growth: support requests within one business day",
-                    "old_value": "support requests answered within one business day",
-                    "new_value": "support requests within one business day",
-                    "similarity": 0.8571
-                  },
-                  {
-                    "field": "pricing_tiers.included",
-                    "change_type": "Added",
-                    "item_key": "Growth: everything in Launch",
-                    "old_value": null,
-                    "new_value": "everything in Launch",
-                    "similarity": null
+                    "field": "pricing_tiers",
+                    "type": "Added",
+                    "key": "Startup",
+                    "note": "new tier USD 99/month"
                   }
-                ]
+                ],
+                "false_alarms": []
               },
               "tallyforge/platform": {
                 "statuses": [
@@ -2874,23 +2840,15 @@
                 ],
                 "tp": 2,
                 "fn": 0,
-                "fp": 2,
+                "fp": 1,
                 "missed": [],
                 "false_alarms": [
                   {
                     "field": "features",
-                    "change_type": "Removed",
-                    "item_key": "Automated invoicing",
-                    "old_value": "Automated invoicing",
-                    "new_value": null,
-                    "similarity": null
-                  },
-                  {
-                    "field": "features",
                     "change_type": "Added",
-                    "item_key": "Automatic invoicing",
+                    "item_key": "API",
                     "old_value": null,
-                    "new_value": "Automatic invoicing",
+                    "new_value": "API",
                     "similarity": null
                   }
                 ]
@@ -2898,12 +2856,18 @@
               "tallyforge/updates": {
                 "statuses": [
                   "ok",
-                  "ok"
+                  "extraction_failure"
                 ],
-                "tp": 1,
-                "fn": 0,
+                "tp": 0,
+                "fn": 1,
                 "fp": 0,
-                "missed": [],
+                "missed": [
+                  {
+                    "field": "features",
+                    "type": "Added",
+                    "key": "Token-level metering"
+                  }
+                ],
                 "false_alarms": []
               },
               "tallyforge/careers": {
@@ -2919,53 +2883,38 @@
               },
               "brightdock/home": {
                 "statuses": [
-                  "ok",
+                  "extraction_failure",
                   "ok"
                 ],
                 "tp": 0,
                 "fn": 0,
-                "fp": 3,
+                "fp": 0,
                 "missed": [],
-                "false_alarms": [
-                  {
-                    "field": "value_proposition",
-                    "change_type": "Modified",
-                    "item_key": "value_proposition",
-                    "old_value": "Answer every customer in minutes, not days.",
-                    "new_value": "Reply to every customer within minutes instead of days.",
-                    "similarity": 0.3333
-                  },
-                  {
-                    "field": "features",
-                    "change_type": "Removed",
-                    "item_key": "Chat integration",
-                    "old_value": "Chat integration",
-                    "new_value": null,
-                    "similarity": null
-                  },
-                  {
-                    "field": "features",
-                    "change_type": "Removed",
-                    "item_key": "WhatsApp integration",
-                    "old_value": "WhatsApp integration",
-                    "new_value": null,
-                    "similarity": null
-                  }
-                ]
+                "false_alarms": []
               },
               "brightdock/plans": {
                 "statuses": [
-                  "ok",
+                  "extraction_failure",
                   "ok"
                 ],
-                "tp": 2,
-                "fn": 1,
+                "tp": 0,
+                "fn": 3,
                 "fp": 0,
                 "missed": [
                   {
                     "field": "pricing_tiers.included",
                     "type": "Removed",
                     "key": "Starter: Phone support"
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "type": "Added",
+                    "key": "Pro: AI reply suggestions"
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "type": "Added",
+                    "key": "Enterprise: AI reply suggestions"
                   }
                 ],
                 "false_alarms": []
@@ -3006,54 +2955,57 @@
             },
             "low_priority_review_items": 0,
             "missed_but_in_low_priority_queue": 0,
-            "recall_including_low_priority_queue": 0.9474
+            "recall_including_low_priority_queue": 0.6842
           },
           "hybrid": {
-            "tp": 18,
-            "fp": 4,
-            "fn": 1,
-            "precision": 0.8182,
-            "recall": 0.9474,
-            "f1": 0.878,
+            "tp": 12,
+            "fp": 1,
+            "fn": 7,
+            "precision": 0.9231,
+            "recall": 0.6316,
+            "f1": 0.75,
             "per_page": {
               "tallyforge/home": {
                 "statuses": [
                   "ok",
                   "ok"
                 ],
-                "tp": 4,
-                "fn": 0,
+                "tp": 3,
+                "fn": 1,
                 "fp": 0,
-                "missed": [],
+                "missed": [
+                  {
+                    "field": "value_proposition",
+                    "type": "Modified",
+                    "key": "value_proposition",
+                    "note": "usage billing for SaaS -> metered billing for AI"
+                  }
+                ],
                 "false_alarms": []
               },
               "tallyforge/pricing": {
                 "statuses": [
-                  "ok",
+                  "extraction_failure",
                   "ok"
                 ],
-                "tp": 2,
-                "fn": 0,
-                "fp": 2,
-                "missed": [],
-                "false_alarms": [
+                "tp": 0,
+                "fn": 2,
+                "fp": 0,
+                "missed": [
                   {
                     "field": "pricing_tiers",
-                    "change_type": "Modified",
-                    "item_key": "Launch",
-                    "old_value": "Launch: USD 0/?",
-                    "new_value": "Launch: USD 0/month",
-                    "similarity": null
+                    "type": "Modified",
+                    "key": "Growth",
+                    "note": "USD 250 -> 300 /month (+20%)"
                   },
                   {
-                    "field": "pricing_tiers.included",
-                    "change_type": "Added",
-                    "item_key": "Growth: everything in Launch",
-                    "old_value": null,
-                    "new_value": "everything in Launch",
-                    "similarity": null
+                    "field": "pricing_tiers",
+                    "type": "Added",
+                    "key": "Startup",
+                    "note": "new tier USD 99/month"
                   }
-                ]
+                ],
+                "false_alarms": []
               },
               "tallyforge/platform": {
                 "statuses": [
@@ -3062,19 +3014,34 @@
                 ],
                 "tp": 2,
                 "fn": 0,
-                "fp": 0,
+                "fp": 1,
                 "missed": [],
-                "false_alarms": []
+                "false_alarms": [
+                  {
+                    "field": "features",
+                    "change_type": "Added",
+                    "item_key": "API",
+                    "old_value": null,
+                    "new_value": "API",
+                    "similarity": null
+                  }
+                ]
               },
               "tallyforge/updates": {
                 "statuses": [
                   "ok",
-                  "ok"
+                  "extraction_failure"
                 ],
-                "tp": 1,
-                "fn": 0,
+                "tp": 0,
+                "fn": 1,
                 "fp": 0,
-                "missed": [],
+                "missed": [
+                  {
+                    "field": "features",
+                    "type": "Added",
+                    "key": "Token-level metering"
+                  }
+                ],
                 "false_alarms": []
               },
               "tallyforge/careers": {
@@ -3090,45 +3057,38 @@
               },
               "brightdock/home": {
                 "statuses": [
-                  "ok",
+                  "extraction_failure",
                   "ok"
                 ],
                 "tp": 0,
                 "fn": 0,
-                "fp": 2,
+                "fp": 0,
                 "missed": [],
-                "false_alarms": [
-                  {
-                    "field": "features",
-                    "change_type": "Removed",
-                    "item_key": "Chat integration",
-                    "old_value": "Chat integration",
-                    "new_value": null,
-                    "similarity": null
-                  },
-                  {
-                    "field": "features",
-                    "change_type": "Removed",
-                    "item_key": "WhatsApp integration",
-                    "old_value": "WhatsApp integration",
-                    "new_value": null,
-                    "similarity": null
-                  }
-                ]
+                "false_alarms": []
               },
               "brightdock/plans": {
                 "statuses": [
-                  "ok",
+                  "extraction_failure",
                   "ok"
                 ],
-                "tp": 2,
-                "fn": 1,
+                "tp": 0,
+                "fn": 3,
                 "fp": 0,
                 "missed": [
                   {
                     "field": "pricing_tiers.included",
                     "type": "Removed",
                     "key": "Starter: Phone support"
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "type": "Added",
+                    "key": "Pro: AI reply suggestions"
+                  },
+                  {
+                    "field": "pricing_tiers.included",
+                    "type": "Added",
+                    "key": "Enterprise: AI reply suggestions"
                   }
                 ],
                 "false_alarms": []
@@ -3168,50 +3128,56 @@
               }
             },
             "low_priority_review_items": 1,
-            "missed_but_in_low_priority_queue": 0,
-            "recall_including_low_priority_queue": 0.9474
+            "missed_but_in_low_priority_queue": 1,
+            "recall_including_low_priority_queue": 0.6842
           },
           "depends_on_llm": true
         },
         "confidence_calibration": {
-          "items": 80,
-          "accuracy": 0.85,
+          "items": 63,
+          "accuracy": 0.8254,
           "bins": [
             {
+              "range": "0.6-0.8",
+              "n": 17,
+              "mean_conf": 0.7206,
+              "accuracy": 0.7647
+            },
+            {
               "range": "0.8-1.0",
-              "n": 80,
-              "mean_conf": 0.9919,
-              "accuracy": 0.85
+              "n": 46,
+              "mean_conf": 0.987,
+              "accuracy": 0.8478
             }
           ],
-          "ece": 0.1419,
-          "brier": 0.1445,
+          "ece": 0.1135,
+          "brier": 0.1559,
           "low_conf_threshold": 0.6,
           "flagged": 0,
           "flagged_that_were_wrong": 0,
-          "wrong_total": 12,
+          "wrong_total": 11,
           "depends_on_llm": true
         },
         "time_per_page": {
           "with_model_call": {
-            "n": 19,
-            "mean_ms": 7240,
-            "median_ms": 3685
+            "n": 20,
+            "mean_ms": 23259,
+            "median_ms": 11370
           },
           "unchanged_hash_skip": {
-            "n": 11,
-            "mean_ms": 1333,
-            "median_ms": 1284
+            "n": 10,
+            "mean_ms": 2174,
+            "median_ms": 2048
           },
           "failed_or_blocked": {
             "n": 9,
-            "mean_ms": 401,
-            "median_ms": 5
+            "mean_ms": 419,
+            "median_ms": 13
           },
           "all": {
             "n": 39,
-            "mean_ms": 3996,
-            "median_ms": 1602
+            "mean_ms": 12582,
+            "median_ms": 2996
           }
         },
         "hashing": {
@@ -3231,13 +3197,13 @@
             "after_repeat": {
               "pages_collected": 10,
               "model_calls_without_hashing": 10,
-              "pages_sent_to_model": 0,
-              "model_calls_saved": 10
+              "pages_sent_to_model": 1,
+              "model_calls_saved": 9
             }
           },
-          "total_saved": 11,
+          "total_saved": 10,
           "total_without_hashing": 30,
-          "saved_pct": 36.7
+          "saved_pct": 33.3
         },
         "hiring": {
           "careers_snapshots": 4,
@@ -3387,14 +3353,14 @@
           "deterministic": true,
           "note": "per page: significant pixel change between the before and after screenshots"
         },
-        "eval_db": "data\\eval\\eval-1796137996-d2.db"
+        "eval_db": "data\\eval\\eval-1797008229-d2.db"
       },
       "llm_calls": {
-        "api_calls": 34,
-        "cache_hits": 105,
-        "retries_429_503": 0
+        "api_calls": 53,
+        "cache_hits": 121,
+        "retries_429_503": 23
       },
-      "wall_time_s": 213.1
+      "wall_time_s": 501.6
     }
   ],
   "aggregate": {
@@ -3564,13 +3530,13 @@
       "n": 3
     },
     "end_to_end.collection.status_correct": {
-      "mean": 25,
-      "min": 25,
-      "max": 25,
+      "mean": 21,
+      "min": 21,
+      "max": 21,
       "values": [
-        25,
-        25,
-        25
+        21,
+        21,
+        21
       ],
       "n": 3
     },
@@ -3597,83 +3563,28 @@
       "n": 3
     },
     "end_to_end.extraction.pages_extracted": {
-      "mean": 19,
-      "min": 19,
-      "max": 19,
+      "mean": 15,
+      "min": 15,
+      "max": 15,
       "values": [
-        19,
-        19,
-        19
+        15,
+        15,
+        15
       ],
       "n": 3
     },
     "end_to_end.extraction.per_field.value_proposition.tp": {
-      "mean": 4,
-      "min": 4,
-      "max": 4,
+      "mean": 3,
+      "min": 3,
+      "max": 3,
       "values": [
-        4,
-        4,
-        4
+        3,
+        3,
+        3
       ],
       "n": 3
     },
     "end_to_end.extraction.per_field.value_proposition.fp": {
-      "mean": 7,
-      "min": 7,
-      "max": 7,
-      "values": [
-        7,
-        7,
-        7
-      ],
-      "n": 3
-    },
-    "end_to_end.extraction.per_field.value_proposition.fn": {
-      "mean": 0,
-      "min": 0,
-      "max": 0,
-      "values": [
-        0,
-        0,
-        0
-      ],
-      "n": 3
-    },
-    "end_to_end.extraction.per_field.value_proposition.precision": {
-      "mean": 0.3636,
-      "min": 0.3636,
-      "max": 0.3636,
-      "values": [
-        0.3636,
-        0.3636,
-        0.3636
-      ],
-      "n": 3
-    },
-    "end_to_end.extraction.per_field.value_proposition.recall": {
-      "mean": 1.0,
-      "min": 1.0,
-      "max": 1.0,
-      "values": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "n": 3
-    },
-    "end_to_end.extraction.per_field.value_proposition.f1": {
-      "mean": 0.5333,
-      "min": 0.5333,
-      "max": 0.5333,
-      "values": [
-        0.5333,
-        0.5333,
-        0.5333
-      ],
-      "n": 3
-    },
-    "end_to_end.extraction.per_field.target_market.tp": {
       "mean": 4,
       "min": 4,
       "max": 4,
@@ -3681,6 +3592,61 @@
         4,
         4,
         4
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.fn": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.precision": {
+      "mean": 0.4286,
+      "min": 0.4286,
+      "max": 0.4286,
+      "values": [
+        0.4286,
+        0.4286,
+        0.4286
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.recall": {
+      "mean": 0.75,
+      "min": 0.75,
+      "max": 0.75,
+      "values": [
+        0.75,
+        0.75,
+        0.75
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.f1": {
+      "mean": 0.5455,
+      "min": 0.5455,
+      "max": 0.5455,
+      "values": [
+        0.5455,
+        0.5455,
+        0.5455
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.tp": {
+      "mean": 3,
+      "min": 3,
+      "max": 3,
+      "values": [
+        3,
+        3,
+        3
       ],
       "n": 3
     },
@@ -3696,13 +3662,13 @@
       "n": 3
     },
     "end_to_end.extraction.per_field.target_market.fn": {
-      "mean": 0,
-      "min": 0,
-      "max": 0,
+      "mean": 1,
+      "min": 1,
+      "max": 1,
       "values": [
-        0,
-        0,
-        0
+        1,
+        1,
+        1
       ],
       "n": 3
     },
@@ -3718,101 +3684,101 @@
       "n": 3
     },
     "end_to_end.extraction.per_field.target_market.recall": {
-      "mean": 1.0,
-      "min": 1.0,
-      "max": 1.0,
+      "mean": 0.75,
+      "min": 0.75,
+      "max": 0.75,
       "values": [
-        1.0,
-        1.0,
-        1.0
+        0.75,
+        0.75,
+        0.75
       ],
       "n": 3
     },
     "end_to_end.extraction.per_field.target_market.f1": {
-      "mean": 1.0,
-      "min": 1.0,
-      "max": 1.0,
+      "mean": 0.8571,
+      "min": 0.8571,
+      "max": 0.8571,
       "values": [
-        1.0,
-        1.0,
-        1.0
+        0.8571,
+        0.8571,
+        0.8571
       ],
       "n": 3
     },
     "end_to_end.extraction.per_field.features.tp": {
-      "mean": 29,
-      "min": 29,
-      "max": 29,
+      "mean": 21,
+      "min": 21,
+      "max": 21,
       "values": [
-        29,
-        29,
-        29
+        21,
+        21,
+        21
       ],
       "n": 3
     },
     "end_to_end.extraction.per_field.features.fp": {
-      "mean": 4,
-      "min": 4,
-      "max": 4,
+      "mean": 6,
+      "min": 6,
+      "max": 6,
       "values": [
-        4,
-        4,
-        4
+        6,
+        6,
+        6
       ],
       "n": 3
     },
     "end_to_end.extraction.per_field.features.fn": {
-      "mean": 0,
-      "min": 0,
-      "max": 0,
+      "mean": 8,
+      "min": 8,
+      "max": 8,
       "values": [
-        0,
-        0,
-        0
+        8,
+        8,
+        8
       ],
       "n": 3
     },
     "end_to_end.extraction.per_field.features.precision": {
-      "mean": 0.8788,
-      "min": 0.8788,
-      "max": 0.8788,
+      "mean": 0.7778,
+      "min": 0.7778,
+      "max": 0.7778,
       "values": [
-        0.8788,
-        0.8788,
-        0.8788
+        0.7778,
+        0.7778,
+        0.7778
       ],
       "n": 3
     },
     "end_to_end.extraction.per_field.features.recall": {
-      "mean": 1.0,
-      "min": 1.0,
-      "max": 1.0,
+      "mean": 0.7241,
+      "min": 0.7241,
+      "max": 0.7241,
       "values": [
-        1.0,
-        1.0,
-        1.0
+        0.7241,
+        0.7241,
+        0.7241
       ],
       "n": 3
     },
     "end_to_end.extraction.per_field.features.f1": {
-      "mean": 0.9355,
-      "min": 0.9355,
-      "max": 0.9355,
+      "mean": 0.75,
+      "min": 0.75,
+      "max": 0.75,
       "values": [
-        0.9355,
-        0.9355,
-        0.9355
+        0.75,
+        0.75,
+        0.75
       ],
       "n": 3
     },
     "end_to_end.extraction.per_field.pricing_tiers.tp": {
-      "mean": 13,
-      "min": 13,
-      "max": 13,
+      "mean": 7,
+      "min": 7,
+      "max": 7,
       "values": [
-        13,
-        13,
-        13
+        7,
+        7,
+        7
       ],
       "n": 3
     },
@@ -3828,13 +3794,13 @@
       "n": 3
     },
     "end_to_end.extraction.per_field.pricing_tiers.fn": {
-      "mean": 0,
-      "min": 0,
-      "max": 0,
+      "mean": 6,
+      "min": 6,
+      "max": 6,
       "values": [
-        0,
-        0,
-        0
+        6,
+        6,
+        6
       ],
       "n": 3
     },
@@ -3850,35 +3816,35 @@
       "n": 3
     },
     "end_to_end.extraction.per_field.pricing_tiers.recall": {
-      "mean": 1.0,
-      "min": 1.0,
-      "max": 1.0,
+      "mean": 0.5385,
+      "min": 0.5385,
+      "max": 0.5385,
       "values": [
-        1.0,
-        1.0,
-        1.0
+        0.5385,
+        0.5385,
+        0.5385
       ],
       "n": 3
     },
     "end_to_end.extraction.per_field.pricing_tiers.f1": {
-      "mean": 1.0,
-      "min": 1.0,
-      "max": 1.0,
+      "mean": 0.7,
+      "min": 0.7,
+      "max": 0.7,
       "values": [
-        1.0,
-        1.0,
-        1.0
+        0.7,
+        0.7,
+        0.7
       ],
       "n": 3
     },
     "end_to_end.extraction.per_field.pricing_tiers.included.tp": {
-      "mean": 38,
-      "min": 38,
-      "max": 38,
+      "mean": 21,
+      "min": 21,
+      "max": 21,
       "values": [
-        38,
-        38,
-        38
+        21,
+        21,
+        21
       ],
       "n": 3
     },
@@ -3894,46 +3860,46 @@
       "n": 3
     },
     "end_to_end.extraction.per_field.pricing_tiers.included.fn": {
-      "mean": 1,
-      "min": 1,
-      "max": 1,
+      "mean": 18,
+      "min": 18,
+      "max": 18,
       "values": [
-        1,
-        1,
-        1
+        18,
+        18,
+        18
       ],
       "n": 3
     },
     "end_to_end.extraction.per_field.pricing_tiers.included.precision": {
-      "mean": 0.9048,
-      "min": 0.9048,
-      "max": 0.9048,
+      "mean": 0.84,
+      "min": 0.84,
+      "max": 0.84,
       "values": [
-        0.9048,
-        0.9048,
-        0.9048
+        0.84,
+        0.84,
+        0.84
       ],
       "n": 3
     },
     "end_to_end.extraction.per_field.pricing_tiers.included.recall": {
-      "mean": 0.9744,
-      "min": 0.9744,
-      "max": 0.9744,
+      "mean": 0.5385,
+      "min": 0.5385,
+      "max": 0.5385,
       "values": [
-        0.9744,
-        0.9744,
-        0.9744
+        0.5385,
+        0.5385,
+        0.5385
       ],
       "n": 3
     },
     "end_to_end.extraction.per_field.pricing_tiers.included.f1": {
-      "mean": 0.9383,
-      "min": 0.9383,
-      "max": 0.9383,
+      "mean": 0.6562,
+      "min": 0.6562,
+      "max": 0.6562,
       "values": [
-        0.9383,
-        0.9383,
-        0.9383
+        0.6562,
+        0.6562,
+        0.6562
       ],
       "n": 3
     },
@@ -4004,123 +3970,123 @@
       "n": 3
     },
     "end_to_end.extraction.micro.tp": {
-      "mean": 107,
-      "min": 107,
-      "max": 107,
+      "mean": 74,
+      "min": 74,
+      "max": 74,
       "values": [
-        107,
-        107,
-        107
+        74,
+        74,
+        74
       ],
       "n": 3
     },
     "end_to_end.extraction.micro.fp": {
-      "mean": 15,
-      "min": 15,
-      "max": 15,
+      "mean": 14,
+      "min": 14,
+      "max": 14,
       "values": [
-        15,
-        15,
-        15
+        14,
+        14,
+        14
       ],
       "n": 3
     },
     "end_to_end.extraction.micro.fn": {
-      "mean": 1,
-      "min": 1,
-      "max": 1,
+      "mean": 34,
+      "min": 34,
+      "max": 34,
       "values": [
-        1,
-        1,
-        1
+        34,
+        34,
+        34
       ],
       "n": 3
     },
     "end_to_end.extraction.micro.precision": {
-      "mean": 0.877,
-      "min": 0.877,
-      "max": 0.877,
+      "mean": 0.8409,
+      "min": 0.8409,
+      "max": 0.8409,
       "values": [
-        0.877,
-        0.877,
-        0.877
+        0.8409,
+        0.8409,
+        0.8409
       ],
       "n": 3
     },
     "end_to_end.extraction.micro.recall": {
-      "mean": 0.9907,
-      "min": 0.9907,
-      "max": 0.9907,
+      "mean": 0.6852,
+      "min": 0.6852,
+      "max": 0.6852,
       "values": [
-        0.9907,
-        0.9907,
-        0.9907
+        0.6852,
+        0.6852,
+        0.6852
       ],
       "n": 3
     },
     "end_to_end.extraction.micro.f1": {
-      "mean": 0.9304,
-      "min": 0.9304,
-      "max": 0.9304,
+      "mean": 0.7551,
+      "min": 0.7551,
+      "max": 0.7551,
       "values": [
-        0.9304,
-        0.9304,
-        0.9304
+        0.7551,
+        0.7551,
+        0.7551
       ],
       "n": 3
     },
     "end_to_end.extraction.tier_values.matched": {
-      "mean": 13,
-      "min": 13,
-      "max": 13,
+      "mean": 7,
+      "min": 7,
+      "max": 7,
       "values": [
-        13,
-        13,
-        13
+        7,
+        7,
+        7
       ],
       "n": 3
     },
     "end_to_end.extraction.tier_values.price_correct": {
-      "mean": 13,
-      "min": 13,
-      "max": 13,
+      "mean": 7,
+      "min": 7,
+      "max": 7,
       "values": [
-        13,
-        13,
-        13
+        7,
+        7,
+        7
       ],
       "n": 3
     },
     "end_to_end.extraction.tier_values.period_correct": {
-      "mean": 12,
-      "min": 12,
-      "max": 12,
+      "mean": 6,
+      "min": 6,
+      "max": 6,
       "values": [
-        12,
-        12,
-        12
+        6,
+        6,
+        6
       ],
       "n": 3
     },
     "end_to_end.extraction.tier_values.currency_correct": {
-      "mean": 9,
-      "min": 9,
-      "max": 9,
+      "mean": 5,
+      "min": 5,
+      "max": 5,
       "values": [
-        9,
-        9,
-        9
+        5,
+        5,
+        5
       ],
       "n": 3
     },
     "end_to_end.extraction.tier_values.currency_n": {
-      "mean": 9,
-      "min": 9,
-      "max": 9,
+      "mean": 5,
+      "min": 5,
+      "max": 5,
       "values": [
-        9,
-        9,
-        9
+        5,
+        5,
+        5
       ],
       "n": 3
     },
@@ -4136,13 +4102,13 @@
       "n": 3
     },
     "end_to_end.extraction.tier_values.period_accuracy": {
-      "mean": 0.9231,
-      "min": 0.9231,
-      "max": 0.9231,
+      "mean": 0.8571,
+      "min": 0.8571,
+      "max": 0.8571,
       "values": [
-        0.9231,
-        0.9231,
-        0.9231
+        0.8571,
+        0.8571,
+        0.8571
       ],
       "n": 3
     },
@@ -4158,50 +4124,39 @@
       "n": 3
     },
     "end_to_end.extraction.validator_rejections_of_model_outputs": {
-      "mean": 1,
-      "min": 1,
-      "max": 1,
+      "mean": 14.3333,
+      "min": 13,
+      "max": 15,
       "values": [
-        1,
-        1,
-        1
+        15,
+        15,
+        13
       ],
       "n": 3
     },
     "end_to_end.extraction.model_attempts": {
-      "mean": 20,
-      "min": 20,
-      "max": 20,
+      "mean": 29.6667,
+      "min": 29,
+      "max": 30,
       "values": [
-        20,
-        20,
-        20
+        30,
+        30,
+        29
       ],
       "n": 3
     },
     "end_to_end.change_detection.rule.tp": {
-      "mean": 18,
-      "min": 18,
-      "max": 18,
+      "mean": 13,
+      "min": 13,
+      "max": 13,
       "values": [
-        18,
-        18,
-        18
+        13,
+        13,
+        13
       ],
       "n": 3
     },
     "end_to_end.change_detection.rule.fp": {
-      "mean": 8,
-      "min": 8,
-      "max": 8,
-      "values": [
-        8,
-        8,
-        8
-      ],
-      "n": 3
-    },
-    "end_to_end.change_detection.rule.fn": {
       "mean": 1,
       "min": 1,
       "max": 1,
@@ -4212,36 +4167,47 @@
       ],
       "n": 3
     },
-    "end_to_end.change_detection.rule.precision": {
-      "mean": 0.6923,
-      "min": 0.6923,
-      "max": 0.6923,
+    "end_to_end.change_detection.rule.fn": {
+      "mean": 6,
+      "min": 6,
+      "max": 6,
       "values": [
-        0.6923,
-        0.6923,
-        0.6923
+        6,
+        6,
+        6
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.precision": {
+      "mean": 0.9286,
+      "min": 0.9286,
+      "max": 0.9286,
+      "values": [
+        0.9286,
+        0.9286,
+        0.9286
       ],
       "n": 3
     },
     "end_to_end.change_detection.rule.recall": {
-      "mean": 0.9474,
-      "min": 0.9474,
-      "max": 0.9474,
+      "mean": 0.6842,
+      "min": 0.6842,
+      "max": 0.6842,
       "values": [
-        0.9474,
-        0.9474,
-        0.9474
+        0.6842,
+        0.6842,
+        0.6842
       ],
       "n": 3
     },
     "end_to_end.change_detection.rule.f1": {
-      "mean": 0.8,
-      "min": 0.8,
-      "max": 0.8,
+      "mean": 0.7879,
+      "min": 0.7879,
+      "max": 0.7879,
       "values": [
-        0.8,
-        0.8,
-        0.8
+        0.7879,
+        0.7879,
+        0.7879
       ],
       "n": 3
     },
@@ -4268,39 +4234,28 @@
       "n": 3
     },
     "end_to_end.change_detection.rule.recall_including_low_priority_queue": {
-      "mean": 0.9474,
-      "min": 0.9474,
-      "max": 0.9474,
+      "mean": 0.6842,
+      "min": 0.6842,
+      "max": 0.6842,
       "values": [
-        0.9474,
-        0.9474,
-        0.9474
+        0.6842,
+        0.6842,
+        0.6842
       ],
       "n": 3
     },
     "end_to_end.change_detection.hybrid.tp": {
-      "mean": 18,
-      "min": 18,
-      "max": 18,
+      "mean": 12,
+      "min": 12,
+      "max": 12,
       "values": [
-        18,
-        18,
-        18
+        12,
+        12,
+        12
       ],
       "n": 3
     },
     "end_to_end.change_detection.hybrid.fp": {
-      "mean": 4,
-      "min": 4,
-      "max": 4,
-      "values": [
-        4,
-        4,
-        4
-      ],
-      "n": 3
-    },
-    "end_to_end.change_detection.hybrid.fn": {
       "mean": 1,
       "min": 1,
       "max": 1,
@@ -4311,36 +4266,47 @@
       ],
       "n": 3
     },
-    "end_to_end.change_detection.hybrid.precision": {
-      "mean": 0.8182,
-      "min": 0.8182,
-      "max": 0.8182,
+    "end_to_end.change_detection.hybrid.fn": {
+      "mean": 7,
+      "min": 7,
+      "max": 7,
       "values": [
-        0.8182,
-        0.8182,
-        0.8182
+        7,
+        7,
+        7
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.precision": {
+      "mean": 0.9231,
+      "min": 0.9231,
+      "max": 0.9231,
+      "values": [
+        0.9231,
+        0.9231,
+        0.9231
       ],
       "n": 3
     },
     "end_to_end.change_detection.hybrid.recall": {
-      "mean": 0.9474,
-      "min": 0.9474,
-      "max": 0.9474,
+      "mean": 0.6316,
+      "min": 0.6316,
+      "max": 0.6316,
       "values": [
-        0.9474,
-        0.9474,
-        0.9474
+        0.6316,
+        0.6316,
+        0.6316
       ],
       "n": 3
     },
     "end_to_end.change_detection.hybrid.f1": {
-      "mean": 0.878,
-      "min": 0.878,
-      "max": 0.878,
+      "mean": 0.75,
+      "min": 0.75,
+      "max": 0.75,
       "values": [
-        0.878,
-        0.878,
-        0.878
+        0.75,
+        0.75,
+        0.75
       ],
       "n": 3
     },
@@ -4356,68 +4322,68 @@
       "n": 3
     },
     "end_to_end.change_detection.hybrid.missed_but_in_low_priority_queue": {
-      "mean": 0,
-      "min": 0,
-      "max": 0,
+      "mean": 1,
+      "min": 1,
+      "max": 1,
       "values": [
-        0,
-        0,
-        0
+        1,
+        1,
+        1
       ],
       "n": 3
     },
     "end_to_end.change_detection.hybrid.recall_including_low_priority_queue": {
-      "mean": 0.9474,
-      "min": 0.9474,
-      "max": 0.9474,
+      "mean": 0.6842,
+      "min": 0.6842,
+      "max": 0.6842,
       "values": [
-        0.9474,
-        0.9474,
-        0.9474
+        0.6842,
+        0.6842,
+        0.6842
       ],
       "n": 3
     },
     "end_to_end.confidence_calibration.items": {
-      "mean": 80,
-      "min": 80,
-      "max": 80,
+      "mean": 63,
+      "min": 63,
+      "max": 63,
       "values": [
-        80,
-        80,
-        80
+        63,
+        63,
+        63
       ],
       "n": 3
     },
     "end_to_end.confidence_calibration.accuracy": {
-      "mean": 0.85,
-      "min": 0.85,
-      "max": 0.85,
+      "mean": 0.8254,
+      "min": 0.8254,
+      "max": 0.8254,
       "values": [
-        0.85,
-        0.85,
-        0.85
+        0.8254,
+        0.8254,
+        0.8254
       ],
       "n": 3
     },
     "end_to_end.confidence_calibration.ece": {
-      "mean": 0.1419,
-      "min": 0.1419,
-      "max": 0.1419,
+      "mean": 0.1135,
+      "min": 0.1135,
+      "max": 0.1135,
       "values": [
-        0.1419,
-        0.1419,
-        0.1419
+        0.1135,
+        0.1135,
+        0.1135
       ],
       "n": 3
     },
     "end_to_end.confidence_calibration.brier": {
-      "mean": 0.1445,
-      "min": 0.1445,
-      "max": 0.1445,
+      "mean": 0.1559,
+      "min": 0.1559,
+      "max": 0.1559,
       "values": [
-        0.1445,
-        0.1445,
-        0.1445
+        0.1559,
+        0.1559,
+        0.1559
       ],
       "n": 3
     },
@@ -4455,17 +4421,6 @@
       "n": 3
     },
     "end_to_end.confidence_calibration.wrong_total": {
-      "mean": 12,
-      "min": 12,
-      "max": 12,
-      "values": [
-        12,
-        12,
-        12
-      ],
-      "n": 3
-    },
-    "end_to_end.hashing.total_saved": {
       "mean": 11,
       "min": 11,
       "max": 11,
@@ -4473,6 +4428,17 @@
         11,
         11,
         11
+      ],
+      "n": 3
+    },
+    "end_to_end.hashing.total_saved": {
+      "mean": 10,
+      "min": 10,
+      "max": 10,
+      "values": [
+        10,
+        10,
+        10
       ],
       "n": 3
     },
@@ -4488,13 +4454,13 @@
       "n": 3
     },
     "end_to_end.hashing.saved_pct": {
-      "mean": 36.7,
-      "min": 36.7,
-      "max": 36.7,
+      "mean": 33.3,
+      "min": 33.3,
+      "max": 33.3,
       "values": [
-        36.7,
-        36.7,
-        36.7
+        33.3,
+        33.3,
+        33.3
       ],
       "n": 3
     },
@@ -4664,46 +4630,46 @@
       "n": 3
     },
     "llm_calls.api_calls": {
-      "mean": 34.3333,
-      "min": 34,
-      "max": 35,
+      "mean": 49.6667,
+      "min": 48,
+      "max": 53,
       "values": [
-        35,
-        34,
-        34
+        48,
+        48,
+        53
       ],
       "n": 3
     },
     "llm_calls.cache_hits": {
-      "mean": 105,
-      "min": 105,
-      "max": 105,
+      "mean": 121,
+      "min": 121,
+      "max": 121,
       "values": [
-        105,
-        105,
-        105
+        121,
+        121,
+        121
       ],
       "n": 3
     },
     "llm_calls.retries_429_503": {
-      "mean": 0.3333,
-      "min": 0,
-      "max": 1,
+      "mean": 19,
+      "min": 17,
+      "max": 23,
       "values": [
-        1,
-        0,
-        0
+        17,
+        17,
+        23
       ],
       "n": 3
     },
     "wall_time_s": {
-      "mean": 214.5667,
-      "min": 213.1,
-      "max": 217.0,
+      "mean": 392.8333,
+      "min": 326.8,
+      "max": 501.6,
       "values": [
-        217.0,
-        213.6,
-        213.1
+        326.8,
+        350.1,
+        501.6
       ],
       "n": 3
     }
@@ -5123,7 +5089,7 @@
           ]
         }
       },
-      "eval_db": "data\\eval\\tier2-blind-rules-1796138180.db"
+      "eval_db": "data\\eval\\tier2-blind-rules-1797008733.db"
     },
     "moves_llm_gate": {
       "per_draw": [
@@ -5140,8 +5106,8 @@
           "violations": [],
           "calibration": {
             "items": 9,
-            "ece": 0.1824,
-            "brier": 0.1175,
+            "ece": 0.1833,
+            "brier": 0.1191,
             "accuracy": 0.8889
           },
           "detail": {
@@ -5161,13 +5127,13 @@
                 },
                 {
                   "expected": "product_launch",
-                  "hit": 3,
+                  "hit": 2,
                   "significance": "high",
                   "gt_significance": "medium"
                 },
                 {
                   "expected": "feature_removal",
-                  "hit": 2,
+                  "hit": 3,
                   "significance": "medium",
                   "gt_significance": "medium"
                 },
@@ -5177,13 +5143,13 @@
                 },
                 {
                   "expected": "funding_event",
-                  "hit": 7,
+                  "hit": 6,
                   "significance": "high",
                   "gt_significance": "high"
                 },
                 {
                   "expected": "leadership_event",
-                  "hit": 8,
+                  "hit": 7,
                   "significance": "medium",
                   "gt_significance": "medium"
                 }
@@ -5204,13 +5170,13 @@
                 },
                 {
                   "expected": "pricing_move",
-                  "hit": 9,
+                  "hit": 8,
                   "significance": "medium",
                   "gt_significance": "low"
                 },
                 {
                   "expected": "market_expansion",
-                  "hit": 10,
+                  "hit": 9,
                   "significance": "high",
                   "gt_significance": "medium"
                 }
@@ -5218,8 +5184,8 @@
               "unmatched_predictions": []
             }
           },
-          "hidden_by_gate": 1,
-          "eval_db": "data\\eval\\tier2-blind-llm-d0-1796138181.db"
+          "hidden_by_gate": 0,
+          "eval_db": "data\\eval\\tier2-blind-llm-d0-1797008733.db"
         },
         {
           "tp": 8,
@@ -5234,8 +5200,8 @@
           "violations": [],
           "calibration": {
             "items": 9,
-            "ece": 0.1824,
-            "brier": 0.1175,
+            "ece": 0.1833,
+            "brier": 0.1191,
             "accuracy": 0.8889
           },
           "detail": {
@@ -5255,13 +5221,13 @@
                 },
                 {
                   "expected": "product_launch",
-                  "hit": 3,
+                  "hit": 2,
                   "significance": "high",
                   "gt_significance": "medium"
                 },
                 {
                   "expected": "feature_removal",
-                  "hit": 2,
+                  "hit": 3,
                   "significance": "medium",
                   "gt_significance": "medium"
                 },
@@ -5271,13 +5237,13 @@
                 },
                 {
                   "expected": "funding_event",
-                  "hit": 7,
+                  "hit": 6,
                   "significance": "high",
                   "gt_significance": "high"
                 },
                 {
                   "expected": "leadership_event",
-                  "hit": 8,
+                  "hit": 7,
                   "significance": "medium",
                   "gt_significance": "medium"
                 }
@@ -5298,13 +5264,13 @@
                 },
                 {
                   "expected": "pricing_move",
-                  "hit": 9,
+                  "hit": 8,
                   "significance": "medium",
                   "gt_significance": "low"
                 },
                 {
                   "expected": "market_expansion",
-                  "hit": 10,
+                  "hit": 9,
                   "significance": "high",
                   "gt_significance": "medium"
                 }
@@ -5312,8 +5278,8 @@
               "unmatched_predictions": []
             }
           },
-          "hidden_by_gate": 1,
-          "eval_db": "data\\eval\\tier2-blind-llm-d1-1796138187.db"
+          "hidden_by_gate": 0,
+          "eval_db": "data\\eval\\tier2-blind-llm-d1-1797008751.db"
         },
         {
           "tp": 8,
@@ -5328,8 +5294,8 @@
           "violations": [],
           "calibration": {
             "items": 9,
-            "ece": 0.1824,
-            "brier": 0.1175,
+            "ece": 0.1833,
+            "brier": 0.1191,
             "accuracy": 0.8889
           },
           "detail": {
@@ -5349,13 +5315,13 @@
                 },
                 {
                   "expected": "product_launch",
-                  "hit": 3,
+                  "hit": 2,
                   "significance": "high",
                   "gt_significance": "medium"
                 },
                 {
                   "expected": "feature_removal",
-                  "hit": 2,
+                  "hit": 3,
                   "significance": "medium",
                   "gt_significance": "medium"
                 },
@@ -5365,13 +5331,13 @@
                 },
                 {
                   "expected": "funding_event",
-                  "hit": 7,
+                  "hit": 6,
                   "significance": "high",
                   "gt_significance": "high"
                 },
                 {
                   "expected": "leadership_event",
-                  "hit": 8,
+                  "hit": 7,
                   "significance": "medium",
                   "gt_significance": "medium"
                 }
@@ -5392,13 +5358,13 @@
                 },
                 {
                   "expected": "pricing_move",
-                  "hit": 9,
+                  "hit": 8,
                   "significance": "medium",
                   "gt_significance": "low"
                 },
                 {
                   "expected": "market_expansion",
-                  "hit": 10,
+                  "hit": 9,
                   "significance": "high",
                   "gt_significance": "medium"
                 }
@@ -5406,8 +5372,8 @@
               "unmatched_predictions": []
             }
           },
-          "hidden_by_gate": 1,
-          "eval_db": "data\\eval\\tier2-blind-llm-d2-1796138207.db"
+          "hidden_by_gate": 0,
+          "eval_db": "data\\eval\\tier2-blind-llm-d2-1797008769.db"
         }
       ],
       "aggregate": {
@@ -5522,24 +5488,24 @@
           "n": 3
         },
         "calibration.ece": {
-          "mean": 0.1824,
-          "min": 0.1824,
-          "max": 0.1824,
+          "mean": 0.1833,
+          "min": 0.1833,
+          "max": 0.1833,
           "values": [
-            0.1824,
-            0.1824,
-            0.1824
+            0.1833,
+            0.1833,
+            0.1833
           ],
           "n": 3
         },
         "calibration.brier": {
-          "mean": 0.1175,
-          "min": 0.1175,
-          "max": 0.1175,
+          "mean": 0.1191,
+          "min": 0.1191,
+          "max": 0.1191,
           "values": [
-            0.1175,
-            0.1175,
-            0.1175
+            0.1191,
+            0.1191,
+            0.1191
           ],
           "n": 3
         },
@@ -5555,13 +5521,13 @@
           "n": 3
         },
         "hidden_by_gate": {
-          "mean": 1,
-          "min": 1,
-          "max": 1,
+          "mean": 0,
+          "min": 0,
+          "max": 0,
           "values": [
-            1,
-            1,
-            1
+            0,
+            0,
+            0
           ],
           "n": 3
         }
