@@ -72,16 +72,26 @@ export function MoveCard({ move, onReview, busy, focused, compact, fresh }: { mo
       {move.gate.evidence_gate === "downgraded" && !compact ? (
         <p className="mt-1.5 text-xs text-evidence">Downgraded: {move.gate.evidence_gate_reasons?.join("; ") || "no official-site change cited"}. Treat as a third-party signal until confirmed.</p>
       ) : null}
-      {!compact && move.evidence.length ? (
+      {!compact && move.evidence.length ? (() => {
+        const seen = new Set<string>();
+        const distinct = move.evidence.filter((e) => {
+          const k = `${e.excerpt}|${e.url ?? ""}`;
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        });
+        const merged = move.evidence.length - distinct.length;
+        return (
         <>
-          <p className="mt-3 label-code">Observed evidence · showing {Math.min(2, move.evidence.length)} of {move.evidence.length} stored excerpt{move.evidence.length === 1 ? "" : "s"}</p>
+          <p className="mt-3 label-code">Observed evidence · showing {Math.min(2, distinct.length)} of {distinct.length} distinct excerpt{distinct.length === 1 ? "" : "s"}{merged > 0 ? ` · ${merged} identical record${merged === 1 ? "" : "s"} merged` : ""}</p>
           <div className="mt-2 grid gap-2 md:grid-cols-2">
-            {move.evidence.slice(0, 2).map((e) => (
+            {distinct.slice(0, 2).map((e) => (
               <EvidenceClipping key={e.id} excerpt={e.excerpt} url={e.url ? host(e.url) : e.kind} href={e.url ?? undefined} fetchedAt={`${fmtDate(e.ts)} · rel ${e.reliability.toFixed(2)}`} />
             ))}
           </div>
         </>
-      ) : !compact ? <p className="mt-3 text-xs text-ink-muted">No stored evidence is attached to this move, so nothing observed supports it yet.</p> : null}
+        );
+      })() : !compact ? <p className="mt-3 text-xs text-ink-muted">No stored evidence is attached to this move, so nothing observed supports it yet.</p> : null}
       {onReview && pending ? (
         <div className="mt-3 flex gap-2">
           <Button size="sm" variant="primary" busy={busy} onClick={() => onReview("confirm")} kbd="C"><Check /> Confirm</Button>
