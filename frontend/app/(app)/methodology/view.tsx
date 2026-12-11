@@ -16,6 +16,9 @@ const FINDINGS: [string, string][] = [
   ["F8", "On these fixtures the rule engine beats the LLM proposer on moves (F1 1.0 vs 0.889). The gate produced no false positives."],
   ["F9", "Confidence weights were constrained (each ≥ 0.1) after unconstrained tuning collapsed onto one signal."],
   ["F10", "The cleaner keeps in-paragraph line breaks, so a re-wrap changes the hash and costs a model call. Left unfixed to keep the blind numbers valid."],
+  ["F11", "Runs locally as one API process (start.cmd). SQLite by default; Postgres works via DATABASE_URL. Schedules persist in the database and survive restarts; the write rate limit is in memory. Docker and schema migrations were left out on purpose."],
+  ["F12", "Sites that block bots (403 or a challenge page) are marked blocked_by_site and never bypassed; use the browser-capture extension. Search engines, LinkedIn, G2, Glassdoor and Crunchbase are not scraped."],
+  ["F13", "Fields added in prompt p4 / schema s3 (integrations, customers, compliance, trial terms, custom watches) are tested on tuning fixtures only, and the PDF path on a public form, not a real price sheet."],
 ];
 
 export default function MethodologyView() {
@@ -83,7 +86,7 @@ export default function MethodologyView() {
             <li>• Normalise whitespace inside paragraphs (F10), validated on a new blind set.</li>
             <li>• An independent entity-resolution test on real feeds (F7).</li>
             <li>• Re-run on the full Gemini flash models when they are available.</li>
-            <li>• Postgres for multi-user teams. The store is already SQLAlchemy and Postgres-ready.</li>
+            <li>• Hosted multi-user deployment (containers, migrations, login). Postgres already works via DATABASE_URL.</li>
             <li>• Learn significance from confirm/reject history.</li>
             <li>• More sources through the pluggable connector interface.</li>
           </ul>

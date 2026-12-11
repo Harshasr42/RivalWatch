@@ -102,6 +102,16 @@ Open **[http://localhost:3000](http://localhost:3000)** in your browser.
 
 ---
 
+## Running in Production (Local, Single Machine)
+RivalWatch is built to run on one machine. Docker and database migrations were left out on purpose.
+- **Faster UI:** `start.cmd` uses `next dev`. For daily use, build once and serve the optimised app:
+  `cd frontend && npm run build && npm start`. Pages respond about 3x faster (~60 ms vs ~200 ms).
+- **Database:** SQLite in `data/` by default. Set `DATABASE_URL` for Postgres.
+- **Schedules** are stored in the database, so they survive a restart. A run missed while the app was off runs once on start.
+- **Safety:** `ALLOWED_ORIGINS` (CORS), `API_TOKEN` (whole API), and `RATE_LIMIT_PER_MIN` (writes per IP per minute, default 120, `0` turns it off).
+- **Health:** `GET /health` returns 503 if the database is unreachable.
+- **CI:** `.github/workflows/ci.yml` runs pytest, ruff, tsc, eslint and `next build` on every push.
+
 ## Using the One-Click Browser Capture Extension
 
 1. Open Chrome and navigate to `chrome://extensions/`.

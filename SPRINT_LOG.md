@@ -256,3 +256,16 @@ horizontal overflow at 360 px from unbroken mono tokens (fixed with `overflow-wr
 **Skills invoked (Sprint 3)**: taste-skill (design-taste-frontend: palette and type dealt), designlang:extract (posthog.com, density only), dataviz (palette validator script),
 gsap-react, gsap-scrolltrigger, gsap-timeline, gsap-performance, React Bits (shadcn registry: DecryptedText, CountUp), transitions-dev, transitions-polish, playwright-cli (all screenshots and interaction checks).
 The impeccable design hook ran automatically on every edit. impeccable critique/audit/polish is planned for Sprint 4.
+
+## Phase 3: production-ready, quality pass, evaluation (2026-12-11)
+- **Kept lean (user decision):** no Docker, no Alembic, no e2e harness. The app runs locally via `start.cmd`.
+- **Added:** scheduler jobs persist in the app DB (APScheduler SQLAlchemy job store), so restarts keep next-run times and pending retries, and missed runs fire once.
+  Also: a per-IP write rate limit (`RATE_LIMIT_PER_MIN`), a DB check in `/health`, and GitHub Actions CI (pytest, ruff, tsc, eslint, next build).
+- **Quality pass:** playwright-cli check of 15 routes, dark and light, at 1280 and 390 px, against the production build: 0 console errors.
+  - Fixed: the Positioning price-ladder labels overflowed the page (edge labels are now anchored inside the track, and the ladder scrolls within its panel on narrow screens).
+  - Keyboard: every control shows focus, and Ctrl+K navigates.
+  - The custom-watch editor was checked end to end: add with Enter, saved to the API, removed.
+- **Speed:** API reads take 3–40 ms. Pages take ~60 ms on the production build and ~200 ms on `next dev`.
+- **Tests:** 183 backend tests pass and ruff is clean. tsc, eslint and the build are clean.
+- **Evaluation:** waiting for the team to sign GROUND_TRUTH_REVIEW.md. After that: `python -m evaluation.evaluate` and `python -m evaluation.run_benchmark --provider gemini` from the repo root on p4/s3.
+- **Limitations recorded** on the Methodology page (F11–F13).
