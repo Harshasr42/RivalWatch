@@ -24,6 +24,18 @@ def test_keyword_mode_without_key(world):
         assert miss["answer"] == ask.NO_EVIDENCE and miss["citations"] == []
 
 
+def test_reindex_drops_evidence_of_deleted_companies(world):
+    st, sessions, ids = world
+    with sessions() as s:
+        ask.reindex(s, None)
+        s.delete(s.get(store.Company, ids["ledgerly"]))
+        s.commit()
+        r = ask.reindex(s, None)
+        assert r["removed"] > 0
+        left = s.scalars(select(store.EvidenceChunk.company_id)).all()
+        assert ids["ledgerly"] not in left
+
+
 def test_reindex_dedupes_duplicate_profile_items(world):
     """A profile listing the same plan twice yields one key twice; the batch insert must not hit UNIQUE(key)."""
     _, sessions, _ = world

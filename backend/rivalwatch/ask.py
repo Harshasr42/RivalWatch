@@ -9,7 +9,7 @@ import re
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -93,10 +93,15 @@ def _chunks(s: Session) -> list[dict]:
 
 
 def reindex(s: Session, llm: LLM | None) -> dict:
-    have = set(s.scalars(select(store.EvidenceChunk.key)))
+    have = dict(s.execute(select(store.EvidenceChunk.key, store.EvidenceChunk.id)).all())
+    current = {c["key"]: c for c in _chunks(s)}
+    # the index mirrors stored evidence: rows of deleted companies, pages or snapshots must never be cited again
+    stale = [i for k, i in have.items() if k not in current]
+    for i in range(0, len(stale), 500):
+        s.execute(delete(store.EvidenceChunk).where(store.EvidenceChunk.id.in_(stale[i:i + 500])))
     # one profile can list the same item twice (same key): dedupe, and let a concurrent reindex win the race.
     # DO NOTHING, not UPDATE: the key hashes the text, so an existing row is identical and may already be embedded.
-    new = list({c["key"]: c for c in _chunks(s) if c["key"] not in have}.values())
+    new = [c for k, c in current.items() if k not in have]
     insert = postgresql.insert if s.get_bind().dialect.name == "postgresql" else sqlite.insert
     added = 0
     for i in range(0, len(new), 500):  # stay under SQLite's bound-parameter limit
@@ -117,7 +122,7 @@ def reindex(s: Session, llm: LLM | None) -> dict:
                 embedded += 1
     s.commit()
     total = len(list(s.scalars(select(store.EvidenceChunk.id))))
-    return {"added": added, "embedded": embedded, "total": total, "embed_error": error}
+    return {"added": added, "removed": len(stale), "embedded": embedded, "total": total, "embed_error": error}
 
 
 def _terms(t: str) -> set[str]:
