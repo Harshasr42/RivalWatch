@@ -104,3 +104,17 @@ def test_open_roles_from_one_sentence_stay_separate():
     new = P(open_roles=[{"title": "Engineer", "evidence": line}, {"title": "Designer", "evidence": line}])
     changes = ChangeDetector("rule").detect(old, new)
     assert len(changes) == 2 and all(c.change_type == ADDED for c in changes)
+
+
+def test_partial_capture_does_not_create_added_or_removed_changes():
+    from rivalwatch.change_detector import Change, drop_partial_capture_artifacts
+
+    changes = [Change("features", ADDED, "bags", None, "bags", None, "bags"),
+               Change("features", REMOVED, "old", "old", None, "old", None),
+               Change("features", MODIFIED, "x", "a", "b", "a", "b")]
+    kept, dropped = drop_partial_capture_artifacts(changes, 1600, 9000)  # old capture is a fraction of the new one
+    assert dropped == 1 and [c.change_type for c in kept] == [REMOVED, MODIFIED]
+    kept, dropped = drop_partial_capture_artifacts(changes, 9000, 1600)  # the new capture is the partial one
+    assert dropped == 1 and [c.change_type for c in kept] == [ADDED, MODIFIED]
+    kept, dropped = drop_partial_capture_artifacts(changes, 5000, 6000)  # similar sizes: nothing dropped
+    assert dropped == 0 and len(kept) == 3

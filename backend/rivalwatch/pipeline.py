@@ -20,7 +20,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from . import store
-from .change_detector import MEANINGFUL, NO_CHANGE, ChangeDetector, conf_key, review_routing
+from .change_detector import (
+    MEANINGFUL,
+    NO_CHANGE,
+    Change,
+    ChangeDetector,
+    conf_key,
+    drop_partial_capture_artifacts,
+    review_routing,
+)
 from .cleaner import clean
 from .collector import Collector, PoliteDelay, RobotsPolicy
 from .confidence import profile_confidence
@@ -434,7 +442,7 @@ class Pipeline:
         outcome = PageOutcome(page_id, PageStatus.OK, model_called=ex.attempts > 0)
         if prev:  # detect first (may call the embedder), then write snapshot + changes together
             det, changes, conf_by = self._detect_changes(run_id, page_id, prev, ex.profile, conf, params, watches,
-                                                         common.get("source_type") or "web_page")
+                                                         common.get("source_type") or "web_page", len(common["text"]))
             out = done(snap, outcome, lambda s, new: self._write_changes(s, det, changes, conf_by, page_id, prev, new,
                                                                          params))
             self._log_changes(run_id, page_id, changes)
@@ -449,13 +457,19 @@ class Pipeline:
         return ChangeDetector(params.mode, embed, params.reworded_threshold, params.pair_threshold)
 
     def _detect_changes(self, run_id: int, page_id: int, prev: store.Snapshot, new_profile: Profile, conf: list[dict],
-                        params: RunParams, watches: list[str] | None, source_type: str):
+                        params: RunParams, watches: list[str] | None, source_type: str, new_len: int):
         det = self.detector(params)
         old = Profile.model_validate(prev.profile)
         asked = {norm(q) for q in watches or []}  # a question the user deleted is not a "Removed" change
         old.watches = [w for w in old.watches if norm(w.question) in asked]
         conf_by = {(c["field"], c["key"]): c["score"] for c in conf}
         changes = det.detect(old, new_profile, source_type, conf_by)
+        changes, dropped = drop_partial_capture_artifacts(changes, len(prev.text or ""), new_len)
+        if dropped:
+            self.log(run_id, f"previous capture is much shorter: {dropped} change(s) skipped; this run's capture is the "
+                             "new baseline for the next comparison", level="warn", page_id=page_id, step="compare")
+        if not changes:
+            changes = det.annotate([Change("*", NO_CHANGE, "*", detail="partial capture; nothing compared")], source_type)
         if det.semantic_error:
             self.log(run_id, f"semantic layer unavailable, rule-only used: {det.semantic_error}", level="warn",
                      page_id=page_id, step="compare")
