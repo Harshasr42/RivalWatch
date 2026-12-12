@@ -9,7 +9,7 @@ import re
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -40,7 +40,8 @@ class AnswerOut(BaseModel):
 
 PROMPT = """Answer the question using ONLY the evidence excerpts below. Each excerpt has an id, a trust level, a source
 type and a date. Trust "official" = verified on the competitor's own website (a stored snapshot or a detected change);
-"third-party" = news / social / other sites, NOT verified on the official site.
+"third-party" = news / social / other sites, NOT verified on the official site; "workspace" = facts about the companies
+and suggested competitors in this RivalWatch workspace (which exist, schedule, pages, last run, status).
 - Put the id of each excerpt you rely on inline, right after the sentence it supports, e.g. "... per month [K12]."
   and list every id you used in "citations".
 - Prefer official evidence. When a statement rests only on third-party evidence, say it was reported by a third party.
@@ -89,6 +90,32 @@ def _chunks(s: Session) -> list[dict]:
         text = f"{names.get(x.company_id, '?')} - {x.publisher or x.source}: {x.title}. {x.summary or ''}".strip()
         out.append({"company_id": x.company_id, "source_type": "external", "source_id": x.id, "field": x.event_type,
                     "text": text, "url": x.url, "ts": x.published_at, "key": _key("x", x.id, text)})
+    out.extend(_workspace_chunks(s))
+    return out
+
+
+def _workspace_chunks(s: Session) -> list[dict]:
+    """Per-competitor summary card (rebuilt from the database on every reindex, so it never goes stale) and one card per
+    suggested competitor. Deterministic: no LLM wording, so every claim is a stored fact."""
+    out = []
+    for c in s.scalars(select(store.Company)):
+        pages = list(s.scalars(select(store.Page).where(store.Page.company_id == c.id)))
+        tracked = sum(1 for p in pages if p.tracked)
+        last = s.scalars(select(store.Run).where(store.Run.company_id == c.id).order_by(store.Run.id.desc()).limit(1)).first()
+        n, latest = s.execute(select(func.count(store.Change.id), func.max(store.Change.created_at))
+                              .join(store.Page, store.Change.page_id == store.Page.id)
+                              .where(store.Page.company_id == c.id, store.Change.review_status != "rejected")).one()
+        role = "your own company (baseline)" if c.is_baseline else "a monitored competitor"
+        run = f"last run {last.started_at.date().isoformat()} ({last.status})" if last else "no runs yet"
+        changes = f"{n} detected changes" + (f", latest {latest.date().isoformat()}" if latest else "")
+        text = (f"{c.name} is {role}, website {c.base_url}; schedule {c.schedule}; {tracked} of {len(pages)} pages "
+                f"tracked; {run}; {changes}.")
+        out.append({"company_id": c.id, "source_type": "workspace", "source_id": c.id, "field": "company", "text": text,
+                    "url": c.base_url, "ts": last.started_at if last else c.created_at, "key": _key("w", c.id, text)})
+    for g in s.scalars(select(store.CompetitorSuggestion)):
+        text = f"{g.name} is a suggested competitor (status {g.status}), website {g.url}: {g.reason}"
+        out.append({"company_id": None, "source_type": "workspace", "source_id": g.id, "field": "suggestion", "text": text,
+                    "url": g.url, "ts": g.created_at, "key": _key("g", g.id, g.status, text)})
     return out
 
 
@@ -110,6 +137,7 @@ def reindex(s: Session, llm: LLM | None) -> dict:
     embedded, error = 0, None
     if llm is not None:
         todo = list(s.scalars(select(store.EvidenceChunk).where(
+            store.EvidenceChunk.source_type != "workspace",  # always shown, never scored: no embedding needed
             (store.EvidenceChunk.embedding.is_(None)) | (store.EvidenceChunk.embed_model_id != llm.embed_model_id))))
         for i in range(0, len(todo), 100):
             batch = todo[i:i + 100]
@@ -129,8 +157,27 @@ def _terms(t: str) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9]+", t.lower()) if w not in STOP and len(w) > 1}
 
 
+WORKSPACE_INTENT = re.compile(r"\b(which|what|list|all|how many|compan\w*|competitors?|rivals?|suggest\w*|potential|"
+                              r"schedul\w*|track\w*|monitor\w*|last run|overview|summar\w*|pages?|our|my|we|us|"
+                              r"website|site|baseline|product|you|your)\b", re.I)
+
+
+def _workspace_hits(s: Session, question: str, company_id: int | None) -> list[tuple[float, store.EvidenceChunk]]:
+    """Workspace cards (not scored) for questions about the workspace: which competitors exist, their status, schedule,
+    last run, or a company named in the question / selected in the UI."""
+    q = select(store.EvidenceChunk).where(store.EvidenceChunk.source_type == "workspace")
+    if company_id:
+        q = q.where(store.EvidenceChunk.company_id == company_id)
+    cards = list(s.scalars(q.order_by(store.EvidenceChunk.id)))
+    if company_id or WORKSPACE_INTENT.search(question):
+        return [(1.0, c) for c in cards]
+    ql = question.lower()
+    named = [c for c in cards if c.company_id and (s.get(store.Company, c.company_id).name or "").lower() in ql]
+    return [(1.0, c) for c in named]
+
+
 def retrieve(s: Session, llm: LLM | None, question: str, company_id: int | None, k: int = 8) -> tuple[list, str, str | None]:
-    q = select(store.EvidenceChunk)
+    q = select(store.EvidenceChunk).where(store.EvidenceChunk.source_type != "workspace")
     if company_id:
         q = q.where(store.EvidenceChunk.company_id == company_id)
     chunks = list(s.scalars(q))
@@ -152,6 +199,8 @@ def _label(s: Session, c: store.EvidenceChunk) -> str:
     """Human citation label: [Company Pricing, YYYY-MM-DD] (official) or [Company via Publisher, YYYY-MM-DD]."""
     co = s.get(store.Company, c.company_id) if c.company_id else None
     name, day = (co.name if co else "?"), (c.ts.date().isoformat() if c.ts else "undated")
+    if c.source_type == "workspace":
+        return f"[RivalWatch suggestions, {day}]" if c.field == "suggestion" else f"[{name} workspace, {day}]"
     if c.source_type in OFFICIAL_TYPES:
         src = s.get(store.Snapshot if c.source_type == "snapshot" else store.Change, c.source_id)
         page = s.get(store.Page, src.page_id) if src else None
@@ -161,10 +210,14 @@ def _label(s: Session, c: store.EvidenceChunk) -> str:
 
 
 def cite(s: Session, sc: float, c: store.EvidenceChunk) -> dict:
-    official = c.source_type in OFFICIAL_TYPES
+    trusted = c.source_type in OFFICIAL_TYPES or c.source_type == "workspace"  # workspace = the user's own stored data
     return {"id": f"K{c.id}", "score": sc, "source_type": c.source_type, "source_id": c.source_id,
             "company_id": c.company_id, "text": c.text, "url": c.url, "date": c.ts.isoformat() if c.ts else None,
-            "label": _label(s, c), "verification": "verified" if official else "downgraded", "third_party": not official}
+            "label": _label(s, c), "verification": "verified" if trusted else "downgraded", "third_party": not trusted}
+
+
+def trust(c: store.EvidenceChunk) -> str:
+    return "workspace" if c.source_type == "workspace" else "official" if c.source_type in OFFICIAL_TYPES else "third-party"
 
 
 def _evidence_level(cits: list[dict]) -> str:
@@ -180,6 +233,7 @@ def ask(s: Session, llm: LLM | None, question: str, company_id: int | None = Non
         return {"question": question, "retrieval": "none", "retrieval_note": None, "answer": GREETING_REPLY,
                 "grounded": False, "insufficient_evidence": False, "citations": []}
     hits, mode, err = retrieve(s, llm, question, company_id)
+    hits = _workspace_hits(s, question, company_id) + hits
     base = {"question": question, "retrieval": mode, "retrieval_note": err}
     if not hits:
         return {**base, "answer": NO_EVIDENCE, "grounded": False, "insufficient_evidence": True, "citations": []}
@@ -187,7 +241,7 @@ def ask(s: Session, llm: LLM | None, question: str, company_id: int | None = Non
         return {**base, "answer": None, "grounded": False, "citations": [cite(s, sc, c) for sc, c in hits[:3]],
                 "setup_hint": "Add GEMINI_API_KEY for written answers; the closest stored evidence is shown instead."}
     ids = {f"K{c.id}": (sc, c) for sc, c in hits}
-    ev = "\n".join(f"[K{c.id}] ({'official' if c.source_type in OFFICIAL_TYPES else 'third-party'}, {c.source_type}, "
+    ev = "\n".join(f"[K{c.id}] ({trust(c)}, {c.source_type}, "
                    f"{c.ts.date() if c.ts else 'undated'}, {c.url}) {c.text}" for _, c in hits)
 
     def check(v: AnswerOut) -> str | None:

@@ -354,6 +354,18 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
         s.commit()
         monitor.sync() if start_scheduler else None
 
+    @app.post("/competitors/suggestions/{sid}")
+    def decide_suggestion(sid: int, body: competitor_discovery.Decision, s: Session = Depends(db)):
+        sug = competitor_discovery.decide(s, sid, body.action)
+        if body.action == "approve" and spaces.active == "real":
+            # Approval = the human decision: discover the competitor's sources and track them so extraction runs.
+            _discover_sources(s, get_or_404(s, store.Company, sug.company_id))
+            for p in s.scalars(select(store.Page).where(store.Page.company_id == sug.company_id, store.Page.tracked.is_(False))):
+                p.tracked = True
+            s.commit()
+            monitor.sync() if start_scheduler else None
+        return row(sug)
+
     @app.post("/companies/{cid}/discover")
     def discover_pages(cid: int, s: Session = Depends(db)):
         real_only("Page discovery (network)")

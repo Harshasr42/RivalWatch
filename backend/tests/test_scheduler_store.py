@@ -48,3 +48,54 @@ def test_scheduler_sync_and_backoff_retry(settings):
         assert not [j for j in m.jobs() if j["id"].startswith("company-")]
     finally:
         m.shutdown()
+
+
+def test_catch_up_runs_only_overdue_companies(settings):
+    from datetime import UTC, datetime, timedelta
+
+    sessions = store.make_session_factory(settings.db_url)
+    now = datetime.now(UTC)
+    with sessions() as s:
+        old = store.Company(name="Old", base_url="https://old", schedule="weekly")
+        fresh = store.Company(name="Fresh", base_url="https://fresh", schedule="weekly")
+        s.add_all([old, fresh])
+        s.flush()
+        for c, days in ((old, 10), (fresh, 1)):
+            s.add(store.Page(company_id=c.id, url=f"{c.base_url}/pricing", kind="pricing", tracked=True))
+            s.add(store.Run(company_id=c.id, status="done", started_at=now - timedelta(days=days)))
+        s.commit()
+        old_id, fresh_id = old.id, fresh.id
+    m = Monitor(Pipeline(settings, sessions, None))
+    m.scheduler.start(paused=True)
+    try:
+        m._catch_up()
+        assert m.scheduler.get_job(f"catchup-{old_id}") is not None
+        assert m.scheduler.get_job(f"catchup-{fresh_id}") is None
+    finally:
+        m.shutdown()
+
+
+def test_same_change_is_not_recorded_again_on_a_later_run(settings):
+    from types import SimpleNamespace
+
+    from sqlalchemy import select
+
+    from rivalwatch.change_detector import ADDED, ChangeDetector
+    from rivalwatch.change_detector import Change as Ch
+
+    sessions = store.make_session_factory(settings.db_url)
+    with sessions() as s:
+        c = store.Company(name="A", base_url="https://a")
+        s.add(c)
+        s.flush()
+        p = store.Page(company_id=c.id, url="https://a/features", kind="features", tracked=True)
+        s.add(p)
+        s.flush()
+        snaps = [store.Snapshot(page_id=p.id, url=p.url, status="ok") for _ in range(2)]
+        s.add_all(snaps)
+        s.flush()
+        change = [Ch("features", ADDED, "bags", None, "bags", None, "bags, apparel")]
+        det, params = ChangeDetector("rule"), SimpleNamespace(low_confidence_threshold=0.5)
+        Pipeline._write_changes(s, det, change, {}, p.id, snaps[0], snaps[1], params)
+        Pipeline._write_changes(s, det, change, {}, p.id, snaps[0], snaps[1], params)  # the next run reports it again
+        assert len(s.scalars(select(store.Change).where(store.Change.page_id == p.id)).all()) == 1

@@ -20,7 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from . import store
-from .change_detector import MEANINGFUL, ChangeDetector, conf_key, review_routing
+from .change_detector import MEANINGFUL, NO_CHANGE, ChangeDetector, conf_key, review_routing
 from .cleaner import clean
 from .collector import Collector, PoliteDelay, RobotsPolicy
 from .confidence import profile_confidence
@@ -465,13 +465,24 @@ class Pipeline:
     def _write_changes(s: Session, det: ChangeDetector, changes: list, conf_by: dict, page_id: int,
                        prev: store.Snapshot, snap: store.Snapshot, params: RunParams) -> list[int]:
         rows = []
+        # the same meaningful change must not reappear on later runs (the extractor may phrase an item differently):
+        # a change already recorded for this page, whatever its review status, is not recorded again
+        seen = {(f, t, k, o, n) for f, t, k, o, n in s.execute(select(store.Change.field, store.Change.change_type,
+                                                                     store.Change.item_key, store.Change.old_value,
+                                                                     store.Change.new_value)
+                                                               .where(store.Change.page_id == page_id))}
         for ch in changes:
+            d = ch.to_dict()
+            ident = (d["field"], d["change_type"], d["item_key"], d["old_value"], d["new_value"])
+            if d["change_type"] != NO_CHANGE and ident in seen:
+                continue
+            seen.add(ident)
             c = conf_by.get(conf_key(ch))
             status, priority = review_routing(ch.field, ch.change_type)
             rows.append(store.Change(page_id=page_id, old_snapshot_id=prev.id, new_snapshot_id=snap.id,
                                      detection_mode=det.mode, confidence=c,
                                      low_confidence=c is not None and c < params.low_confidence_threshold,
-                                     review_status=status, priority=priority, **ch.to_dict()))
+                                     review_status=status, priority=priority, **d))
         s.add_all(rows)
         s.flush()
         return [r.id for r in rows]

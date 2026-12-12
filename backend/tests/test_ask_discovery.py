@@ -116,3 +116,22 @@ def test_discovery_needs_baseline_key_and_network(world, server):
     with sessions() as s:
         assert s.get(store.Company, r["company_id"]).name == "Quillbase"
         assert not s.scalars(select(store.Page).where(store.Page.company_id == r["company_id"])).all()  # not monitored yet
+
+
+def test_ask_always_gets_the_workspace_competitor_cards(world):
+    st, sessions, ids = world
+    seen = []
+
+    def answer(prompt: str) -> str:
+        seen.append(prompt)
+        return json.dumps({"answer": "x", "citations": [], "insufficient_evidence": True})
+
+    llm = FakeLLM(answer)
+    with sessions() as s:
+        s.add(store.CompetitorSuggestion(name="Quillbase", url="https://quillbase.example/", reason="Knowledge base",
+                                         verification={"ok": True}))
+        s.commit()
+        ask.reindex(s, llm)
+        ask.ask(s, llm, "which potential competitors do we have")
+    assert "Quillbase is a suggested competitor (status suggested)" in seen[-1]
+    assert "schedule" in seen[-1] and "pages tracked" in seen[-1]  # company summary cards are in the prompt too

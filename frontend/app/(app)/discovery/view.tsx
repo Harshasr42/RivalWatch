@@ -26,7 +26,7 @@ export default function DiscoveryView() {
     const res = await api.decideSuggestion(s.id, action);
     if (!res.ok) { toast(res.error, "error"); return; }
     if (r.state === "ok") r.setData((xs) => xs.map((x) => (x.id === s.id ? res.data : x)));
-    if (action === "approve") { reloadCompanies(); toast(`${s.name} added to Competitors. Pick its pages to start monitoring.`); } else toast(`${s.name} dismissed`);
+    if (action === "approve") { reloadCompanies(); toast(`${s.name} added to Competitors. Its pages are discovered and monitored automatically.`); } else toast(`${s.name} dismissed`);
   };
   const count = (s: St) => (r.state === "ok" ? r.data.filter((x) => x.status === s).length : undefined);
   return (

@@ -209,3 +209,18 @@ def test_ask_labels_and_verification(world):
         assert "change" in chunks  # detected changes are now retrievable evidence
         cit = ask.cite(s, 1.0, chunks["change"])
         assert re.fullmatch(r"\[\w+ [\w ]+, \d{4}-\d{2}-\d{2}\]", cit["label"]) and cit["verification"] == "verified"
+
+
+def test_approving_a_suggestion_discovers_and_tracks_its_pages(settings):
+    sessions = store.make_session_factory(settings.db_url)
+    with sessions() as s:
+        sug = store.CompetitorSuggestion(name="Rival", url="https://rival.com/", reason="overlaps", verification={"ok": True})
+        s.add(sug)
+        s.commit()
+        sid = sug.id
+    c = TestClient(create_app(settings, start_scheduler=False, use_env_llm=False, discover_sources_fn=fake_discovery))
+    r = c.post(f"/competitors/suggestions/{sid}", json={"action": "approve"}).json()
+    assert r["status"] == "approved" and r["company_id"]
+    pages = c.get(f"/companies/{r['company_id']}").json()["pages"]
+    assert len(pages) == 3 and all(p["tracked"] for p in pages)  # discovered and tracked, so extraction runs
+    assert c.post(f"/competitors/suggestions/{sid}", json={"action": "approve"}).status_code == 409
