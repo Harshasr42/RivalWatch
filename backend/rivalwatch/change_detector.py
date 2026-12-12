@@ -161,6 +161,21 @@ def _merged(field: str, kind: str, prefix: str, group: list[_Item], old: bool) -
     return Change(field, kind, key, None, values, None, group[0].evidence)
 
 
+def drop_partial_capture_artifacts(changes: list[Change], old_len: int, new_len: int,
+                                   ratio: int = 3) -> tuple[list[Change], int]:
+    """A capture much shorter than the other lists only part of the page, so items in the fuller capture are not really
+    Added (or Removed). Drop those; items that matched on both sides (Modified / Reworded) are kept."""
+    drop = set()
+    if old_len * ratio < new_len:
+        drop.add(ADDED)
+    if new_len * ratio < old_len:
+        drop.add(REMOVED)
+    if not drop:
+        return changes, 0
+    kept = [c for c in changes if c.change_type not in drop]
+    return kept, len(changes) - len(kept)
+
+
 class ChangeDetector:
     def __init__(self, mode: str = "hybrid", embed: Embedder | None = None,
                  reworded_threshold: float = 0.88, pair_threshold: float = 0.70):
