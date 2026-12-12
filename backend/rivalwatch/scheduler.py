@@ -55,6 +55,24 @@ class Monitor:
         for job_id, (_fn, every) in self.app_jobs.items():
             self._ensure(job_id, _run_app_job, every, [job_id])
         self.sync()
+        self._catch_up()
+
+    def _catch_up(self) -> None:
+        """Run each scheduled company whose last run is older than its interval (the app was off or asleep for too long
+        for the misfire grace to fire the missed run). Runs once now; the regular schedule resumes after it."""
+        now = datetime.now(UTC)
+        with self.pipeline.sessions() as s:
+            for c in s.scalars(select(store.Company)):
+                if c.schedule not in INTERVALS or not s.scalars(select(store.Page.id).where(
+                        store.Page.company_id == c.id, store.Page.tracked.is_(True))).first():
+                    continue
+                last = s.scalars(select(store.Run.started_at).where(store.Run.company_id == c.id)
+                                 .order_by(store.Run.started_at.desc()).limit(1)).first()
+                if last is not None and last.tzinfo is None:  # SQLite returns naive datetimes
+                    last = last.replace(tzinfo=UTC)
+                if last is None or now - last >= timedelta(**INTERVALS[c.schedule]):
+                    self.scheduler.add_job(_run_company, "date", run_date=now, args=[c.id, 0],
+                                           id=f"catchup-{c.id}", replace_existing=True)
 
     def _ensure(self, job_id: str, func: Callable, every: dict, args: list) -> None:
         """Add or update an interval job; an unchanged persisted job keeps its next run time."""

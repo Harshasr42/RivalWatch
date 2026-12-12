@@ -138,18 +138,18 @@ def list_route(status: str | None = None, s: Session = Depends(db)):
     return [row(x) for x in s.scalars(q)]
 
 
-@router.post("/competitors/suggestions/{sid}")
-def decide_route(sid: int, body: Decision, s: Session = Depends(db)):
+def decide(s: Session, sid: int, action: Literal["approve", "dismiss"]) -> store.CompetitorSuggestion:
+    """Approve creates the competitor company; page discovery and tracking are done by the API layer (api.py)."""
     sug = get_or_404(s, store.CompetitorSuggestion, sid)
-    if body.action == "dismiss":
+    if action == "dismiss":
         sug.status = "dismissed"
     else:
         if sug.status == "approved":
             raise HTTPException(409, "already approved")
         url = sug.verification.get("final_url") or sug.url
-        c = store.Company(name=sug.name, base_url=url.rstrip("/"))
+        c = store.Company(name=sug.name, base_url=url.rstrip("/"), schedule="weekly")  # same default as Add company
         s.add(c)
         s.flush()
         sug.status, sug.company_id = "approved", c.id
     s.commit()
-    return row(sug)
+    return sug
