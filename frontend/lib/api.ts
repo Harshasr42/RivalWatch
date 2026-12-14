@@ -34,7 +34,7 @@ const get = <V>(p: string) => call<V>(p);
 const post = <V>(p: string, json: unknown = {}) => call<V>(p, { method: "POST", json });
 const put = <V>(p: string, json: unknown) => call<V>(p, { method: "PUT", json });
 const patch = <V>(p: string, json: unknown) => call<V>(p, { method: "PATCH", json });
-const del = (p: string) => call<null>(p, { method: "DELETE" });
+const del = <V = null>(p: string) => call<V>(p, { method: "DELETE" });
 const qs = (o: Record<string, string | number | boolean | null | undefined>) => {
   const e = Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== "");
   return e.length ? "?" + new URLSearchParams(e.map(([k, v]) => [k, String(v)])).toString() : "";
@@ -89,6 +89,8 @@ export const api = {
 
   unreadCount: () => get<{ count: number }>(`/alerts/unread-count`),
   alerts: (unread = false) => get<T.Alert[]>(`/alerts${qs({ unread })}`),
+  readAllAlerts: () => post<{ updated: number }>(`/alerts/read-all`),
+  clearReadAlerts: () => del<{ deleted: number }>(`/alerts/read`),
   readAlert: (id: number) => post<T.Alert>(`/alerts/${id}/read`),
   alertRules: () => get<T.AlertRules>("/alert-rules"),
   createRule: (b: Omit<T.AlertRule, "id" | "created_at">) => post<T.AlertRule>("/alert-rules", b),

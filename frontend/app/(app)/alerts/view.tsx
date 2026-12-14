@@ -67,9 +67,15 @@ export default function AlertsView() {
     if (r.ok && alerts.state === "ok") { alerts.setData((xs) => xs.map((a) => (a.id === id ? r.data : a))); reloadAlerts(); }
   };
   const readAll = async () => {
-    if (alerts.state !== "ok") return;
-    await Promise.all(alerts.data.filter((a) => !a.read).map((a) => api.readAlert(a.id)));
-    alerts.reload(); reloadAlerts(); toast("All alerts marked read");
+    const r = await api.readAllAlerts();
+    if (!r.ok) { toast(r.error, "error"); return; }
+    alerts.reload(); reloadAlerts(); toast(`${r.data.updated} alert(s) marked read`);
+  };
+  const clearRead = async () => {
+    if (!confirm("Delete all alerts you have already read? Unread alerts are kept.")) return;
+    const r = await api.clearReadAlerts();
+    if (!r.ok) { toast(r.error, "error"); return; }
+    alerts.reload(); reloadAlerts(); toast(`${r.data.deleted} read alert(s) cleared`);
   };
   const test = async (c: "telegram" | "email") => {
     setTesting(c);
@@ -91,7 +97,7 @@ export default function AlertsView() {
   return (
     <div>
       <PageHeader code="Understand · alerts" title="Alerts" lead="Rules turn moves and changes into alerts. In-app always works; Telegram and email are optional and show a setup hint until configured."
-        actions={tab === "inbox" ? <Button onClick={readAll}><CheckCheck /> Mark all read</Button> : <Button variant="primary" onClick={() => setAdding(true)}><Plus /> New rule</Button>} />
+        actions={tab === "inbox" ? <><Button onClick={readAll}><CheckCheck /> Mark all read</Button><Button onClick={clearRead}><Trash2 /> Clear read</Button></> : <Button variant="primary" onClick={() => setAdding(true)}><Plus /> New rule</Button>} />
       <Tabs label="Alerts" value={tab} onChange={setTab} tabs={[{ key: "inbox", label: "Inbox", count: unreadCount }, { key: "rules", label: "Rules & channels" }]} />
       <div className="mt-5" role="tabpanel">
         {tab === "inbox" ? (

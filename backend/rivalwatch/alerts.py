@@ -11,7 +11,7 @@ from typing import Literal
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from . import store
@@ -233,6 +233,22 @@ def alerts_route(unread: bool = False, limit: int = 100, s: Session = Depends(db
 def unread_count_route(s: Session = Depends(db)):
     """True number of unread alerts: GET /alerts is capped at `limit`, so a count of its rows undercounts."""
     return {"count": s.scalar(select(func.count(store.Alert.id)).where(store.Alert.read.is_(False))) or 0}
+
+
+@router.post("/alerts/read-all")
+def read_all_route(s: Session = Depends(db)):
+    """Mark every unread alert read, not just the newest page the list shows."""
+    n = s.execute(update(store.Alert).where(store.Alert.read.is_(False)).values(read=True)).rowcount
+    s.commit()
+    return {"updated": n}
+
+
+@router.delete("/alerts/read")
+def clear_read_route(s: Session = Depends(db)):
+    """Clear the inbox: delete alerts already read. Unread ones are never deleted."""
+    n = s.execute(delete(store.Alert).where(store.Alert.read.is_(True))).rowcount
+    s.commit()
+    return {"deleted": n}
 
 
 @router.post("/alerts/{aid}/read")

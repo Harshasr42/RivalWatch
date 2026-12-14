@@ -138,3 +138,18 @@ def test_regenerating_a_briefing_for_the_same_period_updates_it(world):
     other = c.post("/briefings", json={"days": 30}).json()  # a different period is a different briefing
     assert other["id"] != a["id"] and len(c.get("/briefings").json()) == 2
     assert c.get("/briefings/latest").json()["id"] == other["id"]
+
+
+def test_clear_read_keeps_unread_and_mark_all_read_covers_every_alert(world):
+    st, sessions, _ = world
+    with sessions() as s:
+        alerts.ensure_default_rules(s)
+        rule = s.scalars(select(store.AlertRule)).first()
+        s.add_all([store.Alert(rule_id=rule.id, title=f"a{i}", body="b", ref_type="change", ref_id=i, read=i % 2 == 0)
+                   for i in range(150)])
+        s.commit()
+    c = TestClient(create_app(st, start_scheduler=False, use_env_llm=False))
+    assert c.delete("/alerts/read").json() == {"deleted": 75}
+    assert c.get("/alerts/unread-count").json()["count"] == 75  # unread alerts survive
+    assert c.post("/alerts/read-all").json() == {"updated": 75}  # beyond the 100-row list cap
+    assert c.get("/alerts/unread-count").json()["count"] == 0
