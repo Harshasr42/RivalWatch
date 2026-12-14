@@ -18,11 +18,11 @@ from dataclasses import asdict, dataclass
 from dataclasses import field as dc_field
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from . import store
-from .change_detector import MEANINGFUL
+from .change_detector import BASELINE_NOTE, MEANINGFUL, norm_tier
 from .schema import Profile
 
 OFFICIAL = 1.0
@@ -115,9 +115,9 @@ def gate_lines(sections: dict[str, list[dict]], pool: list[Ev]) -> tuple[dict[st
 
 def unverified_price_loss():
     """SQL clause: a price that vanished in a low-confidence capture and was not confirmed by a reviewer."""
-    from sqlalchemy import and_
-    return and_(store.Change.low_confidence.is_(True), store.Change.field == "pricing_tiers",
-                store.Change.price_old.is_not(None), store.Change.price_new.is_(None),
+    return and_(or_(and_(store.Change.low_confidence.is_(True), store.Change.field == "pricing_tiers",
+                         store.Change.price_old.is_not(None), store.Change.price_new.is_(None)),
+                    func.coalesce(store.Change.detail, "").like(BASELINE_NOTE[:21] + "%")),  # vs a summary: unverified
                 store.Change.review_status != "confirmed")
 
 
@@ -134,7 +134,15 @@ def change_evidence(s: Session, company_id: int, since: datetime | None = None,
     if until:
         q = q.where(store.Snapshot.fetched_at <= until)
     out = []
+    latest: dict[int, set[str]] = {}  # page id -> tiers its newest snapshot still lists
     for c, p, snap in s.execute(q):
+        if c.field == "pricing_tiers" and c.change_type == "Removed":  # contradicted by the current capture: not a fact
+            if p.id not in latest:
+                cur = store.latest_profile_snapshot(s, p.id)
+                tiers = ((cur.profile if cur else None) or {}).get("pricing_tiers") or []
+                latest[p.id] = {norm_tier(t.get("name") or "") for t in tiers}
+            if norm_tier(c.item_key) in latest[p.id]:
+                continue
         if c.field == "pricing_tiers" and c.price_old is not None and c.price_new is not None:
             pct = f" ({c.price_pct:+.1f}%)" if c.price_pct is not None else ""  # some stored changes have no percentage
             what = f"{c.item_key} price {c.price_old:g} -> {c.price_new:g}{pct}"

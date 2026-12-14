@@ -435,7 +435,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
     @app.get("/runs/{rid}/events")
     async def run_events(rid: int):
         async def gen():
-            idx = 0
+            idx = polls = 0
             while True:
                 evs, finished = ctx.pipeline.bus.since(rid, idx)
                 for ev in evs:
@@ -452,8 +452,17 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
                                 yield {"event": "progress", "data": json.dumps(row(e))}
                             yield {"event": "done", "data": "{}"}
                             return
+                elif not finished:  # the bus can miss the end of a run (restart, lost thread): the database decides
+                    polls += 1
+                    if polls % 17 == 0:
+                        with ctx.sessions()() as s:
+                            r = s.get(store.Run, rid)
+                            if r is not None and r.status != "running":
+                                yield {"event": "done", "data": "{}"}
+                                return
                 await asyncio.sleep(0.3)
-        return EventSourceResponse(gen())
+        # no-transform / no buffering: a proxy that batches the stream makes a finished run look stuck
+        return EventSourceResponse(gen(), headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})
 
     @app.get("/runlog")
     def runlog(run_id: int | None = None, limit: int = Query(200, le=2000), s: Session = Depends(db)):

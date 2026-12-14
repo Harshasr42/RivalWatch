@@ -212,9 +212,17 @@ def _label(s: Session, c: store.EvidenceChunk) -> str:
 
 def cite(s: Session, sc: float, c: store.EvidenceChunk) -> dict:
     trusted = c.source_type in OFFICIAL_TYPES or c.source_type == "workspace"  # workspace = the user's own stored data
+    old = _superseded(s, c)  # a capture that a newer one replaced is history, not the current state of the page
     return {"id": f"K{c.id}", "score": sc, "source_type": c.source_type, "source_id": c.source_id,
             "company_id": c.company_id, "text": c.text, "url": c.url, "date": c.ts.isoformat() if c.ts else None,
-            "label": _label(s, c), "verification": "verified" if trusted else "downgraded", "third_party": not trusted}
+            "label": _label(s, c), "verification": "verified" if trusted and not old else "downgraded",
+            "third_party": not trusted, "superseded": old}
+
+
+def _superseded(s: Session, c: store.EvidenceChunk) -> bool:
+    snap = s.get(store.Snapshot, c.source_id) if c.source_type == "snapshot" else None
+    newest = store.latest_profile_snapshot(s, snap.page_id) if snap else None
+    return bool(newest and newest.id != snap.id)
 
 
 def trust(c: store.EvidenceChunk) -> str:

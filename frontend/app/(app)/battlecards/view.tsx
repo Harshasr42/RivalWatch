@@ -31,7 +31,7 @@ function Card({ card, onSaved, onRebuild, building }: { card: Battlecard; onSave
     <div>
       {card.staleness?.stale ? (
         <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-evidence/60 bg-evidence/10 px-4 py-3 text-sm">
-          <span className="min-w-0 flex-1"><strong>Outdated.</strong> This card cites evidence that is no longer current, so some claims may be wrong: {card.staleness.refs.map((r) => `${r} (${card.staleness!.reasons[r]})`).join("; ")}.</span>
+          <span className="min-w-0 flex-1"><strong>Outdated.</strong> Do not use this card as current. {card.staleness.refs.length ? `It cites evidence that is no longer current: ${card.staleness.refs.map((r) => `${r} (${card.staleness!.reasons[r]})`).join("; ")}. ` : ""}{card.staleness.newer_evidence?.length ? `${card.staleness.newer_evidence.length} page capture(s) were taken after it was built (${[...new Set(card.staleness.newer_evidence.map((e) => e.kind))].join(", ")}), so claims such as pricing may be wrong.` : ""} The PDF export carries this warning too.</span>
           <Button size="sm" variant="primary" busy={building} onClick={onRebuild}><RefreshCw /> Rebuild now</Button>
         </div>
       ) : null}
@@ -92,7 +92,7 @@ function CardFor({ cid }: { cid: number }) {
   return (
     <div>
       <Card key={r.data.id + (r.data.updated_at ?? "")} card={r.data} onSaved={() => r.reload()} onRebuild={build} building={building} />
-      <div className="mt-4"><Button size="sm" variant="ghost" busy={building} onClick={build}><RefreshCw /> Rebuild from latest evidence</Button></div>
+      {r.data.staleness?.stale ? null : <div className="mt-4"><Button size="sm" variant="ghost" busy={building} onClick={build}><RefreshCw /> Rebuild from latest evidence</Button></div>}
     </div>
   );
 }

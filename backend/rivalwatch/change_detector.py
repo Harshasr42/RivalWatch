@@ -165,6 +165,34 @@ PARTIAL_SHARE = 0.75  # a copy below 75% of the other one's length is partial ..
 PARTIAL_GAP = 2000  # ... but only when at least 2,000 characters are missing, so one new job on a short page still counts
 
 
+def norm_tier(name: str) -> str:
+    """Tier identity: "Free plan" and "Free" are the same tier (a manual summary and a pricing page name them differently)."""
+    return re.sub(r"\s+(plan|tier|package)$", "", norm(name)).strip()
+
+
+BASELINE_NOTE = "insufficient baseline: the previous copy was a short summary, not a full capture; comparison unverified"
+
+
+def insufficient_baseline(prev_len: int, new_len: int, prev_source: str | None) -> bool:
+    """The previous copy cannot support claims that something disappeared or changed: a manual / browser capture (often
+    a hand-written summary) at under half the size of this full capture. Collected pages are never judged by size alone:
+    a small page that gains a job listing is a real change (larger-gap partials are handled by is_partial)."""
+    return str(prev_source) == "user_snapshot" and prev_len < new_len * 0.5
+
+
+def apply_baseline_limit(changes: list[Change], conf_by: dict) -> list[Change]:
+    """Drop Removed (absence from a full page proves nothing about a summary); keep the rest as unverified, with no
+    alert-worthy severity, so the current extracted values stand but nothing is claimed as a change."""
+    kept = [c for c in changes if c.change_type != REMOVED]
+    for c in kept:
+        if c.change_type in MEANINGFUL:
+            c.detail = f"{BASELINE_NOTE}; {c.detail}" if c.detail else BASELINE_NOTE
+            c.impact_severity = "low"
+            c.confidence_score = min(c.confidence_score if c.confidence_score is not None else 1.0, UNVERIFIED_CAP)
+            conf_by[conf_key(c)] = min(conf_by.get(conf_key(c), 1.0), UNVERIFIED_CAP)
+    return kept
+
+
 def is_partial(short_len: int, long_len: int) -> bool:
     return short_len < long_len * PARTIAL_SHARE and long_len - short_len >= PARTIAL_GAP
 
@@ -320,8 +348,8 @@ class ChangeDetector:
 
     def _tiers(self, old: Profile, new: Profile) -> list[Change]:
         out: list[Change] = []
-        new_by = {norm(t.name): t for t in new.pricing_tiers}
-        old_by = {norm(t.name): t for t in old.pricing_tiers}
+        new_by = {norm_tier(t.name): t for t in new.pricing_tiers}
+        old_by = {norm_tier(t.name): t for t in old.pricing_tiers}
         for k, o in old_by.items():
             n = new_by.get(k)
             if n is None:

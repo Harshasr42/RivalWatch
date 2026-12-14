@@ -120,7 +120,7 @@ export type BattleSection = "targets" | "strengths" | "weaknesses" | "pricing" |
 export type Battlecard = {
   id: number; company_id: number; created_at: string; updated_at: string | null; source: string; model_id: string | null; edited: boolean;
   content: { company: string; baseline: string; sections: Record<BattleSection, CitedLine[]>; evidence: Record<string, EvidenceRef> };
-  staleness?: { stale: boolean; refs: string[]; reasons: Record<string, string> };
+  staleness?: { stale: boolean; refs: string[]; reasons: Record<string, string>; newer_evidence?: { snapshot_id: number; url: string; kind: string }[] };
 };
 
 export type Citation = {

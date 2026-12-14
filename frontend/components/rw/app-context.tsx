@@ -42,6 +42,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [unread, setUnread] = useState<Alert[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const countFailed = useRef(false);
   const [pingAt, setPingAt] = useState(0);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [epoch, setEpoch] = useState(0);
@@ -67,7 +68,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!r.ok) return;
     setUnread(r.data);
     const n = await api.unreadCount();
-    setUnreadCount(n.ok ? n.data.count : r.data.length);
+    if (n.ok) { setUnreadCount(n.data.count); countFailed.current = false; }
+    else if (!countFailed.current) { countFailed.current = true; toast(`Unread count unavailable: ${n.error}`, "error"); } // keep the last true total; never substitute the capped list length
     const ids = new Set(r.data.map((a) => a.id));
     if (seen.current) {
       const fresh = r.data.filter((a) => !seen.current!.has(a.id));

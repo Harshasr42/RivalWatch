@@ -4,13 +4,17 @@ import type * as T from "./types";
 // Same-origin by default (proxy.ts forwards /rw-api/* to the backend with the API token); NEXT_PUBLIC_API_URL calls it directly.
 export const API = (process.env.NEXT_PUBLIC_API_URL || "/rw-api").replace(/\/$/, "");
 
+const READ_TIMEOUT_MS = 25_000;
+
 export type Result<V> = { ok: true; data: V } | { ok: false; error: string; status?: number };
 
 async function call<V>(path: string, init?: RequestInit & { json?: unknown }): Promise<Result<V>> {
   const { json, ...rest } = init ?? {};
   try {
     const headers: Record<string, string> = { ...(json === undefined ? {} : { "Content-Type": "application/json" }), ...(rest.headers as Record<string, string>) };
-    const r = await fetch(API + path, { ...rest, body: json === undefined ? rest.body : JSON.stringify(json), headers });
+    // Reads give up after 25 s with a readable error, so a page never sits on "Loading…" for a slow or hung backend.
+    const signal = rest.signal ?? ((rest.method ?? "GET") === "GET" ? AbortSignal.timeout(READ_TIMEOUT_MS) : undefined);
+    const r = await fetch(API + path, { ...rest, signal, body: json === undefined ? rest.body : JSON.stringify(json), headers });
     if (!r.ok) {
       let msg = `${r.status} ${r.statusText}`;
       try {
@@ -21,6 +25,7 @@ async function call<V>(path: string, init?: RequestInit & { json?: unknown }): P
     }
     return { ok: true, data: (r.status === 204 ? null : await r.json()) as V };
   } catch (e) {
+    if (e instanceof DOMException && e.name === "TimeoutError") return { ok: false, error: `The request to ${path} took longer than ${READ_TIMEOUT_MS / 1000}s. Try again; the rest of the app is unaffected.` };
     return { ok: false, error: `The RivalWatch API is unreachable at ${API}. Is the backend running? (${e instanceof Error ? e.message : String(e)})` };
   }
 }

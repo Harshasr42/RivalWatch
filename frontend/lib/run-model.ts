@@ -102,3 +102,7 @@ export function applyEvent(m: RunModel, e: RunEvent): RunModel {
   }
   return { ...m, order, lanes: { ...m.lanes, [e.page_id]: { ...lane, cells } } };
 }
+
+export type RunView = "live" | "replay" | "done";
+/** A run that is still running streams live; a finished one shows its final state (not a replay from 0) unless a replay was asked for. */
+export const viewFor = (status: string, replay: boolean): RunView => (replay ? "replay" : status === "running" ? "live" : "done");

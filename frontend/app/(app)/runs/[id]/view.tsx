@@ -8,7 +8,7 @@ import { useApp } from "@/components/rw/app-context";
 import { Badge, Button, ErrorState, LoadingBlock, PageHeader, Panel, Stat } from "@/components/rw/ui";
 import { api, streamRun } from "@/lib/api";
 import { fmtDate, host } from "@/lib/format";
-import { applyEvent, emptyRun, STEPS, type Cell, type PageLane, type RunModel } from "@/lib/run-model";
+import { applyEvent, emptyRun, STEPS, viewFor, type Cell, type PageLane, type RunModel, type RunView } from "@/lib/run-model";
 import type { Run, RunEvent, Snapshot } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -94,40 +94,45 @@ export default function LiveRunView() {
   const [run, setRun] = useState<(Run & { snapshots: Snapshot[] }) | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [events, setEvents] = useState<RunEvent[]>([]);
-  const [mode, setMode] = useState<"live" | "replay" | null>(null);
+  const [mode, setMode] = useState<RunView | null>(null);
   const [cursor, setCursor] = useState(0); // replay: events applied so far
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(1);
   const logRef = useRef<HTMLOListElement>(null);
 
-  // Load the run; decide live (SSE) vs replay (persisted log, paced).
+  // Load the run; live runs stream over SSE with a database check as backstop, finished runs open at their final state.
   useEffect(() => {
     let live = true;
     let stop: (() => void) | undefined;
+    let poll: ReturnType<typeof setInterval> | undefined;
+    const settle = async (view: RunView) => { // finished (or replay requested): stored log + final run row
+      stop?.(); clearInterval(poll);
+      const [again, log] = await Promise.all([api.run(runId), api.runlog(runId, 2000)]);
+      if (!live) return;
+      if (again.ok) setRun(again.data);
+      if (!log.ok) { setErr(log.error); return; }
+      const ordered = [...log.data].sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
+      setEvents(ordered);
+      setMode(view);
+      setCursor(view === "replay" && !matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ordered.length);
+    };
     (async () => {
       const r = await api.run(runId);
       if (!live) return;
       if (!r.ok) { setErr(r.error); return; }
       setRun(r.data);
-      if (r.data.status === "running" && !replayParam) {
-        setMode("live");
-        stop = streamRun(runId, (e) => setEvents((x) => [...x, e]), async () => {
-          const again = await api.run(runId);
-          if (again.ok) setRun(again.data);
-          toast("Run finished");
-        }, (m) => toast(m, "error"));
-      } else {
-        const log = await api.runlog(runId, 2000);
-        if (!live) return;
-        if (!log.ok) { setErr(log.error); return; }
-        const ordered = [...log.data].sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
-        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        setEvents(ordered);
-        setMode("replay");
-        setCursor(reduce ? ordered.length : 0);
-      }
+      const view = viewFor(r.data.status, !!replayParam);
+      if (view !== "live") { await settle(view); return; }
+      setMode("live");
+      let closed = false;
+      const finish = () => { if (!closed) { closed = true; toast("Run finished"); void settle("done"); } };
+      stop = streamRun(runId, (e) => setEvents((x) => [...x, e]), finish, (m) => toast(m, "error"));
+      poll = setInterval(async () => { // the stream can stall behind a proxy: the stored status is the truth
+        const again = await api.run(runId);
+        if (live && again.ok && again.data.status !== "running") finish();
+      }, 2000);
     })();
-    return () => { live = false; stop?.(); };
+    return () => { live = false; stop?.(); clearInterval(poll); };
   }, [runId, replayParam, toast, epoch]);
 
   // Replay pacing.
@@ -152,8 +157,8 @@ export default function LiveRunView() {
   if (err) return <ErrorState error={err} />;
   if (!run || !mode) return <LoadingBlock rows={6} label="Loading run" />;
 
-  const stats = model.stats ?? (model.done ? run.stats : null);
-  const finished = model.done || (mode === "replay" && cursor >= events.length);
+  const finished = model.done || mode === "done" || (mode === "replay" && cursor >= events.length);
+  const stats = model.stats ?? (finished ? run.stats : null);
   const lanes = model.order.map((pid) => model.lanes[pid]).filter(Boolean);
 
   return (
@@ -162,6 +167,7 @@ export default function LiveRunView() {
         title={<>Live run · <Link href={`/competitors/${run.company_id}`} className="hover:text-signal">{companyName(run.company_id)}</Link></>}
         lead={mode === "live"
           ? "Streaming from the pipeline over SSE. Each page moves through the paper’s algorithm, and a failure on one page never stops the run."
+          : mode === "done" ? `Finished ${fmtDate(run.finished_at ?? run.started_at, true)}. Final state of every page, from the recorded run log.`
           : `Replay of the recorded run log from ${fmtDate(run.started_at, true)}. These are the events the pipeline stored; nothing is simulated.`}
         actions={mode === "replay" ? (
           <>
@@ -170,7 +176,12 @@ export default function LiveRunView() {
             <Button size="sm" onClick={() => setCursor(events.length)}>Skip to end</Button>
             <Button size="sm" variant="ghost" onClick={() => { setCursor(0); setPlaying(true); }} aria-label="Restart replay"><RotateCcw /></Button>
           </>
-        ) : <Badge tone={finished ? "neutral" : "signal"}>{finished ? "finished" : "● live"}</Badge>} />
+        ) : (
+          <>
+            <Badge tone={finished ? "neutral" : "signal"}>{finished ? run.status : "● live"}</Badge>
+            {mode === "done" ? <Button size="sm" onClick={() => { setMode("replay"); setCursor(0); setPlaying(true); }}><RotateCcw /> Replay</Button> : null}
+          </>
+        )} />
 
       <div className="mb-4 h-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Run progress"
         aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((lanes.filter((l) => l.cells.persist === "done").length / Math.max(1, model.total ?? lanes.length)) * 100)}>

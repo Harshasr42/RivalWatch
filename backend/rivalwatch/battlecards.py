@@ -163,6 +163,16 @@ def build(s: Session, llm: LLM | None, cid: int) -> store.Battlecard:
     return bc
 
 
+def newer_evidence(s: Session, bc: store.Battlecard) -> list[dict]:
+    """Snapshots of this company's pages captured after the card was built: the card never saw them, so claims it makes
+    (e.g. "pricing requires contacting sales") may be contradicted by them."""
+    q = (select(store.Snapshot.id, store.Page.url, store.Page.kind)
+         .join(store.Page, store.Snapshot.page_id == store.Page.id)
+         .where(store.Page.company_id == bc.company_id, store.Snapshot.status == "ok",
+                store.Snapshot.fetched_at > bc.created_at).order_by(store.Snapshot.id))
+    return [{"snapshot_id": i, "url": u, "kind": k} for i, u, k in s.execute(q)][:20]
+
+
 def staleness(s: Session, bc: store.Battlecard) -> dict:
     """Evidence the card cites that has since been superseded (a newer snapshot of the page) or rejected by a reviewer."""
     ev = bc.content.get("evidence", {})
@@ -182,7 +192,8 @@ def staleness(s: Session, bc: store.Battlecard) -> dict:
             o = s.get(store.Move if kind == "move" else store.Change, rid)
             if o is None or o.review_status == "rejected":
                 bad[ref] = "rejected or removed" if o else "no longer exists"
-    return {"stale": bool(bad), "refs": sorted(bad), "reasons": bad}
+    newer = newer_evidence(s, bc)
+    return {"stale": bool(bad) or bool(newer), "refs": sorted(bad), "reasons": bad, "newer_evidence": newer}
 
 
 def card_dict(s: Session, bc: store.Battlecard) -> dict:
@@ -195,10 +206,14 @@ def html_of(bc: store.Battlecard, stale: dict | None = None) -> str:
             f"generated {bc.created_at:%Y-%m-%d} · source {bc.source}{' (edited)' if bc.edited else ''} · "
             "every line cites its evidence</p>")
     if stale and stale["stale"]:
+        parts = []
+        if stale["refs"]:
+            parts.append(f"it cites evidence that has been superseded or rejected ({render.esc(', '.join(stale['refs']))})")
+        if stale.get("newer_evidence"):
+            parts.append(f"{len(stale['newer_evidence'])} capture(s) were taken after it was built")
+        why = "This card is out of date: " + "; ".join(parts)
         head += ("<p style='border:2px solid #b45309;background:#fef3c7;padding:8px'>"
-                 "<strong>Outdated, rebuild recommended.</strong> "
-                 f"This card cites evidence that has been superseded or rejected ({render.esc(', '.join(stale['refs']))}). "
-                 "Its claims may no longer be true.</p>")
+                 f"<strong>Outdated, rebuild recommended.</strong> {why}. Its claims may no longer be true.</p>")
     return render.page(f"Battlecard {c['company']}", head + render.sections_html(c["sections"], SECTIONS, c["evidence"]))
 
 

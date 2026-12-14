@@ -4,6 +4,8 @@ whether two differently-worded features are the same capability. Every cell carr
 from __future__ import annotations
 
 import re
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
@@ -18,10 +20,14 @@ from .evidence import merged_profile
 SIMILAR_JACCARD = 0.5
 
 
+EMBED_TIMEOUT = 10.0
+
+
 class Matcher:
     """Same-capability test: normalised equality, token Jaccard, or embedding cosine >= threshold."""
 
-    def __init__(self, embed=None, threshold: float = 0.80):
+    def __init__(self, embed=None, threshold: float = 0.80, timeout: float = EMBED_TIMEOUT):
+        self.timeout = timeout
         self.embed, self.threshold, self.vecs, self.mode = embed, threshold, {}, "jaccard"
         self.error: str | None = None
 
@@ -29,7 +35,14 @@ class Matcher:
         todo = sorted({t for t in texts if t not in self.vecs})
         if not self.embed or not todo:
             return
-        res = self.embed(todo)
+        pool = ThreadPoolExecutor(max_workers=1)
+        try:  # a slow embedding service must not hold the page hostage: fall back to word overlap
+            res = pool.submit(self.embed, todo).result(timeout=self.timeout)
+        except FutureTimeout:
+            self.error = f"semantic matching timed out after {self.timeout:g}s; word overlap used"
+            return
+        finally:
+            pool.shutdown(wait=False)
         if isinstance(res, Err):
             self.error = res.reason
             return

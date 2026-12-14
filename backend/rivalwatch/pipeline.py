@@ -21,12 +21,15 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from . import store
 from .change_detector import (
+    BASELINE_NOTE,
     MEANINGFUL,
     NO_CHANGE,
     Change,
     ChangeDetector,
+    apply_baseline_limit,
     conf_key,
     drop_partial_capture_artifacts,
+    insufficient_baseline,
     review_routing,
     text_backed_only,
     unsupported_custom_pricing,
@@ -485,6 +488,14 @@ class Pipeline:
             self.log(run_id, f"the previous copy was partial ({prev_len:,} characters vs {new_len:,} now). {dropped} "
                              "item(s) new in this copy were not reported as Added; this copy is the baseline for the next "
                              "comparison.", level="warn", page_id=page_id, step="compare")
+        if insufficient_baseline(prev_len, new_len, prev.source_type):
+            changes = apply_baseline_limit(changes, conf_by)
+            self.log(run_id, f"insufficient baseline: the previous copy has {prev_len:,} characters (a summary or partial "
+                             f"capture), this one {new_len:,}. Nothing is reported as Removed; the current values stand "
+                             "and the comparison is unverified (no alerts or moves).", level="warn", page_id=page_id,
+                     step="compare")
+            if not any(c.change_type in MEANINGFUL for c in changes):
+                changes = det.annotate([Change("*", NO_CHANGE, "*", detail=BASELINE_NOTE)], source_type)
         if not changes:
             changes = det.annotate([Change("*", NO_CHANGE, "*", detail="nothing reportable after checking the page text")],
                                    source_type)
