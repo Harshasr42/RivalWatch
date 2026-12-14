@@ -50,34 +50,37 @@ def test_switch_never_mixes_and_everything_answers(demo_root, server):
     assert c.get("/workspace").json()["active"] == "real"
     c.post("/companies", json={"name": "RealCo", "base_url": server.origins["quillbase"]})
     assert [x["name"] for x in c.get("/companies").json()] == ["RealCo"]
-    r = c.put("/workspace", json={"name": "demo"})
-    assert r.json()["active"] == "demo" and r.headers["X-RivalWatch-Workspace"] == "demo"
-    names = [x["name"] for x in c.get("/companies").json()]
-    assert names[0] == "Rotaly" and "RealCo" not in names and len(names) == 5  # baseline first, no real rows
-    by = {x["name"]: x["id"] for x in c.get("/companies").json()}
-    sw = by["Shiftwell"]
-    assert c.get("/health").json()["workspace"] == "demo"
-    assert c.post("/runs", json={"company_id": sw}).status_code == 409  # no collection in the offline demo
-    assert c.post(f"/companies/{sw}/discover").status_code == 409
-    assert {m["type"] for m in c.get("/moves", params={"company_id": sw}).json()} >= {
-        "pricing_move", "repositioning", "funding_event", "market_expansion"}
-    assert c.get("/positioning").json()["available"]
-    bc = c.get(f"/companies/{sw}/battlecard").json()
-    assert c.get(f"/battlecards/{bc['id']}/export", params={"format": "html"}).status_code == 200
-    assert c.get("/briefings/latest").json()["content"]["sections"]
-    vis = c.get("/visual-changes", params={"company_id": by["Crewloop"], "significant": True}).json()
-    assert vis and c.get(f"/visual-changes/{vis[0]['id']}/image").status_code == 200
-    h = c.get(f"/companies/{sw}/hiring").json()
-    assert h["trend"]["label"] == "growing" and "Boston" in h["trend"]["new_locations"]
-    c360 = c.get(f"/companies/{sw}/360").json()
-    assert c360["events"] and c360["possible_matches"] and c360["coverage"]["total"] >= 6
-    assert c.get(f"/companies/{by['Clockyard']}/360").json()["facts"]["founded"][0]["value"] == "2018"
-    assert any(e["type"] == "move" for e in c.get(f"/companies/{sw}/timeline").json())
-    assert c.get("/alerts").json()
-    ex = c.get("/ask/examples").json()
-    assert len(ex) == 6 and ex[-1]["answer"] == "I don't have evidence for that."
-    refreshed = c.post(f"/companies/{sw}/external/refresh").json()  # recorded responses, offline
-    assert {x["status"] for x in refreshed["coverage"]} <= {"ok", "offline", "needs_key"}
+    try:
+        r = c.put("/workspace", json={"name": "demo"})
+        assert r.json()["active"] == "demo" and r.headers["X-RivalWatch-Workspace"] == "demo"
+        names = [x["name"] for x in c.get("/companies").json()]
+        assert names[0] == "Rotaly" and "RealCo" not in names and len(names) == 5  # baseline first, no real rows
+        by = {x["name"]: x["id"] for x in c.get("/companies").json()}
+        sw = by["Shiftwell"]
+        assert c.get("/health").json()["workspace"] == "demo"
+        assert c.post("/runs", json={"company_id": sw}).status_code == 409  # no collection in the offline demo
+        assert c.post(f"/companies/{sw}/discover").status_code == 409
+        assert {m["type"] for m in c.get("/moves", params={"company_id": sw}).json()} >= {
+            "pricing_move", "repositioning", "funding_event", "market_expansion"}
+        assert c.get("/positioning").json()["available"]
+        bc = c.get(f"/companies/{sw}/battlecard").json()
+        assert c.get(f"/battlecards/{bc['id']}/export", params={"format": "html"}).status_code == 200
+        assert c.get("/briefings/latest").json()["content"]["sections"]
+        vis = c.get("/visual-changes", params={"company_id": by["Crewloop"], "significant": True}).json()
+        assert vis and c.get(f"/visual-changes/{vis[0]['id']}/image").status_code == 200
+        h = c.get(f"/companies/{sw}/hiring").json()
+        assert h["trend"]["label"] == "growing" and "Boston" in h["trend"]["new_locations"]
+        c360 = c.get(f"/companies/{sw}/360").json()
+        assert c360["events"] and c360["possible_matches"] and c360["coverage"]["total"] >= 6
+        assert c.get(f"/companies/{by['Clockyard']}/360").json()["facts"]["founded"][0]["value"] == "2018"
+        assert any(e["type"] == "move" for e in c.get(f"/companies/{sw}/timeline").json())
+        assert c.get("/alerts").json()
+        ex = c.get("/ask/examples").json()
+        assert len(ex) == 6 and ex[-1]["answer"] == "I don't have evidence for that."
+        refreshed = c.post(f"/companies/{sw}/external/refresh").json()  # recorded responses, offline
+        assert {x["status"] for x in refreshed["coverage"]} <= {"ok", "offline", "needs_key"}
+    finally:  # a failure above must not leave the demo workspace active for the next test
+        c.put("/workspace", json={"name": "real"})
     c.put("/workspace", json={"name": "real"})
     assert [x["name"] for x in c.get("/companies").json()] == ["RealCo"]
 

@@ -135,3 +135,37 @@ def test_ask_always_gets_the_workspace_competitor_cards(world):
         ask.ask(s, llm, "which potential competitors do we have")
     assert "Quillbase is a suggested competitor (status suggested)" in seen[-1]
     assert "schedule" in seen[-1] and "pages tracked" in seen[-1]  # company summary cards are in the prompt too
+
+
+def test_ask_failures_become_safe_responses(world, monkeypatch):
+    st, _, _ = world
+    c = TestClient(create_app(st, start_scheduler=False, use_env_llm=False), raise_server_exceptions=False)
+
+    def locked(*_a, **_k):
+        raise OperationalError("SELECT", {}, Exception("database is locked"))
+
+    monkeypatch.setattr(ask, "retrieve", locked)
+    r = c.post("/ask", json={"question": "What does Ledgerly charge for Pro?"})
+    assert r.status_code == 503 and "busy" in r.json()["detail"]
+
+    def boom(*_a, **_k):
+        raise KeyError("secret internals")
+
+    monkeypatch.setattr(ask, "retrieve", boom)
+    r = c.post("/ask", json={"question": "What does Ledgerly charge for Pro?"})
+    assert r.status_code == 500 and "KeyError" in r.json()["detail"] and "secret" not in r.json()["detail"]
+
+
+def test_ask_greeting_is_not_insufficient_evidence(world):
+    st, _, _ = world
+    body = TestClient(create_app(st, start_scheduler=False, use_env_llm=False)).post("/ask", json={"question": "hello"}).json()
+    assert body["retrieval"] == "none" and body["insufficient_evidence"] is False and body["citations"] == []
+
+
+def test_suggestion_with_malformed_url_is_never_created(world):
+    st, sessions, _ = world
+    llm = FakeLLM(lambda p: json.dumps({"candidates": [
+        {"name": "Hugo", "homepage": "https5://hugo.example", "reason": "Looks like a competitor of our scheduling."}]}))
+    with sessions() as s:
+        r = competitor_discovery.suggest(s, llm, st, True)
+        assert r["suggestions"] == [] and not list(s.scalars(select(store.CompetitorSuggestion)))

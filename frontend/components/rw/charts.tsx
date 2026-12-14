@@ -113,7 +113,7 @@ export function MetricBars({ items, max = 1, format = (v: number) => v.toFixed(3
 export function Legend({ items }: { items: { label: string; color: string }[] }) {
   return (
     <span className="flex flex-wrap items-center gap-3">
-      {items.map((i) => <span key={i.label} className="inline-flex items-center gap-1.5 text-xs text-ink-muted"><span className="size-2.5 rounded-[2px]" style={{ background: i.color }} />{i.label}</span>)}
+      {items.map((i, n) => <span key={`${n}-${i.label}`} className="inline-flex items-center gap-1.5 text-xs text-ink-muted"><span className="size-2.5 rounded-[2px]" style={{ background: i.color }} />{i.label}</span>)}
     </span>
   );
 }

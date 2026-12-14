@@ -261,8 +261,20 @@ def prior_role_locations(s: Session, company_id: int, pool: list[Ev]) -> set[str
 
 
 def move_dict(s: Session, m: store.Move) -> dict:
-    evs = s.scalars(select(store.MoveEvidence).where(store.MoveEvidence.move_id == m.id))
-    return {**row(m), "evidence": [row(e) for e in evs]}
+    evs = list(s.scalars(select(store.MoveEvidence).where(store.MoveEvidence.move_id == m.id)))
+    # Change evidence: attach the change's before/after page text so the UI can show both sides (no schema change).
+    cids = [e.ref_id for e in evs if e.kind == "change"]
+    changes = {c.id: c for c in s.scalars(select(store.Change).where(store.Change.id.in_(cids)))} if cids else {}
+    out = []
+    for e in evs:
+        d = row(e)
+        c = changes.get(e.ref_id) if e.kind == "change" else None
+        if c is not None:
+            d.update(change_type=c.change_type, field=c.field,
+                     snapshot_id=c.new_snapshot_id if c.new_evidence else c.old_snapshot_id,
+                     before=c.old_evidence or c.old_value, after=c.new_evidence or c.new_value)
+        out.append(d)
+    return {**row(m), "evidence": out}
 
 
 # ---- API ---------------------------------------------------------------------------------------------------------

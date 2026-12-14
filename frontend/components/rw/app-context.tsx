@@ -17,6 +17,7 @@ type Ctx = {
   reloadCompanies: () => void;
   switchWorkspace: (name: "real" | "demo") => Promise<void>;
   unread: Alert[];
+  unreadCount: number; // true total; `unread` is only the newest page of them
   pingAt: number; // timestamp of the last new-alert arrival (radar ping)
   reloadAlerts: () => void;
   toast: (text: string, tone?: Toast["tone"], action?: Toast["action"]) => void;
@@ -40,6 +41,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [apiError, setApiError] = useState<string | null>(null);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [unread, setUnread] = useState<Alert[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [pingAt, setPingAt] = useState(0);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [epoch, setEpoch] = useState(0);
@@ -64,6 +66,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const r = await api.alerts(true);
     if (!r.ok) return;
     setUnread(r.data);
+    const n = await api.unreadCount();
+    setUnreadCount(n.ok ? n.data.count : r.data.length);
     const ids = new Set(r.data.map((a) => a.id));
     if (seen.current) {
       const fresh = r.data.filter((a) => !seen.current!.has(a.id));
@@ -100,8 +104,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     workspace, apiError, companies,
     companyName: (id) => (id == null ? "—" : companies.find((c) => c.id === id)?.name ?? `#${id}`),
     baseline: companies.find((c) => c.is_baseline),
-    reloadCompanies: loadCompanies, switchWorkspace, unread, pingAt, reloadAlerts: loadAlerts, toast, epoch, guide, openGuide, closeGuide,
-  }), [workspace, apiError, companies, loadCompanies, switchWorkspace, unread, pingAt, loadAlerts, toast, epoch, guide, openGuide, closeGuide]);
+    reloadCompanies: loadCompanies, switchWorkspace, unread, unreadCount, pingAt, reloadAlerts: loadAlerts, toast, epoch, guide, openGuide, closeGuide,
+  }), [workspace, apiError, companies, loadCompanies, switchWorkspace, unread, unreadCount, pingAt, loadAlerts, toast, epoch, guide, openGuide, closeGuide]);
 
   return (
     <AppCtx.Provider value={value}>

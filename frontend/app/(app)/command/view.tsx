@@ -52,7 +52,7 @@ function Health({ runs }: { runs: Run[] }) {
   return (
     <ul className="divide-y divide-line">
       {rows.map(({ c, r }) => {
-        const s = r?.stats;
+        const s = r?.stats && "attempted" in r.stats ? r.stats : null; // a run that failed early has {} stats
         const failed = s ? s.collection_failure + s.extraction_failure : 0;
         const tone = !r ? "faint" : r.status === "failed" || (s && failed === s.attempted && s.attempted > 0) ? "removed" : failed || s?.robots_blocked || s?.blocked_by_site ? "evidence" : "signal";
         return (
@@ -73,7 +73,7 @@ function Health({ runs }: { runs: Run[] }) {
 }
 
 export default function CommandView() {
-  const { epoch, unread, companies, workspace } = useApp();
+  const { epoch, unread, unreadCount, companies, workspace } = useApp();
   const moves = useResource(() => api.moves(), [epoch]);
   const pending = useResource(() => api.changes({ status: "pending", meaningful: true }), [epoch]);
   const all = useResource(() => api.changes({ meaningful: true }), [epoch]);
@@ -108,7 +108,7 @@ export default function CommandView() {
           <Stat label="Changes to review" value={pending.state === "ok" ? pending.data.length : "—"} count={pending.state === "ok" ? pending.data.length : undefined} />
         </Kpi>
         <Kpi href="/alerts" caption="Alerts raised by your rules that you have not opened yet.">
-          <Stat label="Unread alerts" value={unread.length} count={unread.length} tone={unread.length ? "evidence" : undefined} />
+          <Stat label="Unread alerts" value={unreadCount} count={unreadCount} tone={unreadCount ? "evidence" : undefined} />
         </Kpi>
         <Kpi href="/runs" caption="Finished runs. A finished run can still contain failed pages; see Competitor health.">
           <Stat label="Runs completed" value={doneRuns ?? "—"} count={doneRuns ?? undefined} tone="signal"

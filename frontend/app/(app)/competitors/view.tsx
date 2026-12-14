@@ -210,8 +210,7 @@ function CompanyRow({ c, run, onSchedule, onDelete }: { c: Company; run: Run | u
         {pages ? <CompanySourceBadges pages={pages} /> : null}
         <span className="font-mono">last run {run ? ago(run.started_at) : "never"}{run?.status === "failed" ? " · failed" : ""}</span>
         <label className="flex items-center gap-2">
-          <span className="sr-only">Schedule for {c.name}</span>
-          <select value={c.schedule} onChange={(e) => onSchedule(e.target.value as Company["schedule"])} className={cn(inputCls, "h-8 w-28 text-xs")}>
+          <select aria-label={`Schedule for ${c.name}`} value={c.schedule} onChange={(e) => onSchedule(e.target.value as Company["schedule"])} className={cn(inputCls, "h-8 w-28 text-xs")}>
             <option value="manual">manual</option><option value="daily">daily</option><option value="weekly">weekly</option>
           </select>
         </label>

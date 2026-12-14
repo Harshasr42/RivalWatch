@@ -48,7 +48,7 @@ function NavWithPath(props: { onNavigate?: () => void }) {
 }
 
 function NavLinks({ onNavigate, path }: { onNavigate?: () => void; path: string }) {
-  const { unread } = useApp();
+  const { unreadCount } = useApp();
   return (
     <nav aria-label="Main" className="flex flex-col gap-5">
       {GROUPS.map((g) => (
@@ -65,7 +65,7 @@ function NavLinks({ onNavigate, path }: { onNavigate?: () => void; path: string 
                       active ? "bg-raised text-ink" : cn("hover:bg-raised/60 hover:text-ink", n.secondary ? "text-ink-faint" : "text-ink-muted"))}>
                     <Icon className={cn("size-4 shrink-0", active ? "text-signal" : "text-ink-faint group-hover:text-ink-muted")} aria-hidden />
                     <span className="truncate">{n.label}</span>
-                    {n.href === "/alerts" && unread.length ? <span className="ml-auto font-mono text-2xs text-evidence tnum">{unread.length}</span> : null}
+                    {n.href === "/alerts" && unreadCount ? <span className="ml-auto font-mono text-2xs text-evidence tnum">{unreadCount > 99 ? "99+" : unreadCount}</span> : null}
                   </Link>
                 </li>
               );
@@ -79,7 +79,7 @@ function NavLinks({ onNavigate, path }: { onNavigate?: () => void; path: string 
 
 /** Radar in the top bar: pings (amber) on alert arrival; the unread badge slides in (transitions-dev badge). Click → alerts. */
 function TopRadar() {
-  const { pingAt, unread } = useApp();
+  const { pingAt, unread, unreadCount } = useApp();
   const [hot, setHot] = useState(false);
   const badge = useRef<HTMLSpanElement>(null);
   const prev = useRef(pingAt);
@@ -93,11 +93,11 @@ function TopRadar() {
     return () => { clearTimeout(on); clearTimeout(off); };
   }, [pingAt]);
   return (
-    <Link href="/alerts" aria-label={`Alerts: ${unread.length} unread`} className="rw-press relative flex items-center rounded-md px-1.5 py-1 hover:bg-raised">
+    <Link href="/alerts" aria-label={`Alerts: ${unreadCount} unread`} className="rw-press relative flex items-center rounded-md px-1.5 py-1 hover:bg-raised">
       <span className="relative">
         <Radar size={28} pings={unread.slice(0, 4).map((a, i) => ({ a: (a.id * 137) % 360, r: 0.45 + (i % 3) * 0.18, hot: hot && i === 0 }))} />
-        <span ref={badge} className="t-badge" data-open={unread.length ? "true" : "false"} aria-hidden>
-          <span className="t-badge-dot min-w-4 rounded-full bg-evidence px-1 text-center font-mono text-[10px] leading-4 text-signal-ink tnum">{unread.length > 99 ? "99+" : unread.length}</span>
+        <span ref={badge} className="t-badge" data-open={unreadCount ? "true" : "false"} aria-hidden>
+          <span className="t-badge-dot min-w-4 rounded-full bg-evidence px-1 text-center font-mono text-[10px] leading-4 text-signal-ink tnum">{unreadCount > 99 ? "99+" : unreadCount}</span>
         </span>
       </span>
     </Link>
@@ -141,7 +141,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-line bg-ground/90 px-3 backdrop-blur-[6px] sm:gap-3 sm:px-5">
           <button type="button" onClick={() => setMenu(true)} aria-label="Open menu" aria-expanded={menu} className="rw-press inline-flex size-9 items-center justify-center rounded-md text-ink-muted hover:bg-raised lg:hidden"><Menu className="size-5" /></button>
-          <Link href="/" className="lg:hidden" aria-label="RivalWatch home"><Logo className="h-5" /></Link>
+          <Link href="/" className="hidden sm:block lg:hidden" aria-label="RivalWatch home"><Logo className="h-5" /></Link>
           <button type="button" onClick={() => setPalette(true)}
             className="ml-auto flex h-9 min-w-0 items-center gap-2 rounded-md border border-line-strong px-3 text-sm text-ink-muted transition-colors hover:border-ink-faint hover:text-ink sm:ml-0 sm:w-72">
             <Search className="size-4 shrink-0" aria-hidden />

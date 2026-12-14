@@ -172,7 +172,8 @@ def _workspace_hits(s: Session, question: str, company_id: int | None) -> list[t
     if company_id or WORKSPACE_INTENT.search(question):
         return [(1.0, c) for c in cards]
     ql = question.lower()
-    named = [c for c in cards if c.company_id and (s.get(store.Company, c.company_id).name or "").lower() in ql]
+    names = {c.id: (c.name or "").lower() for c in s.scalars(select(store.Company))}  # a company deleted mid-request is skipped
+    named = [c for c in cards if c.company_id and names.get(c.company_id, "\0") in ql]
     return [(1.0, c) for c in named]
 
 
@@ -289,8 +290,23 @@ def ask_route(body: AskIn, s: Session = Depends(db), ctx: Ctx = Depends(ctx_of))
     except SQLAlchemyError as e:  # answer from the existing index (keyword fallback) instead of failing the request
         s.rollback()
         log.warning("ask: evidence index sync failed, using the existing index", exc_info=True)
-        return {**ask(s, llm, body.question, body.company_id), "index_error": f"{type(e).__name__}: {e}"}
-    return ask(s, llm, body.question, body.company_id)
+        return {**_answer(s, llm, body), "index_error": f"{type(e).__name__}: {e}"}
+    return _answer(s, llm, body)
+
+
+def _answer(s: Session, llm: LLM | None, body: AskIn) -> dict:
+    """ask() with failures turned into a useful response: a busy database is 503 (retry), anything else is logged with its
+    traceback (so an intermittent 500 can be diagnosed) and reported without leaking internals."""
+    try:
+        return ask(s, llm, body.question, body.company_id)
+    except SQLAlchemyError as e:
+        s.rollback()
+        log.warning("ask: database error while answering", exc_info=True)
+        raise HTTPException(503, "The evidence store is busy. Try the question again in a moment.") from e
+    except Exception as e:  # noqa: BLE001 - last line of defence for a user-facing route; the traceback is logged
+        s.rollback()
+        log.exception("ask: unexpected error")
+        raise HTTPException(500, f"Ask failed ({type(e).__name__}). It was logged; try again or pick one company.") from e
 
 
 @router.post("/ask/reindex")

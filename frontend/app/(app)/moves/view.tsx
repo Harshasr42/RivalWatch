@@ -17,6 +17,7 @@ type Tab = "moves" | "changes";
 const STATUSES = ["pending", "confirmed", "rejected", "all"] as const;
 
 function MovesList({ r, status }: { r: Resource<Move[]>; status: string }) {
+  const show = useEvidence();
   const items = r.state === "ok" ? r.data.filter((m) => status === "all" || m.review_status === status) : [];
   const ul = useRef<HTMLUListElement>(null);
   useStaggerIn(ul, ".rw-item", `${r.state}-${status}`);
@@ -27,6 +28,10 @@ function MovesList({ r, status }: { r: Resource<Move[]>; status: string }) {
       if (!res.ok) return res.error;
       if (r.state === "ok") r.setData((xs) => xs.map((x) => (x.id === id ? res.data : x)));
       return null;
+    },
+    onEvidence: (m) => {  // first piece of evidence that points into a stored page capture
+      const e = m.evidence.map((x) => ({ x, snapshotId: x.kind === "profile" ? x.ref_id : x.snapshot_id })).find((y) => y.snapshotId);
+      if (e) show({ snapshotId: e.snapshotId!, excerpt: e.x.excerpt, title: m.so_what });
     },
   });
   return (
@@ -107,7 +112,7 @@ export default function MovesView() {
   return (
     <div>
       <PageHeader code="Understand · moves feed" title="Moves"
-        lead={<>Strategic moves (why it matters) and the website changes behind them (what changed). Confirm or reject each. Keys: <Kbd>j</Kbd> <Kbd>k</Kbd> to move, <Kbd>c</Kbd> confirm, <Kbd>r</Kbd> reject, <Kbd>u</Kbd> undo, <Kbd>e</Kbd> evidence.</>} />
+        lead={<>Strategic moves (why it matters) and the website changes behind them (what changed). Confirm or reject each. Keys: <Kbd>j</Kbd> <Kbd>k</Kbd> to move, <Kbd>c</Kbd> confirm, <Kbd>r</Kbd> reject, <Kbd>e</Kbd> evidence{tab === "changes" ? <>, <Kbd>u</Kbd> undo</> : null}.</>} />
       <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <Tabs label="Feed" value={tab} onChange={(k) => set("tab", k === "moves" ? null : k)}
           tabs={[

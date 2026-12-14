@@ -118,3 +118,33 @@ def test_partial_capture_does_not_create_added_or_removed_changes():
     assert dropped == 1 and [c.change_type for c in kept] == [ADDED, MODIFIED]
     kept, dropped = drop_partial_capture_artifacts(changes, 5000, 6000)  # similar sizes: nothing dropped
     assert dropped == 0 and len(kept) == 3
+    kept, dropped = drop_partial_capture_artifacts(changes, 14065, 8688)  # 62% of the previous copy: partial, not 3x smaller
+    assert dropped == 1 and [c.change_type for c in kept] == [ADDED, MODIFIED]
+
+
+def test_item_still_on_page_is_not_reported_as_added_or_removed():
+    from rivalwatch.change_detector import Change, text_backed_only
+
+    page_old = "Features: Tips, Wages. Shift scheduling."
+    page_new = "Features: Tips, Shift scheduling. Team member profiles."
+    changes = [Change("features", REMOVED, "Wages", "Wages", None, "Wages", None),  # gone from the new page: real
+               Change("features", REMOVED, "Tips", "Tips", None, "Tips", None),  # still on the new page: extraction miss
+               Change("features", ADDED, "Team member profiles", None, "Team member profiles", None, "Team member profiles"),
+               Change("features", ADDED, "Shift scheduling", None, "Shift scheduling", None, "Shift scheduling")]  # on old page
+    kept, dropped = text_backed_only(changes, page_old, page_new)
+    assert dropped == 2
+    assert [(c.change_type, c.item_key) for c in kept] == [(REMOVED, "Wages"), (ADDED, "Team member profiles")]
+
+
+def test_vanished_price_without_custom_wording_is_unverified():
+    from rivalwatch.change_detector import unsupported_custom_pricing
+
+    old, new = P(pricing_tiers=[tier("Pro", 29)]), P(pricing_tiers=[{**tier("Pro", 0), "price": None}])
+    for text, flagged in (("Pro plan. Starter features.", 1), ("Pro: contact sales for a quote", 0)):
+        det = ChangeDetector("rule")
+        changes = det.detect(old, new)
+        conf = {}
+        assert unsupported_custom_pricing(changes, text, conf) == flagged
+        if flagged:
+            assert conf[("pricing_tiers", "Pro")] == 0.3 and changes[0].impact_severity == "medium"
+            assert changes[0].confidence_score <= 0.3 and "unverified" in changes[0].detail

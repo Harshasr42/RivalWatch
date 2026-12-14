@@ -312,3 +312,30 @@ def test_ats_workable_and_smartrecruiters_normalise():
     from rivalwatch.ingest.connectors.ats import parse_target
     assert parse_target("https://apply.workable.com/api/v1/widget/accounts/acme") == ("workable", "acme")
     assert parse_target("https://apply.workable.com/acme/") == ("workable", "acme")
+
+
+def test_clean_keeps_split_price_in_div_and_span():
+    from rivalwatch.ingest.clean import html_to_markdown
+
+    card = ("<body><div class='card'><h2>Starter</h2><div><span>$</span><span>15</span><span>/month</span></div>"
+            "<div><strong>Per seat</strong>, billed annually</div><p>Starter features</p></div></body>")
+    _, md = html_to_markdown(card)
+    assert "$15/month" in md and "Per seat, billed annually" in md
+    assert md.index("## Starter") < md.index("$15/month") < md.index("Starter features")
+    _, md = html_to_markdown("<div><span>$15</span><span>/month</span></div>")
+    assert md == "$15/month"
+    _, md = html_to_markdown("<h1>Plans</h1><ul><li>One</li><li>Two</li></ul><table><tr><td>A</td><td>$9</td></tr></table>")
+    assert md.startswith("# Plans\n\n- One\n\n- Two\n\n| A | $9 |")
+
+
+def test_discovery_skips_assets_and_non_web_urls():
+    sitemap = ("<urlset xmlns='http://www.sitemaps.org/schemas/sitemap/0.9'>"
+               "<url><loc>https://acme.com/hubfs/features/hero.png</loc></url>"
+               "<url><loc>https://acme.com/security/shield.svg</loc></url>"
+               "<url><loc>https://acme.com/assets/enterprise.js</loc></url>"
+               "<url><loc>https://acme.com/security</loc></url><url><loc>ftp://acme.com/pricing</loc></url></urlset>")
+    routes = {"https://acme.com/robots.txt": r(ROBOTS_OK + "\nSitemap: https://acme.com/sitemap.xml\n"),
+              "https://acme.com/sitemap.xml": r(sitemap)}
+    rep = discover_competitor_sources("acme.com", http=client(routes), user_agent=UA, delay=0)
+    urls = {s.url for s in rep.sources if s.source_type == SourceType.SITEMAP_PAGE}
+    assert urls == {"https://acme.com/security"}

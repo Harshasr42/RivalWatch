@@ -28,6 +28,8 @@ from .change_detector import (
     conf_key,
     drop_partial_capture_artifacts,
     review_routing,
+    text_backed_only,
+    unsupported_custom_pricing,
 )
 from .cleaner import clean
 from .collector import Collector, PoliteDelay, RobotsPolicy
@@ -442,7 +444,7 @@ class Pipeline:
         outcome = PageOutcome(page_id, PageStatus.OK, model_called=ex.attempts > 0)
         if prev:  # detect first (may call the embedder), then write snapshot + changes together
             det, changes, conf_by = self._detect_changes(run_id, page_id, prev, ex.profile, conf, params, watches,
-                                                         common.get("source_type") or "web_page", len(common["text"]))
+                                                         common.get("source_type") or "web_page", common["text"])
             out = done(snap, outcome, lambda s, new: self._write_changes(s, det, changes, conf_by, page_id, prev, new,
                                                                          params))
             self._log_changes(run_id, page_id, changes)
@@ -457,19 +459,35 @@ class Pipeline:
         return ChangeDetector(params.mode, embed, params.reworded_threshold, params.pair_threshold)
 
     def _detect_changes(self, run_id: int, page_id: int, prev: store.Snapshot, new_profile: Profile, conf: list[dict],
-                        params: RunParams, watches: list[str] | None, source_type: str, new_len: int):
+                        params: RunParams, watches: list[str] | None, source_type: str, new_text: str):
         det = self.detector(params)
         old = Profile.model_validate(prev.profile)
         asked = {norm(q) for q in watches or []}  # a question the user deleted is not a "Removed" change
         old.watches = [w for w in old.watches if norm(w.question) in asked]
         conf_by = {(c["field"], c["key"]): c["score"] for c in conf}
         changes = det.detect(old, new_profile, source_type, conf_by)
-        changes, dropped = drop_partial_capture_artifacts(changes, len(prev.text or ""), new_len)
-        if dropped:
-            self.log(run_id, f"previous capture is much shorter: {dropped} change(s) skipped; this run's capture is the "
-                             "new baseline for the next comparison", level="warn", page_id=page_id, step="compare")
+        new_len, prev_len = len(new_text), len(prev.text or "")
+        changes, missed = text_backed_only(changes, prev.text or "", new_text)
+        if missed:
+            self.log(run_id, f"{missed} item(s) still on the page word for word were not reported as Added or Removed "
+                             "(the extraction missed them, the page did not change)", level="warn", page_id=page_id,
+                     step="compare")
+        if unsupported_custom_pricing(changes, new_text, conf_by):
+            self.log(run_id, "a price disappeared but the page never says 'contact sales' or 'custom': marked unverified "
+                             "(no alert, not used for moves); check the capture", level="warn", page_id=page_id,
+                     step="compare")
+        changes, dropped = drop_partial_capture_artifacts(changes, prev_len, new_len)
+        if dropped and new_len < prev_len:
+            self.log(run_id, f"partial capture: this copy has {new_len:,} characters, the previous one {prev_len:,}. "
+                             f"{dropped} item(s) missing from it were not reported as Removed. Capture the page again "
+                             "once it has fully loaded.", level="warn", page_id=page_id, step="compare")
+        elif dropped:
+            self.log(run_id, f"the previous copy was partial ({prev_len:,} characters vs {new_len:,} now). {dropped} "
+                             "item(s) new in this copy were not reported as Added; this copy is the baseline for the next "
+                             "comparison.", level="warn", page_id=page_id, step="compare")
         if not changes:
-            changes = det.annotate([Change("*", NO_CHANGE, "*", detail="partial capture; nothing compared")], source_type)
+            changes = det.annotate([Change("*", NO_CHANGE, "*", detail="nothing reportable after checking the page text")],
+                                   source_type)
         if det.semantic_error:
             self.log(run_id, f"semantic layer unavailable, rule-only used: {det.semantic_error}", level="warn",
                      page_id=page_id, step="compare")

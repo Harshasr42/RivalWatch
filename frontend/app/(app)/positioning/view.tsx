@@ -76,6 +76,8 @@ function Ladder({ p }: { p: Positioning }) {
   const cos = columns(p);
   const priced = p.pricing_ladder.filter((t) => t.monthly_price != null);
   const custom = p.pricing_ladder.filter((t) => t.monthly_price == null);
+  const currencies = Array.from(new Set(priced.map((t) => t.currency ?? "USD")));
+  const mixed = currencies.length > 1; // prices are shown as stated, never converted between currencies
   const max = Math.max(10, ...priced.map((t) => t.monthly_price!));
   const step = max > 200 ? 50 : max > 60 ? 20 : max > 25 ? 10 : 5;
   const ticks = Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step);
@@ -83,7 +85,7 @@ function Ladder({ p }: { p: Positioning }) {
   if (!ticks.includes(top)) ticks.push(top);
   const color = (k: string) => VIZ[cos.indexOf(k) % VIZ.length];
   return (
-    <ChartFrame title="Monthly price per plan (USD-normalised where stated)"
+    <ChartFrame title={mixed ? "Monthly price per plan (each in its stated currency, not converted)" : `Monthly price per plan${currencies[0] && currencies[0] !== "USD" ? ` (${currencies[0]})` : ""}`}
       legend={<Legend items={cos.map((k) => ({ label: p.companies[k], color: color(k) }))} />}
       table={<DataTable head={["Company", "Plan", "Price", "Monthly", "Evidence"]} rows={p.pricing_ladder.map((t) => [t.company_name, t.tier, t.custom ? "custom" : `${money(t.price, t.currency)}${t.period ? "/" + t.period : ""}`, t.monthly_price == null ? "—" : t.monthly_price, t.evidence])} />}>
       <div className="overflow-x-auto"><div className="min-w-[36rem] space-y-1 pl-1 pr-6 pt-2">{/* narrow screens scroll the ladder, not the page */}
@@ -99,7 +101,7 @@ function Ladder({ p }: { p: Positioning }) {
                   return (
                   <span key={t.tier} className="group absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: `${pct}%` }}>
                     <span className="block size-2.5 rounded-full ring-2 ring-surface" style={{ background: color(k) }} />
-                    <span className={cn("absolute whitespace-nowrap font-mono text-2xs text-ink-muted", anchor, i % 2 ? "top-3" : "bottom-3")}>{t.tier} {money(t.monthly_price, "USD")}</span>
+                    <span className={cn("absolute whitespace-nowrap font-mono text-2xs text-ink-muted", anchor, i % 2 ? "top-3" : "bottom-3")}>{t.tier} {money(t.monthly_price, t.currency)}</span>
                     <span role="tooltip" className={cn("pointer-events-none absolute bottom-full z-10 mb-6 hidden w-56 rounded-md border border-line-strong bg-raised p-2 text-xs shadow-[var(--rw-shadow)] group-hover:block", anchor)}>
                       <span className="font-medium">{t.company_name} · {t.tier}</span><br />{money(t.price, t.currency)}{t.period ? ` / ${t.period}` : ""}<br /><span className="font-mono text-2xs text-ink-muted">“{t.evidence}”</span>
                     </span>
@@ -112,7 +114,7 @@ function Ladder({ p }: { p: Positioning }) {
         })}
         <div className="grid grid-cols-[7rem_1fr] gap-3">
           <span />
-          <div className="relative h-5">{ticks.map((t) => <span key={t} className="absolute -translate-x-1/2 font-mono text-2xs text-ink-faint" style={{ left: `${(t / top) * 100}%` }}>${t}</span>)}</div>
+          <div className="relative h-5">{ticks.map((t) => <span key={t} className="absolute -translate-x-1/2 font-mono text-2xs text-ink-faint" style={{ left: `${(t / top) * 100}%` }}>{mixed ? t : money(t, currencies[0])}</span>)}</div>
         </div>
         </div>
         {custom.length ? <p className="pt-2 text-xs text-ink-muted">Custom / unpriced: {custom.map((t) => `${t.company_name} ${t.tier}`).join(" · ")}</p> : null}

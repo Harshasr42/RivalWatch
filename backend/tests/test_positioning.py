@@ -38,3 +38,10 @@ def test_positioning_without_baseline(world):
         s.commit()
     r = TestClient(create_app(st, start_scheduler=False, use_env_llm=False)).get("/positioning").json()
     assert r["available"] is False and "baseline" in r["hint"]
+
+
+def test_monthly_rate_stated_in_evidence_is_not_divided_again():
+    billed_yearly = {"price": 12, "period": "year", "evidence": "Teams ($12/user/month billed yearly, $16 monthly)"}
+    assert monthly(billed_yearly) == 12  # the page states a monthly rate; "year" is only the billing term
+    assert monthly({"price": 120, "period": "year", "evidence": "$120 per year"}) == 10
+    assert monthly({"price": 120, "period": "year"}) == 10

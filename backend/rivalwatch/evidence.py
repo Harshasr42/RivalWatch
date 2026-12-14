@@ -113,13 +113,21 @@ def gate_lines(sections: dict[str, list[dict]], pool: list[Ev]) -> tuple[dict[st
     return out, report
 
 
+def unverified_price_loss():
+    """SQL clause: a price that vanished in a low-confidence capture and was not confirmed by a reviewer."""
+    from sqlalchemy import and_
+    return and_(store.Change.low_confidence.is_(True), store.Change.field == "pricing_tiers",
+                store.Change.price_old.is_not(None), store.Change.price_new.is_(None),
+                store.Change.review_status != "confirmed")
+
+
 def change_evidence(s: Session, company_id: int, since: datetime | None = None,
                     until: datetime | None = None) -> list[Ev]:
     q = (select(store.Change, store.Page, store.Snapshot)
          .join(store.Page, store.Change.page_id == store.Page.id)
          .join(store.Snapshot, store.Change.new_snapshot_id == store.Snapshot.id)
          .where(store.Page.company_id == company_id, store.Change.change_type.in_(MEANINGFUL),
-                store.Change.review_status != "rejected")
+                store.Change.review_status != "rejected", ~unverified_price_loss())
          .order_by(store.Change.id))
     if since:
         q = q.where(store.Snapshot.fetched_at >= since)
@@ -128,7 +136,8 @@ def change_evidence(s: Session, company_id: int, since: datetime | None = None,
     out = []
     for c, p, snap in s.execute(q):
         if c.field == "pricing_tiers" and c.price_old is not None and c.price_new is not None:
-            what = f"{c.item_key} price {c.price_old:g} -> {c.price_new:g} ({c.price_pct:+.1f}%)"
+            pct = f" ({c.price_pct:+.1f}%)" if c.price_pct is not None else ""  # some stored changes have no percentage
+            what = f"{c.item_key} price {c.price_old:g} -> {c.price_new:g}{pct}"
         elif c.change_type == "Modified":
             what = f"{c.item_key}: \"{c.old_value}\" -> \"{c.new_value}\""
         else:

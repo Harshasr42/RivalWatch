@@ -82,7 +82,11 @@ export type Change = {
 export type Diff = { old: number; new: number; mode: string; text_diff: string[]; changes: Omit<Change, "id" | "page_id">[] };
 
 export type Significance = "low" | "medium" | "high";
-export type MoveEvidence = { id: number; move_id: number; kind: string; ref_id: number; excerpt: string; url: string | null; ts: string; reliability: number };
+export type MoveEvidence = {
+  id: number; move_id: number; kind: string; ref_id: number; excerpt: string; url: string | null; ts: string; reliability: number;
+  // change evidence only: the change's page text before and after the capture (null when the page had none)
+  change_type?: string | null; field?: string | null; before?: string | null; after?: string | null; snapshot_id?: number | null;
+};
 export type Move = {
   id: number; company_id: number; type: string; significance: Significance; so_what: string; confidence: number;
   source: string; model_id: string | null; gate_passed: boolean;
@@ -116,6 +120,7 @@ export type BattleSection = "targets" | "strengths" | "weaknesses" | "pricing" |
 export type Battlecard = {
   id: number; company_id: number; created_at: string; updated_at: string | null; source: string; model_id: string | null; edited: boolean;
   content: { company: string; baseline: string; sections: Record<BattleSection, CitedLine[]>; evidence: Record<string, EvidenceRef> };
+  staleness?: { stale: boolean; refs: string[]; reasons: Record<string, string> };
 };
 
 export type Citation = {

@@ -161,15 +161,60 @@ def _merged(field: str, kind: str, prefix: str, group: list[_Item], old: bool) -
     return Change(field, kind, key, None, values, None, group[0].evidence)
 
 
-def drop_partial_capture_artifacts(changes: list[Change], old_len: int, new_len: int,
-                                   ratio: int = 3) -> tuple[list[Change], int]:
-    """A capture much shorter than the other lists only part of the page, so items in the fuller capture are not really
-    Added (or Removed). Drop those; items that matched on both sides (Modified / Reworded) are kept."""
+PARTIAL_SHARE = 0.75  # a copy below 75% of the other one's length is partial ...
+PARTIAL_GAP = 2000  # ... but only when at least 2,000 characters are missing, so one new job on a short page still counts
+
+
+def is_partial(short_len: int, long_len: int) -> bool:
+    return short_len < long_len * PARTIAL_SHARE and long_len - short_len >= PARTIAL_GAP
+
+
+def text_backed_only(changes: list[Change], old_text: str, new_text: str) -> tuple[list[Change], int]:
+    """An item is Removed only if its text is gone from the new page, and Added only if it was missing from the old page.
+    An item still on the page word for word was missed by extraction, not removed, so it is not reported."""
+    def on_page(text: str, s: str | None) -> bool:
+        return bool(s) and norm(s) in norm(text)
+    kept, dropped = [], 0
+    for c in changes:
+        if (c.change_type == REMOVED and on_page(new_text, c.old_value or c.old_evidence)) or \
+                (c.change_type == ADDED and on_page(old_text, c.new_value or c.new_evidence)):
+            dropped += 1
+            continue
+        kept.append(c)
+    return kept, dropped
+
+
+CUSTOM_PRICING_RE = re.compile(r"contact (us|sales)|talk to (sales|us)|custom (pricing|quote|plan)|"
+                               r"(request|get) (a )?(quote|demo)|"
+                               r"let'?s talk|speak (to|with) sales", re.I)
+UNVERIFIED_CAP = 0.3  # below the 0.6 low-confidence threshold
+
+
+def unsupported_custom_pricing(changes: list[Change], new_text: str, conf_by: dict) -> int:
+    """A tier whose number vanished while the new page never says "contact sales" / "custom" is most likely a capture that
+    lost the price, not a move to custom pricing. Keep it for the reviewer, but mark it unverified so it raises no alert."""
+    if CUSTOM_PRICING_RE.search(new_text):
+        return 0
+    n = 0
+    for c in changes:
+        if c.field == "pricing_tiers" and c.change_type == MODIFIED and c.price_old is not None and c.price_new is None:
+            c.detail = f"{c.detail or ''}; price not found in this capture, unverified".lstrip("; ")
+            c.impact_severity = "medium"
+            c.confidence_score = min(c.confidence_score if c.confidence_score is not None else 1.0, UNVERIFIED_CAP)
+            k = conf_key(c)
+            conf_by[k] = min(conf_by.get(k, 1.0), UNVERIFIED_CAP)
+            n += 1
+    return n
+
+
+def drop_partial_capture_artifacts(changes: list[Change], old_len: int, new_len: int) -> tuple[list[Change], int]:
+    """A copy that is much shorter only part of the page, so items missing from it are not really Removed, and items the
+    other copy lacks are not really Added. Drop those; Modified / Reworded (matched on both sides) stay."""
     drop = set()
-    if old_len * ratio < new_len:
-        drop.add(ADDED)
-    if new_len * ratio < old_len:
+    if is_partial(new_len, old_len):  # the new copy covers much less of the page
         drop.add(REMOVED)
+    if is_partial(old_len, new_len):  # the previous copy covered much less of the page
+        drop.add(ADDED)
     if not drop:
         return changes, 0
     kept = [c for c in changes if c.change_type not in drop]

@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 const SECTIONS: [BattleSection, string][] = [["targets", "Who they target"], ["strengths", "Strengths"], ["weaknesses", "Weaknesses"], ["pricing", "Pricing"], ["recent_moves", "Recent moves"], ["how_to_win", "How to win"]];
 
-function Card({ card, onSaved }: { card: Battlecard; onSaved: (c: Battlecard) => void }) {
+function Card({ card, onSaved, onRebuild, building }: { card: Battlecard; onSaved: (c: Battlecard) => void; onRebuild: () => void; building: boolean }) {
   const { toast } = useApp();
   const [edit, setEdit] = useState(false);
   const [draft, setDraft] = useState(card.content.sections);
@@ -29,6 +29,12 @@ function Card({ card, onSaved }: { card: Battlecard; onSaved: (c: Battlecard) =>
   const ev = card.content.evidence;
   return (
     <div>
+      {card.staleness?.stale ? (
+        <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-evidence/60 bg-evidence/10 px-4 py-3 text-sm">
+          <span className="min-w-0 flex-1"><strong>Outdated.</strong> This card cites evidence that is no longer current, so some claims may be wrong: {card.staleness.refs.map((r) => `${r} (${card.staleness!.reasons[r]})`).join("; ")}.</span>
+          <Button size="sm" variant="primary" busy={building} onClick={onRebuild}><RefreshCw /> Rebuild now</Button>
+        </div>
+      ) : null}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <span className="label-code">{card.source}{card.model_id ? ` · ${card.model_id}` : ""} · built {fmtDate(card.created_at)}{card.edited && card.updated_at ? ` · edited ${fmtDate(card.updated_at)}` : ""}</span>
         {card.edited ? <Badge tone="evidence">edited by a human</Badge> : null}
@@ -85,7 +91,7 @@ function CardFor({ cid }: { cid: number }) {
   }
   return (
     <div>
-      <Card key={r.data.id + (r.data.updated_at ?? "")} card={r.data} onSaved={() => r.reload()} />
+      <Card key={r.data.id + (r.data.updated_at ?? "")} card={r.data} onSaved={() => r.reload()} onRebuild={build} building={building} />
       <div className="mt-4"><Button size="sm" variant="ghost" busy={building} onClick={build}><RefreshCw /> Rebuild from latest evidence</Button></div>
     </div>
   );

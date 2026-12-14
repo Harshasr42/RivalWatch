@@ -24,7 +24,7 @@ export default function RunsView() {
               </thead>
               <tbody>
                 {xs.map((r) => {
-                  const s = r.stats;
+                  const s = r.stats && "attempted" in r.stats ? r.stats : null; // a run that failed early has {} stats
                   return (
                     <tr key={r.id} className="border-b border-line last:border-0 hover:bg-surface">
                       <td className="px-3 py-2.5"><Link href={`/runs/${r.id}`} className="font-mono text-signal hover:underline">#{r.id}</Link></td>

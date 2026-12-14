@@ -15,7 +15,15 @@ from sqlalchemy.orm import Session
 from . import render, store
 from .api_util import Ctx, ctx_of, db, get_or_404, row
 from .errors import Err
-from .evidence import VERIFIED, Ev, ev_from_public, external_evidence, gate_lines, merged_profile, profile_evidence
+from .evidence import (
+    VERIFIED,
+    Ev,
+    ev_from_public,
+    external_evidence,
+    gate_lines,
+    merged_profile,
+    profile_evidence,
+)
 from .llm_client import LLM
 from .llm_tasks import run_json_task
 from .positioning import Matcher, compare
@@ -155,11 +163,42 @@ def build(s: Session, llm: LLM | None, cid: int) -> store.Battlecard:
     return bc
 
 
-def html_of(bc: store.Battlecard) -> str:
+def staleness(s: Session, bc: store.Battlecard) -> dict:
+    """Evidence the card cites that has since been superseded (a newer snapshot of the page) or rejected by a reviewer."""
+    ev = bc.content.get("evidence", {})
+    latest: dict[int, int | None] = {}  # snapshot id -> id of the newest snapshot of the same page (ours or theirs)
+    bad: dict[str, str] = {}
+    for ref, e in ev.items():
+        kind, rid = e.get("kind"), e.get("ref_id")
+        if kind == "profile":
+            snap = s.get(store.Snapshot, rid)
+            if snap is None:
+                bad[ref] = "no longer exists"
+                continue
+            newest = latest.setdefault(snap.page_id, getattr(store.latest_profile_snapshot(s, snap.page_id), "id", None))
+            if newest is not None and newest != rid:
+                bad[ref] = "a newer snapshot of this page replaced it"
+        elif kind in ("move", "change"):
+            o = s.get(store.Move if kind == "move" else store.Change, rid)
+            if o is None or o.review_status == "rejected":
+                bad[ref] = "rejected or removed" if o else "no longer exists"
+    return {"stale": bool(bad), "refs": sorted(bad), "reasons": bad}
+
+
+def card_dict(s: Session, bc: store.Battlecard) -> dict:
+    return {**row(bc), "staleness": staleness(s, bc)}
+
+
+def html_of(bc: store.Battlecard, stale: dict | None = None) -> str:
     c = bc.content
     head = (f"<h1>Battlecard: {render.esc(c['company'])}</h1><p class='meta'>vs {render.esc(c.get('baseline') or '—')} · "
             f"generated {bc.created_at:%Y-%m-%d} · source {bc.source}{' (edited)' if bc.edited else ''} · "
             "every line cites its evidence</p>")
+    if stale and stale["stale"]:
+        head += ("<p style='border:2px solid #b45309;background:#fef3c7;padding:8px'>"
+                 "<strong>Outdated, rebuild recommended.</strong> "
+                 f"This card cites evidence that has been superseded or rejected ({render.esc(', '.join(stale['refs']))}). "
+                 "Its claims may no longer be true.</p>")
     return render.page(f"Battlecard {c['company']}", head + render.sections_html(c["sections"], SECTIONS, c["evidence"]))
 
 
@@ -173,7 +212,7 @@ class CardEdit(BaseModel):
 
 @router.post("/companies/{cid}/battlecard", status_code=201)
 def create_route(cid: int, s: Session = Depends(db), ctx: Ctx = Depends(ctx_of)):
-    return row(build(s, ctx.llm, cid))
+    return card_dict(s, build(s, ctx.llm, cid))
 
 
 @router.get("/companies/{cid}/battlecard")
@@ -182,7 +221,7 @@ def latest_route(cid: int, s: Session = Depends(db)):
                    .order_by(store.Battlecard.id.desc()).limit(1)).first()
     if bc is None:
         raise HTTPException(404, "no battlecard yet - POST /companies/{cid}/battlecard to build one")
-    return row(bc)
+    return card_dict(s, bc)
 
 
 @router.put("/battlecards/{bid}")
@@ -197,13 +236,13 @@ def edit_route(bid: int, body: CardEdit, s: Session = Depends(db)):
     bc.content = {**bc.content, "sections": sections}
     bc.edited, bc.updated_at = True, datetime.now(UTC)
     s.commit()
-    return row(bc)
+    return card_dict(s, bc)
 
 
 @router.get("/battlecards/{bid}/export")
 def export_route(bid: int, format: Literal["html", "pdf"] = "pdf", s: Session = Depends(db)):
     bc = get_or_404(s, store.Battlecard, bid)
-    doc = html_of(bc)
+    doc = html_of(bc, staleness(s, bc))
     if format == "html":
         return HTMLResponse(doc)
     pdf = render.to_pdf(doc)

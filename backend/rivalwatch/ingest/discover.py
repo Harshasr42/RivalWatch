@@ -31,7 +31,19 @@ def _locs(xml_text: str) -> tuple[bool, list[str]]:
     return _local(root.tag) == "sitemapindex", [e.text.strip() for e in root.iter() if _local(e.tag) == "loc" and e.text]
 
 
+ASSET_EXT = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".avif", ".ico", ".css", ".js", ".json", ".xml", ".pdf",
+             ".woff", ".woff2", ".ttf", ".mp4", ".webm", ".zip"}
+
+
+def _is_page_url(url: str) -> bool:
+    """A web page address: http(s) with a host, and not an image / script / font / download."""
+    u = urlsplit(url)
+    return u.scheme in ("http", "https") and bool(u.netloc) and not any(u.path.lower().endswith(e) for e in ASSET_EXT)
+
+
 def _kind_of(url: str) -> str | None:
+    if not _is_page_url(url):
+        return None
     segs = [s.lower() for s in urlsplit(url).path.split("/") if s]
     hit = next((k for k in KINDS if k in segs or any(s.startswith(k) for s in segs[:1])), None)
     # top-level pages only for the synonym/multilingual map (/plans, /preise, /tarifs, /customers, /trust)

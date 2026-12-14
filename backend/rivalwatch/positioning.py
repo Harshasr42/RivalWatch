@@ -3,6 +3,8 @@ target-market overlap. Deterministic over the latest extracted profiles; embeddi
 whether two differently-worded features are the same capability. Every cell carries its evidence."""
 from __future__ import annotations
 
+import re
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -59,11 +61,16 @@ def cite(x: dict) -> dict:
             "snapshot_ts": x.get("snapshot_ts"), "verification": "verified" if anchored else "downgraded"}
 
 
+MONTHLY_RATE = re.compile(r"/\s*(user\s*/\s*|seat\s*/\s*)?(mo\b|month)|per\s+(user\s+|seat\s+)?month|a month|monthly", re.I)
+
+
 def monthly(t: dict) -> float | None:
     p, per = t.get("price"), (t.get("period") or "").lower()
     if p is None:
         return None
     if "year" in per or "annual" in per:
+        if MONTHLY_RATE.search(t.get("evidence") or ""):
+            return p  # "$12/user/month billed yearly": the number already is the monthly rate, the period is the billing term
         return round(p / 12, 2)
     return p
 

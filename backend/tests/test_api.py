@@ -98,3 +98,11 @@ def test_cors_only_for_allowed_origins_and_api_token(settings, oracle_llm):
     assert locked.get("/companies").status_code == 401
     assert locked.get("/companies", headers={"Authorization": "Bearer " + "t" * 24}).status_code == 200
     assert locked.get("/health").status_code == 200
+
+
+def test_duplicate_company_domain_is_rejected(client):
+    first = client.post("/companies", json={"name": "Acme", "base_url": "https://acme.com"})
+    assert first.status_code == 201
+    dup = client.post("/companies", json={"name": "Acme again", "base_url": "https://www.acme.com/pricing"})
+    assert dup.status_code == 409 and "Acme" in dup.json()["detail"]
+    assert client.post("/companies", json={"name": "Other", "base_url": "https://other.com"}).status_code == 201

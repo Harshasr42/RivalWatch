@@ -6,6 +6,8 @@ import re
 
 from bs4 import BeautifulSoup, Comment, Tag
 
+from ..cleaner import BLOCK_TAGS
+
 DROP_TAGS = ["script", "style", "noscript", "svg", "iframe", "template", "head", "nav", "footer", "aside", "form"]
 NOISE_RE = re.compile(r"cookie|consent|gdpr", re.IGNORECASE)
 _WS = re.compile(r"\s+")
@@ -27,6 +29,22 @@ def _table(t: Tag) -> str:
     return "\n".join(out)
 
 
+RENDERED = {"h1", "h2", "h3", "h4", "h5", "h6", "p", "li", "table", "pre"}
+
+
+def _render(el: Tag) -> str:
+    if el.name == "table":
+        return _table(el)
+    t = _text(el)
+    if not t:
+        return ""
+    if el.name == "li":
+        return f"- {t}"
+    if el.name[0] == "h":
+        return f"{'#' * int(el.name[1])} {t}"
+    return t
+
+
 def html_to_markdown(html: str) -> tuple[str, str]:
     """Returns (title, markdown). Deterministic: formatting-only edits give identical output."""
     soup = BeautifulSoup(html, "lxml")
@@ -42,21 +60,34 @@ def html_to_markdown(html: str) -> tuple[str, str]:
             tag.decompose()
     root = soup.body or soup
     lines: list[str] = []
-    for el in root.find_all(["h1", "h2", "h3", "h4", "h5", "h6", "p", "li", "table", "pre"]):
-        if el.name != "table" and el.find_parent("table"):
-            continue  # cell contents are rendered by the table
-        if el.name == "table":
-            if el.find_parent("table"):
-                continue
-            block = _table(el)
-        elif el.name == "li":
-            block = f"- {_text(el)}" if _text(el) else ""
-        elif el.name[0] == "h":
-            block = f"{'#' * int(el.name[1])} {_text(el)}" if _text(el) else ""
-        else:
-            block = _text(el)
+
+    def emit(block: str) -> None:
         if block and (not lines or lines[-1] != block):
             lines.append(block)
+
+    def walk(node: Tag) -> None:
+        # text directly inside a block container (pricing cards: <div><span>$</span><span>15</span></div>) is kept as a
+        # paragraph, joined as the browser renders inline elements, so the manual/extension lanes see what Playwright sees
+        inline: list[str] = []
+
+        def flush() -> None:
+            emit(_WS.sub(" ", "".join(inline)).strip())
+            inline.clear()
+
+        for child in node.children:
+            if not isinstance(child, Tag):
+                inline.append(str(child))
+            elif child.name in RENDERED:
+                flush()
+                emit(_render(child))
+            elif child.name in BLOCK_TAGS:
+                flush()
+                walk(child)
+            else:
+                inline.append(child.get_text(""))
+        flush()
+
+    walk(root)
     if not title:
         h1 = root.find("h1")
         title = _text(h1) if h1 else ""

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ScanSearch, X } from "lucide-react";
 import { fieldLabel, fmtDate, host, moveLabel } from "@/lib/format";
-import type { Change, Move } from "@/lib/types";
+import type { Change, Move, MoveEvidence } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useApp } from "./app-context";
 import { useEvidence } from "./evidence";
@@ -42,6 +42,42 @@ type ReviewProps = { onReview?: (action: "confirm" | "reject") => void; busy?: b
 const INTERPRETATION: Record<string, string> = { "llm+gate": "AI interpretation", rules: "Rule-based summary" };
 const REVIEW_NOTE: Record<Move["review_status"], string> = { pending: "not reviewed by you yet", confirmed: "confirmed by you", rejected: "rejected by you" };
 
+/** One change as two labelled sides: the page text before the change and the text after it. A missing side says why. */
+function ChangeSides({ ev }: { ev: MoveEvidence }) {
+  const before = ev.before?.trim() || null;
+  const after = ev.after?.trim() || null;
+  const added = ev.change_type === "Added";
+  const removed = ev.change_type === "Removed";
+  const side = "min-w-0 px-4 pb-3 font-mono text-[0.8125rem] leading-6";
+  return (
+    <figure className="rw-clipping min-w-0 rounded-sm border border-line bg-surface pt-3 shadow-[var(--rw-shadow)]">
+      <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-2 label-code normal-case tracking-normal">
+        <span className="font-medium text-ink">Change C{ev.ref_id}</span>
+        <span>{ev.change_type}</span>
+        <span>{fieldLabel(ev.field ?? "")}</span>
+      </figcaption>
+      <div className="grid gap-px bg-line sm:grid-cols-2">
+        <div className="bg-surface">
+          <p className="px-4 pb-1 label-code">Before</p>
+          <blockquote className={cn(side, "text-ink-muted")}>
+            {before ?? (added ? "Not on the page before this change." : "No text recorded before this change.")}
+          </blockquote>
+        </div>
+        <div className="bg-surface">
+          <p className="px-4 pb-1 label-code">After</p>
+          <blockquote className={cn(side, after ? "text-ink" : "text-ink-muted")}>
+            {after ?? (removed ? "Removed: no text on the page after this change." : "No text recorded after this change.")}
+          </blockquote>
+        </div>
+      </div>
+      <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-dashed border-line px-4 py-2 label-code normal-case tracking-normal">
+        {ev.url ? <a href={ev.url} target="_blank" rel="noreferrer" title={ev.url} className="truncate hover:text-ink hover:underline">{host(ev.url)}</a> : <span>{ev.kind}</span>}
+        <span>{fmtDate(ev.ts)} · rel {ev.reliability.toFixed(2)}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
 export function MoveCard({ move, onReview, busy, focused, compact, fresh }: { move: Move; compact?: boolean } & ReviewProps) {
   const { companyName } = useApp();
   const pending = move.review_status === "pending";
@@ -75,7 +111,7 @@ export function MoveCard({ move, onReview, busy, focused, compact, fresh }: { mo
       {!compact && move.evidence.length ? (() => {
         const seen = new Set<string>();
         const distinct = move.evidence.filter((e) => {
-          const k = `${e.excerpt}|${e.url ?? ""}`;
+          const k = `${e.kind}|${e.ref_id}`;
           if (seen.has(k)) return false;
           seen.add(k);
           return true;
@@ -85,7 +121,9 @@ export function MoveCard({ move, onReview, busy, focused, compact, fresh }: { mo
         <>
           <p className="mt-3 label-code">Observed evidence · showing {Math.min(2, distinct.length)} of {distinct.length} distinct excerpt{distinct.length === 1 ? "" : "s"}{merged > 0 ? ` · ${merged} identical record${merged === 1 ? "" : "s"} merged` : ""}</p>
           <div className="mt-2 grid gap-2 md:grid-cols-2">
-            {distinct.slice(0, 2).map((e) => (
+            {distinct.slice(0, 2).map((e) => e.kind === "change" && e.change_type ? (
+              <ChangeSides key={e.id} ev={e} />
+            ) : (
               <EvidenceClipping key={e.id} excerpt={e.excerpt} url={e.url ? host(e.url) : e.kind} href={e.url ?? undefined} fetchedAt={`${fmtDate(e.ts)} · rel ${e.reliability.toFixed(2)}`} />
             ))}
           </div>

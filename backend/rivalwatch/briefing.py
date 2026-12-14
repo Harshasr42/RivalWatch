@@ -104,9 +104,14 @@ def build(s: Session, llm: LLM | None, days: int = 7, end: datetime | None = Non
     used = {r for lines in sections.values() for ln in lines for r in ln["citations"]}
     content = {"sections": sections, "evidence": {e.ref: e.public() for e in pool if e.ref in used}, "meta": meta,
                "baseline": base.name if base else None}
-    b = store.Briefing(period_start=start, period_end=end, content=content, source=source,
-                       model_id=llm.model_id if source == "llm" else None)
-    s.add(b)
+    # the same calendar period is one briefing: regenerating it replaces the content instead of piling up copies
+    b = next((x for x in s.scalars(select(store.Briefing).order_by(store.Briefing.id.desc()))
+              if x.period_start.date() == start.date() and x.period_end.date() == end.date()), None)
+    if b is None:
+        b = store.Briefing(period_start=start, period_end=end)
+        s.add(b)
+    b.period_start, b.period_end, b.content, b.source = start, end, content, source
+    b.model_id, b.created_at = (llm.model_id if source == "llm" else None), datetime.now(UTC)
     s.commit()
     return b
 
@@ -158,12 +163,12 @@ def create_route(body: BriefIn, s: Session = Depends(db), ctx: Ctx = Depends(ctx
 @router.get("/briefings")
 def list_route(s: Session = Depends(db)):
     return [{k: v for k, v in row(b).items() if k != "content"} for b in
-            s.scalars(select(store.Briefing).order_by(store.Briefing.id.desc()))]
+            s.scalars(select(store.Briefing).order_by(store.Briefing.created_at.desc(), store.Briefing.id.desc()))]
 
 
 @router.get("/briefings/latest")
 def latest_route(s: Session = Depends(db)):
-    b = s.scalars(select(store.Briefing).order_by(store.Briefing.id.desc()).limit(1)).first()
+    b = s.scalars(select(store.Briefing).order_by(store.Briefing.created_at.desc(), store.Briefing.id.desc()).limit(1)).first()
     if b is None:
         raise HTTPException(404, "no briefing yet - POST /briefings")
     return row(b)

@@ -27,7 +27,8 @@ def signoff_status(eval_dir: Path) -> dict:
 
 
 def signoff_complete(s: dict) -> bool:
-    return s["readable"] and s["reviewers_total"] > 0 and s["reviewers"] == s["reviewers_total"]
+    return (s["readable"] and s["reviewers_total"] > 0 and s["reviewers"] == s["reviewers_total"]
+            and s["rows_total"] > 0 and s["rows"] == s["rows_total"])  # every reviewer ticked AND every page row reviewed
 
 
 def evaluation_status(eval_dir: Path, results: dict) -> dict:

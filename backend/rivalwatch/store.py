@@ -380,7 +380,7 @@ def make_session_factory(db_url: str) -> sessionmaker[Session]:
             cur = conn.cursor()
             cur.execute("PRAGMA journal_mode=WAL")
             cur.execute("PRAGMA foreign_keys=ON")
-            cur.execute("PRAGMA busy_timeout=5000")
+            cur.execute("PRAGMA busy_timeout=30000")  # runs, the Ask index sync and the UI write at the same time
             cur.close()
     Base.metadata.create_all(engine)
     _add_missing_columns(engine)

@@ -93,3 +93,48 @@ def test_weekly_briefing_job_builds_and_delivers(world):
     bid = weekly_briefing(ctx_for(st, sessions))
     with sessions() as s:
         assert s.get(store.Briefing, bid) is not None
+
+
+def test_unverified_price_loss_raises_no_alert_and_is_not_evidence(world):
+    from rivalwatch.evidence import change_evidence
+
+    st, sessions, ids = world
+    with sessions() as s:
+        alerts.ensure_default_rules(s)
+        before = len(change_evidence(s, ids["ledgerly"]))
+        priced = list(s.scalars(select(store.Change).where(store.Change.field == "pricing_tiers",
+                                                            store.Change.price_new.is_not(None))))
+        assert priced
+        for ch in priced:  # a capture that lost the price: number -> nothing, low confidence
+            ch.price_old, ch.price_new, ch.price_pct, ch.low_confidence = ch.price_new, None, None, True
+        s.commit()
+        assert len(change_evidence(s, ids["ledgerly"])) < before
+        made = alerts.on_changes(s, ctx_for(st, sessions), [c.id for c in priced])
+        assert made == []
+        priced[0].review_status = "confirmed"  # a reviewer who checked the page can still make it count
+        s.commit()
+        assert alerts.on_changes(s, ctx_for(st, sessions), [priced[0].id])
+
+
+def test_unread_count_is_the_true_total_not_the_page(world):
+    st, sessions, _ = world
+    with sessions() as s:
+        alerts.ensure_default_rules(s)
+        rule = s.scalars(select(store.AlertRule)).first()
+        s.add_all([store.Alert(rule_id=rule.id, title=f"a{i}", body="b", ref_type="change", ref_id=i, read=i % 6 == 0)
+                   for i in range(150)])
+        s.commit()
+    c = TestClient(create_app(st, start_scheduler=False, use_env_llm=False))
+    assert len(c.get("/alerts", params={"unread": True}).json()) == 100  # the list is capped ...
+    assert c.get("/alerts/unread-count").json()["count"] == 150 - 25  # ... the count is not
+
+
+def test_regenerating_a_briefing_for_the_same_period_updates_it(world):
+    st, _, _ = world
+    c = TestClient(create_app(st, start_scheduler=False, use_env_llm=False))
+    a = c.post("/briefings", json={"days": 7}).json()
+    b = c.post("/briefings", json={"days": 7}).json()
+    assert a["id"] == b["id"] and len(c.get("/briefings").json()) == 1
+    other = c.post("/briefings", json={"days": 30}).json()  # a different period is a different briefing
+    assert other["id"] != a["id"] and len(c.get("/briefings").json()) == 2
+    assert c.get("/briefings/latest").json()["id"] == other["id"]

@@ -11,13 +11,14 @@ from typing import Literal
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import store
 from .api_util import Ctx, ctx_of, db, get_or_404, row
 from .change_detector import MEANINGFUL
 from .config import Settings
+from .evidence import unverified_price_loss
 
 KINDS = ("pricing_change", "high_move", "competitor", "external_event")
 EXTERNAL_EVENTS = {"funding", "acquisition", "leadership", "launch", "expansion"}
@@ -111,7 +112,8 @@ def on_changes(s: Session, ctx: Ctx, change_ids: list[int]) -> list[int]:
     out = []
     rules = _rules(s, ctx.settings)
     for ch, p in s.execute(select(store.Change, store.Page).join(store.Page, store.Change.page_id == store.Page.id)
-                           .where(store.Change.id.in_(change_ids), store.Change.change_type.in_(MEANINGFUL))):
+                           .where(store.Change.id.in_(change_ids), store.Change.change_type.in_(MEANINGFUL),
+                                  ~unverified_price_loss())):  # a price that vanished from a bad capture is not an alert
         name = _name(s, p.company_id)
         pricing = ch.field.startswith("pricing_tiers")
         detail = (f"{ch.item_key}: {ch.price_old:g} -> {ch.price_new:g} ({ch.price_pct:+.1f}%)"
@@ -225,6 +227,12 @@ def alerts_route(unread: bool = False, limit: int = 100, s: Session = Depends(db
     if unread:
         q = q.where(store.Alert.read.is_(False))
     return [row(a) for a in s.scalars(q)]
+
+
+@router.get("/alerts/unread-count")
+def unread_count_route(s: Session = Depends(db)):
+    """True number of unread alerts: GET /alerts is capped at `limit`, so a count of its rows undercounts."""
+    return {"count": s.scalar(select(func.count(store.Alert.id)).where(store.Alert.read.is_(False))) or 0}
 
 
 @router.post("/alerts/{aid}/read")

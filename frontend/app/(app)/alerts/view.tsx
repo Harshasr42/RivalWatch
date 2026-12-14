@@ -54,7 +54,7 @@ function NewRule({ open, onClose, onDone }: { open: boolean; onClose: () => void
 }
 
 export default function AlertsView() {
-  const { epoch, toast, companyName, reloadAlerts } = useApp();
+  const { epoch, toast, companyName, reloadAlerts, unreadCount } = useApp();
   const [tab, setTab] = useState<"inbox" | "rules">("inbox");
   const [unreadOnly, setUnreadOnly] = useState(false);
   const alerts = useResource(() => api.alerts(unreadOnly), [epoch, unreadOnly]);
@@ -92,7 +92,7 @@ export default function AlertsView() {
     <div>
       <PageHeader code="Understand · alerts" title="Alerts" lead="Rules turn moves and changes into alerts. In-app always works; Telegram and email are optional and show a setup hint until configured."
         actions={tab === "inbox" ? <Button onClick={readAll}><CheckCheck /> Mark all read</Button> : <Button variant="primary" onClick={() => setAdding(true)}><Plus /> New rule</Button>} />
-      <Tabs label="Alerts" value={tab} onChange={setTab} tabs={[{ key: "inbox", label: "Inbox", count: alerts.state === "ok" ? alerts.data.filter((a) => !a.read).length : undefined }, { key: "rules", label: "Rules & channels" }]} />
+      <Tabs label="Alerts" value={tab} onChange={setTab} tabs={[{ key: "inbox", label: "Inbox", count: unreadCount }, { key: "rules", label: "Rules & channels" }]} />
       <div className="mt-5" role="tabpanel">
         {tab === "inbox" ? (
           <>

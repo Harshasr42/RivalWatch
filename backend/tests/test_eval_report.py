@@ -35,9 +35,11 @@ def test_signoff_counts_ticked_reviewers_and_reviewed_rows(tmp_path):
     assert not signoff_complete(s)
 
 
-def test_signoff_complete_only_when_every_reviewer_signed(tmp_path):
+def test_signoff_complete_only_when_every_reviewer_signed_and_every_row_reviewed(tmp_path):
     _doc(tmp_path, [("A", True), ("B", True), ("C", True)], [("s/home", "AB")])
     assert signoff_complete(signoff_status(tmp_path))
+    _doc(tmp_path, [("A", True), ("B", True), ("C", True)], [("s/home", "AB"), ("s/pricing", "")])  # 3/3 reviewers, 1/2 rows
+    assert not signoff_complete(signoff_status(tmp_path))
 
 
 def test_missing_or_sectionless_checklist_is_never_signed_off(tmp_path):

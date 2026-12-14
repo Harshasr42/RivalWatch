@@ -54,6 +54,7 @@ function Answer({ a }: { a: AskAnswer }) {
           <div className="text-sm">
             <p className="flex items-center gap-2"><ShieldQuestion className="size-4 text-evidence" aria-hidden /> {a.answer || "I don’t have evidence for that."}</p>
             {a.answer === null && a.citations.length ? <p className="mt-1 text-ink-muted">No written answer. The closest stored evidence is below; nothing beyond it is claimed.</p>
+              : a.retrieval === "none" ? null  // small talk: nothing was searched, so nothing is "insufficient"
               : <p className="mt-1 text-ink-muted">Insufficient evidence: no stored snapshot, change or matched external item supports an answer, so RivalWatch does not speculate.</p>}
           </div>
         ) : <AnswerText a={a} />}

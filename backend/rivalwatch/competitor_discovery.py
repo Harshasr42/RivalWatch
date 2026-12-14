@@ -103,6 +103,9 @@ def suggest(s: Session, llm: LLM | None, settings: Settings, online: bool, n: in
     known_hosts = {urlsplit(u).netloc.lower().removeprefix("www.") for u in known}
     out = []
     for c in res.value.candidates:
+        u = urlsplit(c.homepage)
+        if u.scheme not in ("http", "https") or not u.netloc:  # e.g. "https5://x": not a website, never a suggestion
+            continue
         if urlsplit(c.homepage).netloc.lower().removeprefix("www.") in known_hosts:
             continue
         if s.scalars(select(store.CompetitorSuggestion).where(store.CompetitorSuggestion.url == c.homepage)).first():
@@ -147,6 +150,11 @@ def decide(s: Session, sid: int, action: Literal["approve", "dismiss"]) -> store
         if sug.status == "approved":
             raise HTTPException(409, "already approved")
         url = sug.verification.get("final_url") or sug.url
+        host = urlsplit(url).netloc.lower().removeprefix("www.")
+        twin = next((x for x in s.scalars(select(store.Company))
+                     if urlsplit(x.base_url).netloc.lower().removeprefix("www.") == host), None)
+        if twin:
+            raise HTTPException(409, f"{twin.name} is already tracked ({host})")
         c = store.Company(name=sug.name, base_url=url.rstrip("/"), schedule="weekly")  # same default as Add company
         s.add(c)
         s.flush()

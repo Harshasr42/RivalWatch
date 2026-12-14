@@ -82,6 +82,7 @@ export const api = {
   latestBriefing: () => get<T.Briefing>("/briefings/latest"),
   createBriefing: (days = 7) => post<T.Briefing>("/briefings", { days }),
 
+  unreadCount: () => get<{ count: number }>(`/alerts/unread-count`),
   alerts: (unread = false) => get<T.Alert[]>(`/alerts${qs({ unread })}`),
   readAlert: (id: number) => post<T.Alert>(`/alerts/${id}/read`),
   alertRules: () => get<T.AlertRules>("/alert-rules"),

@@ -58,7 +58,7 @@ function Body({ r }: { r: EvalResults }) {
             <p className="label-code mb-2 mt-5">Detector only (ground-truth profiles)</p>
             <MetricBars format={f3} items={nn(["precision", "recall", "f1"].flatMap((x) => [bar(`Rule · ${x}`, `change_detection_on_ground_truth_profiles.rule.${x}`, RULE), bar(`Hybrid · ${x}`, `change_detection_on_ground_truth_profiles.hybrid.${x}`, HYB)]))} />
           </ChartFrame>
-          <p className="mt-3 text-xs text-ink-muted">End to end, hybrid raises {m("end_to_end.change_detection.hybrid.fp")} false alarm(s) against {m("end_to_end.change_detection.rule.fp")} for rule-only, at equal recall.</p>
+          <p className="mt-3 text-xs text-ink-muted">End to end, hybrid raises {m("end_to_end.change_detection.hybrid.fp")} false alarm(s) against {m("end_to_end.change_detection.rule.fp")} for rule-only, with recall {f3(m("end_to_end.change_detection.hybrid.recall"))} against {f3(m("end_to_end.change_detection.rule.recall"))}.</p>
         </Panel>
         <Panel code="E3" title="Collection & robustness">
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">

@@ -186,7 +186,7 @@ function HiringTab({ cid }: { cid: number }) {
           <div className="space-y-6">
             <div className="grid grid-cols-2 gap-4 rounded-lg border border-line bg-surface p-4 sm:grid-cols-4">
               <Stat label="Open roles now" value={d.current_roles.length} />
-              <Stat label="Trend" value={d.trend?.label} tone={d.trend?.label === "growing" ? "signal" : d.trend?.label === "shrinking" ? "removed" : undefined} note={`${d.trend?.delta >= 0 ? "+" : ""}${d.trend?.delta} (${d.trend?.delta_pct}%)`} />
+              <Stat label="Trend" value={d.trend?.label} tone={d.trend?.label === "growing" ? "signal" : d.trend?.label === "shrinking" ? "removed" : undefined} note={d.trend && d.trend.delta != null ? `${d.trend.delta >= 0 ? "+" : ""}${d.trend.delta}${d.trend.delta_pct != null ? ` (${d.trend.delta_pct}%)` : ""}` : "—"} />
               <Stat label="New departments" value={d.trend?.new_departments.length} note={d.trend?.new_departments.join(", ") || "none"} />
               <Stat label="New locations" value={d.trend?.new_locations.length} note={d.trend?.new_locations.join(", ") || "none"} />
             </div>
@@ -450,13 +450,13 @@ export default function CompetitorView() {
         </div>
       ) : null}
       <Tabs label="Company sections" value={tab} onChange={setTab}
-        tabs={[{ key: "profile", label: "Profile" }, { key: "pages", label: "Tracked pages", count: co.pages.filter((p) => p.tracked).length }, { key: "moves", label: "Moves & timeline", count: moves.state === "ok" ? moves.data.length : undefined }, { key: "screens", label: "Screenshots" }, { key: "c360", label: "Company 360" }]} />
+        tabs={[{ key: "profile", label: "Profile" }, { key: "pages", label: "Tracked pages", count: co.pages.filter((p) => p.tracked).length }, { key: "moves", label: "Moves & timeline", count: moves.state === "ok" ? moves.data.length : undefined }, { key: "hiring", label: "Hiring" }, { key: "screens", label: "Screenshots" }, { key: "c360", label: "Company 360" }]} />
       <div className="mt-6" role="tabpanel">
         {tab === "profile" ? <ProfileTab company={co} />
           : tab === "pages" ? (
             <Panel title="Tracked pages & schedule" actions={
-              <label className="flex items-center gap-2 text-xs text-ink-muted">Schedule
-                <select value={co.schedule} onChange={async (e) => { const r = await api.updateCompany(co.id, { schedule: e.target.value as typeof co.schedule }); if (r.ok) { c.setData((x) => ({ ...x, ...r.data })); toast(`Schedule: ${r.data.schedule}`); } else toast(r.error, "error"); }}
+              <label className="flex items-center gap-2 text-xs text-ink-muted"><span aria-hidden>Schedule</span>
+                <select aria-label={`Schedule for ${co.name}`} value={co.schedule} onChange={async (e) => { const r = await api.updateCompany(co.id, { schedule: e.target.value as typeof co.schedule }); if (r.ok) { c.setData((x) => ({ ...x, ...r.data })); toast(`Schedule: ${r.data.schedule}`); } else toast(r.error, "error"); }}
                   className="h-8 rounded-md border border-line-strong bg-ground px-2 text-xs text-ink"><option>manual</option><option>daily</option><option>weekly</option></select>
               </label>}>
               <PagePicker company={co} onChange={(pages) => c.setData((x) => ({ ...x, pages }))} />

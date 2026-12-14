@@ -303,6 +303,10 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
 
     @app.post("/companies", status_code=201)
     def create_company(body: CompanyIn, s: Session = Depends(db)):
+        host = _host(body.base_url)
+        twin = next((x for x in s.scalars(select(store.Company)) if _host(x.base_url) == host), None)
+        if twin:
+            raise HTTPException(409, f"{twin.name} already tracks {host}. Open it instead of adding a duplicate.")
         if body.is_baseline:
             _unset_baseline(s)
         c = store.Company(**body.model_dump(exclude={"discover_sources"}))

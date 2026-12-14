@@ -22,10 +22,15 @@ export default function DiscoveryView() {
     setBusy(false);
     if (res.ok) { r.reload(); toast("Suggestions updated. Each one is verified against its own homepage first."); } else toast(res.error, "error");
   };
+  const [deciding, setDeciding] = useState<number[]>([]);
   const decide = async (s: Suggestion, action: "approve" | "dismiss") => {
+    if (deciding.includes(s.id)) return; // a second click while the first is running would submit twice (409)
+    setDeciding((d) => [...d, s.id]);
     const res = await api.decideSuggestion(s.id, action);
-    if (!res.ok) { toast(res.error, "error"); return; }
-    if (r.state === "ok") r.setData((xs) => xs.map((x) => (x.id === s.id ? res.data : x)));
+    setDeciding((d) => d.filter((x) => x !== s.id));
+    if (!res.ok) { toast(res.error, "error"); if (r.state === "ok") r.reload(); return; }
+    const status: St = action === "approve" ? "approved" : "dismissed";
+    if (r.state === "ok") r.setData((xs) => xs.map((x) => (x.id === s.id ? { ...x, ...res.data, status } : x)));
     if (action === "approve") { reloadCompanies(); toast(`${s.name} added to Competitors. Its pages are discovered and monitored automatically.`); } else toast(`${s.name} dismissed`);
   };
   const count = (s: St) => (r.state === "ok" ? r.data.filter((x) => x.status === s).length : undefined);
@@ -56,8 +61,8 @@ export default function DiscoveryView() {
                       <p className="mt-2 text-sm text-ink-muted"><span className="label-code mr-2">Reason</span>{s.reason}</p>
                       {s.status === "suggested" ? (
                         <div className="mt-3 flex gap-2">
-                          <Button size="sm" variant="primary" onClick={() => decide(s, "approve")}><Check /> Approve & monitor</Button>
-                          <Button size="sm" onClick={() => decide(s, "dismiss")}><X /> Dismiss</Button>
+                          <Button size="sm" variant="primary" busy={deciding.includes(s.id)} onClick={() => decide(s, "approve")}><Check /> Approve & monitor</Button>
+                          <Button size="sm" disabled={deciding.includes(s.id)} onClick={() => decide(s, "dismiss")}><X /> Dismiss</Button>
                         </div>
                       ) : s.company_id ? <Link href={`/competitors/${s.company_id}?tab=pages`} className="mt-3 inline-block text-sm text-signal hover:underline">Pick pages →</Link> : null}
                     </li>

@@ -48,3 +48,29 @@ def test_llm_card_rejects_uncited_then_accepts(world):
     bc = c.post(f"/companies/{ids['ledgerly']}/battlecard").json()
     assert bc["source"] == "llm" and bc["content"]["meta"]["attempts"] == 2 and _all_cited(bc["content"])
     assert c.get(f"/companies/{ids['ledgerly']}/battlecard").json()["id"] == bc["id"]
+
+
+def test_card_is_flagged_stale_when_cited_snapshot_is_superseded(world):
+    from sqlalchemy import select
+
+    from rivalwatch import store
+
+    st, sessions, ids = world
+    c = TestClient(create_app(st, start_scheduler=False, use_env_llm=False))
+    cid = ids["ledgerly"]
+    bc = c.post(f"/companies/{cid}/battlecard").json()
+    assert bc["staleness"]["stale"] is False, bc["staleness"]
+    with sessions() as s:  # a newer capture of every page replaces the snapshots the card cites
+        for snap in list(s.scalars(select(store.Snapshot).join(store.Page).where(store.Page.company_id == cid,
+                                                                                    store.Snapshot.profile.is_not(None)))):
+            cols = {k: getattr(snap, k) for k in ("page_id", "url", "status", "text", "profile", "source_type")}
+            s.add(store.Snapshot(**cols, content_hash="new-" + str(snap.id)))
+        s.commit()
+    got = c.get(f"/companies/{cid}/battlecard").json()
+    assert got["staleness"]["stale"] and got["staleness"]["refs"]
+    html = c.get(f"/battlecards/{bc['id']}/export", params={"format": "html"}).text
+    assert "Outdated, rebuild recommended" in html
+    assert c.get(f"/battlecards/{bc['id']}/export", params={"format": "pdf"}).status_code == 200
+    rebuilt = c.post(f"/companies/{cid}/battlecard").json()
+    assert rebuilt["staleness"]["stale"] is False
+    assert "Outdated" not in c.get(f"/battlecards/{rebuilt['id']}/export", params={"format": "html"}).text
