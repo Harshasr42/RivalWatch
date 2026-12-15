@@ -174,7 +174,8 @@ function HiringTab({ cid }: { cid: number }) {
   const { epoch } = useApp();
   const h = useResource(() => api.companyHiring(cid), [cid, epoch]);
   return (
-    <Load r={h} rows={4} empty={(d) => d.careers_pages.length ? null : <Empty title="No careers page tracked">Track this company’s careers page to see roles, departments and counts over time.</Empty>}>
+    <Load r={h} rows={4} empty={(d) => !d.careers_pages.length ? <Empty title="No careers page tracked">Track this company’s careers page to see roles, departments and counts over time.</Empty>
+      : !d.series.length && !(d.current_roles ?? []).length ? <Empty title="No hiring data yet">Careers pages are tracked, but no roles have been captured. Run a collection to see roles over time.</Empty> : null}>
       {(d) => {
         const depts = Object.entries(d.series[d.series.length - 1]?.by_department ?? {}).sort((a, b) => b[1] - a[1]);
         const levels = Object.entries(d.series[d.series.length - 1]?.by_seniority ?? {}).sort((a, b) => SENIORITY.indexOf(a[0]) - SENIORITY.indexOf(b[0]));
@@ -185,10 +186,10 @@ function HiringTab({ cid }: { cid: number }) {
         return (
           <div className="space-y-6">
             <div className="grid grid-cols-2 gap-4 rounded-lg border border-line bg-surface p-4 sm:grid-cols-4">
-              <Stat label="Open roles now" value={d.current_roles.length} />
+              <Stat label="Open roles now" value={(d.current_roles ?? []).length} />
               <Stat label="Trend" value={d.trend?.label} tone={d.trend?.label === "growing" ? "signal" : d.trend?.label === "shrinking" ? "removed" : undefined} note={d.trend && d.trend.delta != null ? `${d.trend.delta >= 0 ? "+" : ""}${d.trend.delta}${d.trend.delta_pct != null ? ` (${d.trend.delta_pct}%)` : ""}` : "—"} />
-              <Stat label="New departments" value={d.trend?.new_departments.length} note={d.trend?.new_departments.join(", ") || "none"} />
-              <Stat label="New locations" value={d.trend?.new_locations.length} note={d.trend?.new_locations.join(", ") || "none"} />
+              <Stat label="New departments" value={d.trend?.new_departments?.length ?? 0} note={d.trend?.new_departments?.join(", ") || "none"} />
+              <Stat label="New locations" value={d.trend?.new_locations?.length ?? 0} note={d.trend?.new_locations?.join(", ") || "none"} />
             </div>
             <Panel title="Open roles over time">
               <ChartFrame title="Total open roles per snapshot" table={<DataTable head={["Date", "Open roles", "Departments"]} rows={d.series.map((s) => [s.date, s.total, Object.entries(s.by_department).map(([k, v]) => `${k} ${v}`).join(", ")])} />}>

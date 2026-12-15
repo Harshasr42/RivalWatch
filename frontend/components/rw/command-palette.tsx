@@ -21,9 +21,15 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   const phase = useSurface(ref, open);
   useEffect(() => { if (open) requestAnimationFrame(() => input.current?.focus()); }, [open]);
+  useEffect(() => { // Escape closes from anywhere while open, not only when the input has focus
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); onClose(); } };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [open, onClose]);
 
   const items = useMemo<Item[]>(() => {
-    const go = (href: string) => () => { router.push(href); onClose(); };
+    const go = (href: string) => () => { onClose(); router.push(href); };
     const nav: Item[] = NAV.map((n) => ({ id: n.href, label: n.label, hint: n.desc, group: "Go to", icon: n.icon, run: go(n.href) }));
     const cosAsk: Item[] = companies.filter((c) => !c.is_baseline).flatMap((c) => [
       { id: `b${c.id}`, label: `Battlecard: ${c.name}`, hint: "Battlecards", group: "Companies", icon: Building2, run: go(`/battlecards?company=${c.id}`) },

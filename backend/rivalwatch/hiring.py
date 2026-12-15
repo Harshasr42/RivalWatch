@@ -73,7 +73,8 @@ def company_hiring(s: Session, cid: int) -> dict:
         roles = [r | {"snapshot_id": sn.id} for sn, rs in latest_by_page.values() for r in rs]
         series.append({"date": day, **summarize(roles), "snapshots": sorted(sn.id for sn, _ in latest_by_page.values())})
     out = {"company_id": cid, "careers_pages": [p.url for p in pages],
-           "sources": [{"url": p.url, "source_type": p.source_type, "tracked": p.tracked} for p in pages], "series": series}
+           "sources": [{"url": p.url, "source_type": p.source_type, "tracked": p.tracked} for p in pages], "series": series,
+           "current_roles": [], "trend": None}
     if not pages:
         out["hint"] = "No careers page or job board is tracked for this company (discover sources and enable one)."
     if series:

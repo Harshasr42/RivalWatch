@@ -9,7 +9,7 @@ import re
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -134,21 +134,24 @@ def reindex(s: Session, llm: LLM | None) -> dict:
     for i in range(0, len(new), 500):  # stay under SQLite's bound-parameter limit
         added += s.execute(insert(store.EvidenceChunk).values(new[i:i + 500])
                            .on_conflict_do_nothing(index_elements=["key"])).rowcount
+    s.commit()  # release the write lock before any network call: embedding must never run inside a write transaction
     embedded, error = 0, None
     if llm is not None:
-        todo = list(s.scalars(select(store.EvidenceChunk).where(
+        todo = [(i, t) for i, t in s.execute(select(store.EvidenceChunk.id, store.EvidenceChunk.text).where(
             store.EvidenceChunk.source_type != "workspace",  # always shown, never scored: no embedding needed
-            (store.EvidenceChunk.embedding.is_(None)) | (store.EvidenceChunk.embed_model_id != llm.embed_model_id))))
+            (store.EvidenceChunk.embedding.is_(None)) | (store.EvidenceChunk.embed_model_id != llm.embed_model_id)))]
+        s.rollback()  # end the read transaction too
         for i in range(0, len(todo), 100):
             batch = todo[i:i + 100]
-            res = llm.embed([c.text for c in batch])
+            res = llm.embed([t for _, t in batch])
             if isinstance(res, Err):
                 error = res.reason
                 break
-            for c, v in zip(batch, res.value, strict=True):
-                c.embedding, c.embed_model_id = v, llm.embed_model_id
-                embedded += 1
-    s.commit()
+            for (cid, _), v in zip(batch, res.value, strict=True):  # short write per batch
+                s.execute(update(store.EvidenceChunk).where(store.EvidenceChunk.id == cid)
+                          .values(embedding=v, embed_model_id=llm.embed_model_id))
+            s.commit()
+            embedded += len(batch)
     total = len(list(s.scalars(select(store.EvidenceChunk.id))))
     return {"added": added, "removed": len(stale), "embedded": embedded, "total": total, "embed_error": error}
 

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { CircleHelp, Menu, MessageSquareText, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useApp } from "./app-context";
@@ -110,6 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [palette, setPalette] = useState(false);
   const [menu, setMenu] = useState(false);
   const chord = useRef<number>(0);
+  const closePalette = useCallback(() => setPalette(false), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -181,7 +182,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <NavList onNavigate={() => setMenu(false)} />
       </Dialog>
       <GuideDrawer />
-      <CommandPalette open={palette} onClose={() => setPalette(false)} />
+      <CommandPalette open={palette} onClose={closePalette} />
     </div>
   );
 }

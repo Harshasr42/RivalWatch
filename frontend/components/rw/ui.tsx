@@ -113,7 +113,7 @@ export function Stat({ label, value, note, tone, count, decimals = 0, suffix, he
     <div className="min-w-0">
       <p className="label-code">{label}{help ? <> <InfoTip label={label}>{help}</InfoTip></> : null}</p>
       <p className={cn("mt-1 font-display text-2xl tnum", tone === "signal" && "text-signal", tone === "evidence" && "text-evidence", tone === "removed" && "text-removed")}>
-        {count != null && Number.isFinite(count) ? <><CountUp to={count} decimals={decimals} duration={1.1} trigger="view" />{suffix}</> : value}
+        {count != null && Number.isFinite(count) ? <><CountUp to={count} from={count} decimals={decimals} duration={1.1} trigger="load" />{suffix}</> : value}
       </p>
       {note ? <p className="mt-0.5 text-xs text-ink-muted">{note}</p> : null}
     </div>
