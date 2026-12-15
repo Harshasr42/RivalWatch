@@ -11,7 +11,7 @@ Additive evidence score in [0, 1] (rules documented for the paper, constants set
   ER-e another entity type right after the name ("X Games", "X Logistics", "X marina")             -0.25
   ER-f context: item shares profile keywords (industry/product)            >= 2 hits +0.30, 1 hit +0.15
 Decision: >= 0.75 matched; 0.45-0.75 possible ("possible match - confirm?", shown for human review only);
-< 0.45 discarded. A common-word name without domain or context evidence is capped at 'possible'.
+< 0.45 discarded. A common-word or short name without domain or context evidence is capped at 'possible'.
 """
 from __future__ import annotations
 
@@ -28,6 +28,7 @@ NEWS_VERBS = set("raises raised lands secures appoints appointed names hires lau
                  "cuts lays is was has".split())
 ENTITY_TYPES = set("games ironworks foundry logistics marina hotel hotels restaurant records studios studio farms farm "
                    "construction realty motors foods pharmacy church school fc band brewery winery shipping freight "
+                   "fire department county state "
                    "dental clinic salon apparel boutique cafe park festival theatre theater museum".split())
 COMMON = set("linear notion stripe square slack zoom box plaid mercury ramp brex loom monday asana front close "
              "pilot rippling gusto deel figma frame base bolt apollo".split())
@@ -122,7 +123,7 @@ def resolve(item: RawItem, c: CompanyCtx) -> Resolution:
     sc = round(max(0.0, min(1.0, sc)), 3)
     status = "matched" if sc >= MATCHED else "possible" if sc >= POSSIBLE else "discarded"
     has_hard = any(r.startswith("ER-a item") or r.startswith("ER-a") and "lists the official" in r for r in why)
-    if status == "matched" and cname in COMMON and not has_hard and not hits:
+    if status == "matched" and (cname in COMMON or len(cname) <= 4) and not has_hard and not hits:
         status = "possible"
         why.append("common-word name without domain or context evidence -> needs confirmation")
     return Resolution(status, sc, why)

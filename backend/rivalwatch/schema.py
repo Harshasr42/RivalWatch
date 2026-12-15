@@ -4,7 +4,9 @@ Absent fields stay empty (None / []), never inferred.
 Stored / evaluated keys are stable (name, price, period, included, evidence). Alternative names are accepted on
 input and readable as properties: plan_name, amount, billing_period, included_limits, source_quote.
 """
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
+import re
+
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 PROMPT_VERSION = "p4"  # p4: integrations, customers, compliance, trial terms + custom watch questions
 SCHEMA_VERSION = "s3"  # s3: additive optional fields over s2 (s1/s2 profiles still validate)
@@ -20,6 +22,11 @@ _PERIODS = {"month": ("month", "monthly", "mo", "/mo", "per month", "a month"),
             "one-time": ("one-time", "one time", "once", "lifetime"),
             "custom": ("custom", "contact sales", "quote")}
 _BILLING = {"month": "monthly", "year": "annual", "one-time": "one_time", "custom": "custom"}
+
+
+# "$12/user/month billed yearly": the number is the monthly rate; "yearly" only describes the billing term
+MONTHLY_RATE = re.compile(r"/\s*(user\s*/\s*|seat\s*/\s*)?(mo\b|month)|per\s+(user\s+|seat\s+)?month|a month|monthly", re.I)
+_ANNUAL_BILLING = re.compile(r"billed\s+(yearly|annually)|annual(ly)?\s+billing|billed\s+per\s+year", re.I)
 
 
 def norm_period(v: str | None) -> str | None:
@@ -65,6 +72,7 @@ class PricingTier(BaseModel):
     usage_unit: str | None = Field(default=None, description="Billing unit if stated, e.g. per user, per 1k events")
     included: list[str] = Field(default_factory=list, validation_alias=AliasChoices("included", "included_limits"))
     target_segment: str | None = Field(default=None, description="Who the plan is for, only if stated")
+    billing_note: str | None = Field(default=None, description="Billing cadence if it differs from the price period")
     evidence: str = _SOURCE_QUOTE
     self_confidence: float | None = Field(default=None, ge=0, le=1)
 
@@ -85,6 +93,13 @@ class PricingTier(BaseModel):
     @classmethod
     def _period(cls, v):
         return norm_period(v) if isinstance(v, str) else v
+
+    @model_validator(mode="after")
+    def _monthly_rate_billed_yearly(self):
+        if self.period == "year" and self.price is not None and MONTHLY_RATE.search(self.evidence or "") \
+                and _ANNUAL_BILLING.search(self.evidence or ""):
+            self.period, self.billing_note = "month", "billed annually"
+        return self
 
     @property
     def plan_name(self) -> str:

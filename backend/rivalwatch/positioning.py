@@ -3,7 +3,6 @@ target-market overlap. Deterministic over the latest extracted profiles; embeddi
 whether two differently-worded features are the same capability. Every cell carries its evidence."""
 from __future__ import annotations
 
-import re
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
 
@@ -16,6 +15,7 @@ from .api_util import Ctx, ctx_of, db
 from .change_detector import cosine, jaccard
 from .errors import Err
 from .evidence import merged_profile
+from .schema import MONTHLY_RATE
 
 SIMILAR_JACCARD = 0.5
 
@@ -74,7 +74,6 @@ def cite(x: dict) -> dict:
             "snapshot_ts": x.get("snapshot_ts"), "verification": "verified" if anchored else "downgraded"}
 
 
-MONTHLY_RATE = re.compile(r"/\s*(user\s*/\s*|seat\s*/\s*)?(mo\b|month)|per\s+(user\s+|seat\s+)?month|a month|monthly", re.I)
 
 
 def monthly(t: dict) -> float | None:
@@ -136,12 +135,14 @@ def compare(base: dict, comps: dict[int, tuple[str, dict]], matcher: Matcher, ba
         if btm and ctm:
             sc, how = matcher.score(btm["value"], ctm["value"])
             overlap[cid] = {"score": sc if how != "none" else round(jaccard(btm["value"], ctm["value"]), 4),
-                            "method": matcher.mode if how == "embedding" else "jaccard",
+                            "method": "semantic" if how == "embedding" else "keyword",
                             "level": "high" if sc >= 0.85 and how != "none" else "partial" if how != "none" else "low",
                             "yours": {"value": btm["value"], **cite(btm)},
                             "theirs": {"value": ctm["value"], **cite(ctm)}}
-        else:
-            overlap[cid] = {"score": None, "level": "unknown",
+        else:  # each side is reported on its own: only the side that really lacks a target market is "not stated"
+            overlap[cid] = {"score": None, "level": "unknown", "method": None,
+                            "yours": {"value": btm["value"], **cite(btm)} if btm else None,
+                            "theirs": {"value": ctm["value"], **cite(ctm)} if ctm else None,
                             "note": "target market not stated on a monitored page for one of the companies"}
     return {"companies": names, "feature_matrix": rows, "they_have_you_dont": they_have, "only_you": only_you,
             "pricing_ladder": ladder, "target_market_overlap": overlap,

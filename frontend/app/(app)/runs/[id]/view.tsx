@@ -164,7 +164,7 @@ export default function LiveRunView() {
   return (
     <div>
       <PageHeader code={`Run #${run.id} · ${run.trigger}${run.attempt ? ` · retry ${run.attempt}` : ""}`}
-        title={<>Live run · <Link href={`/competitors/${run.company_id}`} className="hover:text-signal">{companyName(run.company_id)}</Link></>}
+        title={<>{finished ? `Run #${run.id}` : "Live run"} · {run.company_id == null ? companyName(null) : <Link href={`/competitors/${run.company_id}`} className="hover:text-signal">{companyName(run.company_id)}</Link>}</>}
         lead={mode === "live"
           ? "Streaming from the pipeline over SSE. Each page moves through the paper’s algorithm, and a failure on one page never stops the run."
           : mode === "done" ? `Finished ${fmtDate(run.finished_at ?? run.started_at, true)}. Final state of every page, from the recorded run log.`

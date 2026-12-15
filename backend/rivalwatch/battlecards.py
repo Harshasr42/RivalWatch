@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -200,6 +200,18 @@ def card_dict(s: Session, bc: store.Battlecard) -> dict:
     return {**row(bc), "staleness": staleness(s, bc)}
 
 
+def markdown(bc: store.Battlecard) -> str:
+    c = bc.content
+    out = [f"# Battlecard: {c['company']}", "", f"vs {c.get('baseline') or '—'} · generated {bc.created_at:%Y-%m-%d} · "
+           f"source {bc.source}", ""]
+    for key, label in SECTIONS.items():
+        out += [f"## {label}", ""]
+        lines = c["sections"].get(key) or []
+        out += [f"- {ln['text']} [{', '.join(ln.get('citations', []))}]" for ln in lines] or ["No evidence yet."]
+        out.append("")
+    return "\n".join(out)
+
+
 def html_of(bc: store.Battlecard, stale: dict | None = None) -> str:
     c = bc.content
     head = (f"<h1>Battlecard: {render.esc(c['company'])}</h1><p class='meta'>vs {render.esc(c.get('baseline') or '—')} · "
@@ -255,8 +267,13 @@ def edit_route(bid: int, body: CardEdit, s: Session = Depends(db)):
 
 
 @router.get("/battlecards/{bid}/export")
-def export_route(bid: int, format: Literal["html", "pdf"] = "pdf", s: Session = Depends(db)):
+def export_route(bid: int, format: Literal["md", "json", "html", "pdf"] = "pdf", s: Session = Depends(db)):
     bc = get_or_404(s, store.Battlecard, bid)
+    if format == "json":
+        return card_dict(s, bc)
+    if format == "md":
+        return PlainTextResponse(markdown(bc), media_type="text/markdown",
+                                 headers={"Content-Disposition": f"attachment; filename=battlecard-{bid}.md"})
     doc = html_of(bc, staleness(s, bc))
     if format == "html":
         return HTMLResponse(doc)

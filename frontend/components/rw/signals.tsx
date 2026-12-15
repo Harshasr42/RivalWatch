@@ -125,16 +125,16 @@ export function Radar({ pings = [], size = 160, className }: { pings?: { a: numb
 
 /** Coverage meter: which external sources answered (Company 360). */
 export function Coverage({ sources }: { sources: { name: string; state: "ok" | "empty" | "unavailable" }[] }) {
-  const ok = sources.filter((s) => s.state === "ok").length;
+  const ok = sources.filter((s) => s.state !== "unavailable").length; // same rule as the per-source "ok" status; "empty" = checked, nothing found
   return (
     <div className="flex items-center gap-3">
-      <div className="flex gap-[3px]" role="img" aria-label={`${ok} of ${sources.length} sources returned evidence`}>
+      <div className="flex gap-[3px]" role="img" aria-label={`${ok} of ${sources.length} sources checked`}>
         {sources.map((s) => (
           <span key={s.name} title={`${s.name}: ${s.state}`}
             className={cn("h-4 w-1.5 rounded-[1px]", s.state === "ok" ? "bg-signal" : s.state === "empty" ? "bg-line-strong" : "bg-removed/60")} />
         ))}
       </div>
-      <span className="font-mono text-xs tnum text-ink-muted">{ok}/{sources.length} sources</span>
+      <span className="font-mono text-xs tnum text-ink-muted">{ok}/{sources.length} sources checked</span>
     </div>
   );
 }

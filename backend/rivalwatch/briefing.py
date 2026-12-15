@@ -180,8 +180,10 @@ def get_route(bid: int, s: Session = Depends(db)):
 
 
 @router.get("/briefings/{bid}/export")
-def export_route(bid: int, format: Literal["md", "html", "pdf"] = "md", s: Session = Depends(db)):
+def export_route(bid: int, format: Literal["md", "json", "html", "pdf"] = "md", s: Session = Depends(db)):
     b = get_or_404(s, store.Briefing, bid)
+    if format == "json":
+        return row(b)
     if format == "md":
         return PlainTextResponse(markdown(b), media_type="text/markdown",
                                  headers={"Content-Disposition": f"attachment; filename=briefing-{bid}.md"})

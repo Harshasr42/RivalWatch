@@ -25,12 +25,13 @@ export default function RunsView() {
               <tbody>
                 {xs.map((r) => {
                   const s = r.stats && "attempted" in r.stats ? r.stats : null; // a run that failed early has {} stats
+                  const partial = r.status === "done" && !!s && s.collection_failure + s.extraction_failure + s.robots_blocked + (s.blocked_by_site ?? 0) > 0;
                   return (
                     <tr key={r.id} className="border-b border-line last:border-0 hover:bg-surface">
                       <td className="px-3 py-2.5"><Link href={`/runs/${r.id}`} className="font-mono text-signal hover:underline">#{r.id}</Link></td>
                       <td className="px-3 py-2.5">{companyName(r.company_id)}</td>
                       <td className="px-3 py-2.5 font-mono text-xs text-ink-muted">{r.trigger}{r.attempt ? ` ·${r.attempt}` : ""}</td>
-                      <td className="px-3 py-2.5"><Badge tone={r.status === "done" ? "signal" : r.status === "failed" ? "removed" : "evidence"}>{r.status}</Badge></td>
+                      <td className="px-3 py-2.5"><Badge tone={partial ? "evidence" : r.status === "done" ? "signal" : r.status === "failed" ? "removed" : "evidence"}>{partial ? "partial" : r.status}</Badge></td>
                       <td className="px-3 py-2.5 font-mono text-xs tnum">{s ? `${s.ok + s.unchanged}/${s.attempted}${s.collection_failure + s.extraction_failure ? ` · ${s.collection_failure + s.extraction_failure} failed` : ""}${s.robots_blocked + (s.blocked_by_site ?? 0) ? ` · ${s.robots_blocked + (s.blocked_by_site ?? 0)} blocked` : ""}` : "—"}</td>
                       <td className="px-3 py-2.5 font-mono text-xs tnum">{s ? `${s.model_calls} (${s.model_calls_saved} saved)` : "—"}</td>
                       <td className="px-3 py-2.5 font-mono text-xs tnum">{s?.meaningful_changes ?? "—"}</td>

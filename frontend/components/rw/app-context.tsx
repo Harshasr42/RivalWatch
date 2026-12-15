@@ -104,7 +104,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Ctx>(() => ({
     workspace, apiError, companies,
-    companyName: (id) => (id == null ? "—" : companies.find((c) => c.id === id)?.name ?? `#${id}`),
+    companyName: (id) => (id == null ? "Not recorded" : companies.find((c) => c.id === id)?.name ?? `#${id}`),
     baseline: companies.find((c) => c.is_baseline),
     reloadCompanies: loadCompanies, switchWorkspace, unread, unreadCount, pingAt, reloadAlerts: loadAlerts, toast, epoch, guide, openGuide, closeGuide,
   }), [workspace, apiError, companies, loadCompanies, switchWorkspace, unread, unreadCount, pingAt, loadAlerts, toast, epoch, guide, openGuide, closeGuide]);

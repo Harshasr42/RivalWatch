@@ -76,7 +76,7 @@ export default function BriefingsView() {
                   <li key={b.id}>
                     <button type="button" onClick={() => router.replace(`${path}?id=${b.id}`, { scroll: false })} aria-current={b.id === sel || undefined}
                       className={cn("flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm", b.id === sel ? "bg-raised" : "text-ink-muted hover:bg-raised/60 hover:text-ink")}>
-                      <span>{fmtShort(b.period_start)} – {fmtShort(b.period_end)}</span><Badge>{b.source}</Badge>
+                      <span>{fmtShort(b.period_start)} – {fmtShort(b.period_end)}<span className="block font-mono text-2xs text-ink-faint">#{b.id} · generated {fmtDate(b.created_at, true)}</span></span><Badge>{b.source}</Badge>
                     </button>
                   </li>
                 ))}
