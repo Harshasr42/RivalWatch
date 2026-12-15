@@ -151,6 +151,10 @@ function AddCompany({ open, onClose, onDone }: { open: boolean; onClose: () => v
   const reset = () => { setName(""); setUrl("https://"); setIsBaseline(false); setErr(null); setCreated(null); setDiscovery(null); };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!name.trim()) { setErr("Enter the company name."); return; }
+    let parsed: URL | null = null;
+    try { parsed = new URL(url.trim()); } catch { /* reported below */ }
+    if (!parsed || !/^https?:$/.test(parsed.protocol) || !parsed.hostname.includes(".")) { setErr("Enter a full website address, such as https://example.com."); return; }
     setBusy(true); setErr(null);
     // real workspace: probe allowed sitemap pages, feeds and public ATS boards while creating (robots.txt respected)
     const r = await api.createCompany({ name: name.trim(), base_url: url.trim(), is_baseline: isBaseline, schedule, discover_sources: workspace?.active === "real" });
@@ -168,7 +172,7 @@ function AddCompany({ open, onClose, onDone }: { open: boolean; onClose: () => v
     <Dialog open={open} onClose={close} title={created ? `Pages to track · ${created.name}` : "Add a company"} wide={!!created}
       footer={created ? <Button variant="primary" onClick={close}>Done</Button> : null}>
       {created ? <PagePicker company={created} discovery={discovery} onChange={(pages) => setCreated({ ...created, pages })} /> : (
-        <form id="add-company" onSubmit={submit} className="space-y-4">
+        <form id="add-company" onSubmit={submit} noValidate className="space-y-4">
           <Field label="Company name">{(id) => <input id={id} className={inputCls} value={name} onChange={(e) => setName(e.target.value)} required maxLength={200} autoFocus />}</Field>
           <Field label="Website" hint="Public pages only. RivalWatch respects robots.txt, waits politely between requests, and checks for allowed sitemap pages, RSS / changelog feeds and public job boards.">
             {(id) => <input id={id} className={inputCls} type="url" value={url} onChange={(e) => setUrl(e.target.value)} required aria-invalid={!!err || undefined} />}

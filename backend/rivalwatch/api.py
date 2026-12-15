@@ -205,7 +205,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
     @app.get("/workspace")
     def get_workspace():
         return {"active": spaces.active, "demo_available": spaces.demo_available(),
-                "label": "DEMO - fictional companies, offline" if spaces.active == "demo" else "Real"}
+                "label": "Sandbox: fictional companies, offline" if spaces.active == "demo" else "Live: public pages only"}
 
     @app.put("/workspace")
     def put_workspace(body: WorkspaceIn):

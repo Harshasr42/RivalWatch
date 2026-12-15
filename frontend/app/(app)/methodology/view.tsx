@@ -17,14 +17,14 @@ const FINDINGS: [string, string][] = [
   ["F9", "Confidence weights were constrained (each ≥ 0.1) after unconstrained tuning collapsed onto one signal."],
   ["F10", "The cleaner keeps in-paragraph line breaks, so a re-wrap changes the hash and costs a model call. Left unfixed to keep the blind numbers valid."],
   ["F11", "Runs locally as one API process (start.cmd). SQLite by default; Postgres works via DATABASE_URL. Schedules persist in the database and survive restarts; the write rate limit is in memory. Docker and schema migrations were left out on purpose."],
-  ["F12", "Sites that block bots (403 or a challenge page) are marked blocked_by_site and never bypassed; use the browser-capture extension. Search engines, LinkedIn, G2, Glassdoor and Crunchbase are not scraped."],
+  ["F12", "Sites that block bots (403 or a challenge page) are marked “blocked by site” and never bypassed; use the browser capture extension. Search engines, LinkedIn, G2, Glassdoor and Crunchbase are not scraped."],
   ["F13", "Fields added in prompt p4 / schema s3 (integrations, customers, compliance, trial terms, custom watches) are tested on tuning fixtures only, and the PDF path on a public form, not a real price sheet."],
 ];
 
 export default function MethodologyView() {
   return (
     <div className="mx-auto max-w-5xl">
-      <PageHeader code="System · methodology" title="How RivalWatch works" lead="The architecture and algorithm from the paper, the change types, how confidence is scored, the ethics of collection, and what we know does not work yet." />
+      <PageHeader code="Setup · methodology" title="How RivalWatch works" lead="The architecture and algorithm from the paper, the change types, how confidence is scored, the ethics of collection, and what we know does not work yet." />
       <div className="space-y-6">
         <Panel code="01" title="Architecture: four layers, each talks only to the next">
           <Architecture />

@@ -232,7 +232,7 @@ def build(record: bool = False) -> dict:
             for pg in c["pages"]:
                 s.add(store.Page(company_id=co.id, url=f"https://{c['domain']}{PATHS[pg]}", kind=pg, tracked=True,
                                  discovered_via="demo", created_at=co.created_at))
-        s.add(store.Setting(key="workspace_label", value="DEMO - fictional companies, offline"))
+        s.add(store.Setting(key="workspace_label", value="Sandbox: fictional companies, offline"))
         s.commit()
         alerts.ensure_default_rules(s)
         s.add(store.AlertRule(name="Anything from Shiftwell", kind="competitor", company_id=ids["shiftwell"],

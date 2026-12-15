@@ -124,7 +124,7 @@ export default function EvaluationView() {
   const r = useResource(() => api.evaluation(), [epoch]);
   return (
     <div>
-      <PageHeader code="System · evaluation" title="Evaluation" lead="Measured results of the pipeline on hand-labelled fixture sites. Only real-model runs count. Paper numbers come from the blind held-out set, frozen before tuning." />
+      <PageHeader code="Setup · evaluation" title="Evaluation" lead="Measured results of the pipeline on hand-labelled fixture sites. Only real-model runs count. Paper numbers come from the blind held-out set, frozen before tuning." />
       <Load r={r} rows={6} empty={(d) => d.available ? null : <Empty title="No evaluation results yet"><code className="font-mono text-xs">{d.hint}</code></Empty>}>
         {(d) => (d.available ? <><TrustBanner s={d.status} /><Body r={d.results} /></> : null)}
       </Load>

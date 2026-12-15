@@ -90,7 +90,7 @@ export default function CommandView() {
 
   return (
     <div>
-      <PageHeader code={`Command centre · ${workspace?.active ?? "…"}`} title="What changed, why it matters, what to do"
+      <PageHeader code={`Command centre · ${workspace ? (workspace.active === "demo" ? "Sandbox" : "Live") : "…"}`} title="What changed, why it matters, what to do"
         lead="Competitor moves ranked by significance, alerts waiting for you, changes to review, and the health of every watched company." />
 
       <GettingStarted moves={moves} changes={all} />

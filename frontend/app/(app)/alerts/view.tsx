@@ -83,7 +83,7 @@ export default function AlertsView() {
     const r = await api.testAlert(c);
     setTesting(null);
     if (!r.ok) toast(r.error, "error");
-    else toast(`${CH_LABEL[c]}: ${r.data.result}`, r.data.result === "sent" ? "ok" : r.data.result.startsWith("skipped") ? "info" : "error");
+    else toast(`${CH_LABEL[c]}: ${r.data.result.replace(/^not_configured:\s*/, "Not set up yet. ").replace(/_/g, " ")}`, r.data.result === "sent" ? "ok" : r.data.result.startsWith("skipped") ? "info" : "error");
   };
   const patchRule = async (id: number, b: Partial<AlertRule>) => {
     const r = await api.updateRule(id, b);
@@ -97,7 +97,7 @@ export default function AlertsView() {
 
   return (
     <div>
-      <PageHeader code="Understand · alerts" title="Alerts" lead="Rules turn moves and changes into alerts. In-app always works; Telegram and email are optional and show a setup hint until configured."
+      <PageHeader code="Act · alerts" title="Alerts" lead="Rules turn moves and changes into alerts. In-app always works; Telegram and email are optional and show a setup hint until configured."
         actions={tab === "inbox" ? <><Button onClick={readAll}><CheckCheck /> Mark all read</Button><Button onClick={clearRead}><Trash2 /> Clear read</Button></> : <Button variant="primary" onClick={() => setAdding(true)}><Plus /> New rule</Button>} />
       <Tabs label="Alerts" value={tab} onChange={setTab} tabs={[{ key: "inbox", label: "Inbox", count: unreadCount }, { key: "rules", label: "Rules & channels" }]} />
       <div className="mt-5" role="tabpanel">
@@ -115,7 +115,7 @@ export default function AlertsView() {
                         <p className="mt-0.5 text-xs text-ink-muted"><Linkified text={a.body} /></p>
                         <p className="mt-1 flex flex-wrap gap-2 font-mono text-2xs text-ink-faint">
                           <span>{fmtDate(a.created_at, true)}</span><span>{a.ref_type} #{a.ref_id}</span>{a.company_id ? <span>{companyName(a.company_id)}</span> : null}
-                          {Object.entries(a.deliveries).map(([c, s]) => <span key={c}>{c}: {s}</span>)}
+                          {Object.entries(a.deliveries).map(([c, s]) => <span key={c}>{CH_LABEL[c as Channel] ?? c}: {s.replace(/^not_configured.*/, "not set up").replace(/_/g, " ")}</span>)}
                         </p>
                       </div>
                       {!a.read ? <Button size="sm" variant="ghost" onClick={() => read(a.id)}>Mark read</Button> : null}
@@ -162,7 +162,9 @@ export default function AlertsView() {
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-medium">{CH_LABEL[c]}</span>
                           <Badge tone={d.channels[c].enabled ? "signal" : "evidence"}>{d.channels[c].enabled ? "configured" : "setup needed"}</Badge>
-                          {c !== "in_app" ? <Button size="sm" className="ml-auto" busy={testing === c} onClick={() => test(c as "telegram" | "email")}><Send /> Send test</Button> : null}
+                          {c === "in_app"
+                            ? <Button size="sm" className="ml-auto" onClick={() => toast("In-app: delivered. Matching alerts appear in this inbox and the bell.", "ok")}><Send /> Send test</Button>
+                            : <Button size="sm" className="ml-auto" busy={testing === c} disabled={!d.channels[c].enabled} title={d.channels[c].enabled ? undefined : `Set up ${CH_LABEL[c]} first (see the steps below)`} onClick={() => test(c as "telegram" | "email")}><Send /> Send test</Button>}
                         </div>
                         {d.channels[c].hint ? <p className="mt-1 text-xs text-ink-muted">{d.channels[c].hint} <span className="block font-mono text-2xs text-ink-faint">Set it in <code>.env</code> and restart the backend. Keys are never stored in the UI.</span></p> : null}
                         {c === "telegram" && !d.channels[c].enabled ? <ol className="mt-1.5 list-decimal pl-5 text-xs text-ink-muted"><li>Create a bot with @BotFather and copy its token.</li><li>Message the bot, then read your chat id from getUpdates.</li><li>Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID.</li></ol> : null}

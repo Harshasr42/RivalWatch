@@ -64,7 +64,7 @@ export default function BriefingsView() {
   };
   return (
     <div>
-      <PageHeader code="Understand · briefings" title="Weekly briefings"
+      <PageHeader code="Act · briefings" title="Weekly briefings"
         lead="A weekly summary of moves, changes, news and hiring, plus what to do about it. Every sentence cites stored evidence; uncited sentences are dropped."
         actions={<Button variant="primary" busy={busy} onClick={generate}><FilePlus2 /> Generate this week</Button>} />
       <Load r={list} rows={4} empty={(xs) => xs.length ? null : <Empty title="No briefings yet" action={<Button variant="primary" busy={busy} onClick={generate}><FilePlus2 /> Generate the first one</Button>}>A briefing summarises the week’s moves, website changes, news and hiring. Every sentence cites stored evidence.</Empty>}>

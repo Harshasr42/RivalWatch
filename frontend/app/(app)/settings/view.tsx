@@ -48,7 +48,7 @@ export default function SettingsView() {
   const conn = useResource(() => api.connectors(), [epoch]);
   return (
     <div>
-      <PageHeader code="System · settings" title="Settings" lead="Models, retries and delays, schedules, connectors and grounding usage, the Live / Sandbox switch, and exports. Secrets live only in .env and are never shown here." />
+      <PageHeader code="Setup · settings" title="Settings" lead="Models, retries and delays, schedules, connectors and grounding usage, the Live / Sandbox switch, and exports. Secrets live only in .env and are never shown here." />
       <Load r={s} rows={6}>
         {(d) => (
           <div className="grid gap-6 xl:grid-cols-2">

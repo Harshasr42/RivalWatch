@@ -113,7 +113,7 @@ export default function AskView() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader code="Understand · ask" title="Ask RivalWatch" lead="Answers come only from stored evidence: snapshots, detected changes and external items, cited inline like [Company Pricing, date]. Official-site evidence is marked verified; news and social signals are marked third-party. If nothing supports an answer, it says so." />
+      <PageHeader code="Act · ask" title="Ask RivalWatch" lead="Answers come only from stored evidence: snapshots, detected changes and external items, cited inline like [Company Pricing, date]. Official-site evidence is marked verified; news and social signals are marked third-party. If nothing supports an answer, it says so." />
       {!turns.length && workspace?.active === "real" && !companies.length ? (
         <div className="mb-6">
           <RealEmpty title="Nothing to ask about yet" action={<LinkButton href="/competitors" variant="primary">Add a competitor</LinkButton>}>

@@ -88,7 +88,7 @@ function ProfileTab({ company }: { company: CompanyDetail }) {
                         </li>
                       ))}
                     </ul>
-                  ) : <p className="rounded-md border border-dashed border-line px-3 py-2 text-sm text-ink-faint">Not stated on the tracked pages. Left empty, never inferred.</p>}
+                  ) : <p className="rounded-md border border-dashed border-line px-3 py-2 text-sm text-ink-faint">{field === "watches" ? "No custom watches yet. Add a plain question below and its cited answer will appear here after the next run." : "Not stated on the tracked pages. Left empty, never inferred."}</p>}
                 </section>
               );
             })}
@@ -424,7 +424,7 @@ export default function CompetitorView() {
           <Link href={`/positioning`} className="inline-flex h-9 items-center gap-2 rounded-md border border-line-strong px-3.5 text-sm hover:bg-raised"><Crosshair className="size-4" /> Positioning</Link>
           <Link href={`/ask?company=${co.id}`} className="inline-flex h-9 items-center gap-2 rounded-md border border-line-strong px-3.5 text-sm hover:bg-raised"><MessageSquareText className="size-4" /> Ask about {co.name}</Link>
           <Button onClick={() => setSnapFor(blocked[0] ?? null)} disabled={workspace?.active === "demo"} title={workspace?.active === "demo" ? "Manual snapshots run the real pipeline, so they are off in the demo workspace" : "Paste page copy or upload a saved .html page"}><Camera /> Manual snapshot</Button>
-          <Button variant="primary" busy={busy} onClick={async () => { setBusy(true); await runNow(co.id); setBusy(false); }}><Play /> {workspace?.active === "demo" ? "Replay run" : "Run now"}</Button>
+          <Button variant="primary" busy={busy} disabled={!co.pages.some((p) => p.tracked)} title={co.pages.some((p) => p.tracked) ? undefined : "Track at least one page first"} onClick={async () => { setBusy(true); await runNow(co.id); setBusy(false); }}><Play /> {workspace?.active === "demo" ? "Replay run" : "Run now"}</Button>
         </>} />
       <div className="-mt-3 mb-5"><CompanySourceBadges pages={co.pages} /></div>
       {blocked.length && workspace?.active !== "demo" ? (

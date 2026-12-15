@@ -17,7 +17,7 @@ export const LAYERS = [
   {
     key: "intel", n: "03", name: "Intelligence", tech: "Gemini · Pydantic · embeddings",
     modules: ["extractor.py: structured output, evidence on every item", "validator.py: rules R1–R5, retry with feedback", "confidence.py: evidence, match, retries, self-rating", "change_detector.py: rule diff + semantic layer", "moves · positioning · battlecards · briefing · ask"],
-    out: "Profile (schema-validated) + changes with evidence from both snapshots",
+    out: "A profile (schema-validated) + changes with evidence from both snapshots",
   },
   {
     key: "pres", n: "04", name: "Presentation", tech: "FastAPI · SSE · Next.js",
@@ -62,7 +62,7 @@ export function Architecture({ className, compact, live }: { className?: string;
         <div className={cn("rw-arrive rounded-lg border border-line bg-surface p-4", live ? "mt-4 md:mt-8" : "mt-4")} key={cur.key} aria-live="polite">
           <p className="label-code">{cur.n} · {cur.name}</p>
           <ul className="mt-2 grid gap-1.5 text-sm md:grid-cols-2">{cur.modules.map((m) => <li key={m} className="flex gap-2"><span aria-hidden className="text-signal">›</span><span className="font-mono text-xs leading-5">{m}</span></li>)}</ul>
-          <p className="mt-3 border-t border-dashed border-line pt-2 text-xs text-ink-muted"><span className="label-code mr-2">hands on</span>{cur.out}</p>
+          <p className="mt-3 border-t border-dashed border-line pt-2 text-xs text-ink-muted"><span className="label-code mr-2">output</span>{cur.out}</p>
         </div>
       ) : null}
     </div>
