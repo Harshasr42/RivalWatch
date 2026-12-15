@@ -12,6 +12,7 @@ type Ctx = {
   workspace: Workspace | null;
   apiError: string | null;
   companies: Company[];
+  companiesLoaded: boolean; // false until the first fetch finishes (avoid flashing "no companies")
   companyName: (id: number | null | undefined) => string;
   baseline: Company | undefined;
   reloadCompanies: () => void;
@@ -40,6 +41,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [companies, setCompanies] = useState<Company[]>([]);
+  const [companiesLoaded, setCompaniesLoaded] = useState(false);
   const [unread, setUnread] = useState<Alert[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const countFailed = useRef(false);
@@ -60,7 +62,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const loadCompanies = useCallback(async () => {
     const r = await api.companies();
-    if (r.ok) setCompanies(r.data);
+    if (r.ok) { setCompanies(r.data); setCompaniesLoaded(true); }
   }, []);
 
   const loadAlerts = useCallback(async () => {
@@ -103,11 +105,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const value = useMemo<Ctx>(() => ({
-    workspace, apiError, companies,
+    workspace, apiError, companies, companiesLoaded,
     companyName: (id) => (id == null ? "Not recorded" : companies.find((c) => c.id === id)?.name ?? `#${id}`),
     baseline: companies.find((c) => c.is_baseline),
     reloadCompanies: loadCompanies, switchWorkspace, unread, unreadCount, pingAt, reloadAlerts: loadAlerts, toast, epoch, guide, openGuide, closeGuide,
-  }), [workspace, apiError, companies, loadCompanies, switchWorkspace, unread, unreadCount, pingAt, loadAlerts, toast, epoch, guide, openGuide, closeGuide]);
+  }), [workspace, apiError, companies, companiesLoaded, loadCompanies, switchWorkspace, unread, unreadCount, pingAt, loadAlerts, toast, epoch, guide, openGuide, closeGuide]);
 
   return (
     <AppCtx.Provider value={value}>

@@ -9,7 +9,7 @@ import { useApp } from "@/components/rw/app-context";
 import { useEvidence } from "@/components/rw/evidence";
 import { ChangeTag, EvidenceClipping, PriceDelta } from "@/components/rw/signals";
 import { LaneBadge, SeverityBadge } from "@/components/rw/sources";
-import { Badge, Button, Empty, ErrorState, Load, LoadingBlock, PageHeader, Panel, Tabs } from "@/components/rw/ui";
+import { Badge, Button, Crumb, Empty, ErrorState, Load, LoadingBlock, PageHeader, Panel, Tabs } from "@/components/rw/ui";
 import { api, urls } from "@/lib/api";
 import { fieldLabel, fmtDate, fmtShort, host } from "@/lib/format";
 import type { Diff, Snapshot } from "@/lib/types";
@@ -21,6 +21,7 @@ const TYPE_ORDER = ["Added", "Removed", "Modified", "Reworded", "No meaningful c
 /** Scrubbable timeline: one tick per snapshot; the range input scrubs the "new" side, A/B markers show the pair. */
 function Timeline({ snaps, a, b, onPick }: { snaps: Snapshot[]; a: number; b: number; onPick: (side: "a" | "b", idx: number) => void }) {
   const n = snaps.length;
+  const [side, setSide] = useState<"a" | "b">("b"); // which end a click on a dot sets (Shift+click still sets A)
   const pos = (i: number) => (n === 1 ? 50 : (i / (n - 1)) * 100);
   const bar = useRef<HTMLDivElement>(null);
   // Scrub: the A–B span travels on transforms (x + scaleX), never left/width.
@@ -30,14 +31,19 @@ function Timeline({ snaps, a, b, onPick }: { snaps: Snapshot[]; a: number; b: nu
     gsap.to(bar.current, { xPercent: x, scaleX: w, duration: reduce ? 0 : 0.35, ease: "power3.out", overwrite: true });
   }, { dependencies: [a, b, n] });
   return (
-    <div className="px-2 pb-2 pt-8">
+    <div className="px-2 pb-2 pt-3">
+      <div role="radiogroup" aria-label="Clicking a snapshot sets" className="mb-5 inline-flex h-8 items-center gap-1 rounded-md border border-line-strong p-0.5 text-xs">
+        <span className="px-2 text-ink-muted">Click sets</span>
+        {(["a", "b"] as const).map((k) => <button key={k} type="button" role="radio" aria-checked={side === k} onClick={() => setSide(k)}
+          className={cn("h-full rounded-[3px] px-2.5 font-mono uppercase", side === k ? "bg-raised text-ink" : "text-ink-muted")}>{k === "a" ? "A (from)" : "B (to)"}</button>)}
+      </div>
       <div className="relative h-10">
         <div className="absolute inset-x-0 top-1/2 h-px bg-line-strong" aria-hidden />
         <div ref={bar} className="absolute inset-x-0 top-1/2 h-0.5 origin-left -translate-y-1/2 bg-signal/60 will-change-transform" aria-hidden />
         {snaps.map((s, i) => {
           const failed = !s.profile;
           return (
-            <button key={s.id} type="button" onClick={(e) => onPick(e.shiftKey ? "a" : "b", i)} disabled={failed}
+            <button key={s.id} type="button" onClick={(e) => onPick(e.shiftKey ? "a" : side, i)} disabled={failed}
               aria-label={`Snapshot #${s.id}, ${fmtDate(s.fetched_at)}, ${s.status}${i === a ? ", compare from" : ""}${i === b ? ", compare to" : ""}`}
               title={`#${s.id} · ${fmtDate(s.fetched_at, true)} · ${s.status}`}
               className="group absolute top-1/2 -translate-x-1/2 -translate-y-1/2 p-2 disabled:cursor-not-allowed" style={{ left: `${pos(i)}%` }}>
@@ -56,7 +62,7 @@ function Timeline({ snaps, a, b, onPick }: { snaps: Snapshot[]; a: number; b: nu
         <input type="range" min={0} max={Math.max(0, n - 1)} value={b} onChange={(e) => onPick("b", Number(e.target.value))} className="rw-range w-full" />
       </label>
       <div className="mt-1 flex justify-between font-mono text-2xs text-ink-faint">
-        <span>{fmtShort(snaps[0]?.fetched_at)}</span><span>{n} snapshots · shift-click a dot to set A</span><span>{fmtShort(snaps[n - 1]?.fetched_at)}</span>
+        <span>{fmtShort(snaps[0]?.fetched_at)}</span><span>{n} snapshots</span><span>{fmtShort(snaps[n - 1]?.fetched_at)}</span>
       </div>
     </div>
   );
@@ -226,6 +232,7 @@ export default function HistoryView() {
 
   return (
     <div>
+      <Crumb href="/history">All tracked pages</Crumb>
       <PageHeader code={`History · page #${pid}${companyId ? ` · ${companyName(companyId)}` : ""}`} title={asc[asc.length - 1].title ?? host(asc[0].url)}
         lead={<a href={asc[0].url} target="_blank" rel="noreferrer" className="font-mono text-sm hover:text-ink">{asc[0].url}</a>}
         actions={<>

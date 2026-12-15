@@ -5,6 +5,7 @@ import { useApp } from "@/components/rw/app-context";
 import { Badge, Button, Dialog, Empty, Field, Load, PageHeader, Panel, Tabs, Toggle, inputCls } from "@/components/rw/ui";
 import { api } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
+import { Linkified } from "@/components/rw/signals";
 import type { AlertRule, Channel } from "@/lib/types";
 import { useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
@@ -111,7 +112,7 @@ export default function AlertsView() {
                       <BellRing className={cn("mt-0.5 size-4 shrink-0", a.read ? "text-ink-faint" : "text-evidence")} aria-hidden />
                       <div className="min-w-0 flex-1">
                         <p className={cn("text-sm", !a.read && "font-medium")}>{a.title}</p>
-                        <p className="mt-0.5 text-xs text-ink-muted">{a.body}</p>
+                        <p className="mt-0.5 text-xs text-ink-muted"><Linkified text={a.body} /></p>
                         <p className="mt-1 flex flex-wrap gap-2 font-mono text-2xs text-ink-faint">
                           <span>{fmtDate(a.created_at, true)}</span><span>{a.ref_type} #{a.ref_id}</span>{a.company_id ? <span>{companyName(a.company_id)}</span> : null}
                           {Object.entries(a.deliveries).map(([c, s]) => <span key={c}>{c}: {s}</span>)}

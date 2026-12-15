@@ -4,7 +4,7 @@ import { useApp } from "@/components/rw/app-context";
 import { RealEmpty } from "@/components/rw/onboarding";
 import { Badge, Load, PageHeader, Panel } from "@/components/rw/ui";
 import { api } from "@/lib/api";
-import { host } from "@/lib/format";
+import { fmtShort, host } from "@/lib/format";
 import type { CompanyDetail } from "@/lib/types";
 import { useResource } from "@/lib/use-resource";
 
@@ -31,7 +31,8 @@ export default function HistoryIndex() {
                     <li key={p.id}>
                       <Link href={`/history/${p.id}`} className="flex items-center gap-3 py-2 hover:text-signal">
                         <Badge>{p.kind}</Badge>
-                        <span className="min-w-0 flex-1 truncate font-mono text-xs">{host(p.url)}</span>
+                        <span className="min-w-0 flex-1 truncate font-mono text-xs" title={p.url}>{host(p.url)}</span>
+                        {p.latest ? <span className="shrink-0 font-mono text-2xs text-ink-faint">last captured {fmtShort(p.latest.fetched_at)}</span> : <span className="label-code">never captured</span>}
                         {!p.tracked ? <span className="label-code">untracked</span> : null}
                       </Link>
                     </li>

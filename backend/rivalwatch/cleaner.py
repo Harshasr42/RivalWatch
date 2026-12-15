@@ -46,7 +46,7 @@ def clean(html: str) -> CleanPage:
     for tag in soup.find_all(BLOCK_TAGS):
         tag.insert_before("\n")
         tag.insert_after("\n")
-    raw = soup.get_text("")
+    raw = soup.get_text(" ")  # a space between adjacent nodes: "Plus" "Add Notetaker" must not fuse
     lines: list[str] = []
     for line in raw.split("\n"):
         line = re.sub(r"\s+", " ", line).strip()

@@ -159,7 +159,7 @@ export function AnalyticsSection() {
       <p className="mb-4 mt-1 text-sm text-ink-muted">Counted from the records stored in this workspace. Nothing is estimated; an empty chart means there is no data yet.</p>
       <Load r={r} rows={4}>
         {(a) => (
-          <div className="grid gap-6 xl:grid-cols-2">
+          <div className="grid gap-6 xl:grid-cols-2 [&>*]:min-w-0">
             <Panel code="A1" title="Activity over time" className="xl:col-span-2">
               <Ask q="Is competitor activity rising?" how="Meaningful changes (added, removed, modified) per week, by the date they were detected. Rewording is not counted." />
               <Activity a={a.changes_over_time} />

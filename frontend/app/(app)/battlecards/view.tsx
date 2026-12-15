@@ -98,7 +98,7 @@ function CardFor({ cid }: { cid: number }) {
 }
 
 export default function BattlecardsView() {
-  const { companies } = useApp();
+  const { companies, companiesLoaded } = useApp();
   const params = useSearchParams();
   const router = useRouter();
   const path = usePathname();
@@ -109,9 +109,13 @@ export default function BattlecardsView() {
     <div>
       <PageHeader code="Understand · battlecards" title="Battlecards" lead="One page per competitor for sales: who they target, strengths, weaknesses, pricing, recent moves and how to win. Every line is cited, editable, and exports to PDF. Positioning compares them on features and price."
         actions={<LinkButton href="/positioning"><LayoutGrid /> Compare positioning</LinkButton>} />
-      {!rivals.length ? <RealEmpty title="No competitors yet" action={<LinkButton href="/competitors" variant="primary">Add a competitor</LinkButton>}>Add competitors first, then build a battlecard for each. Its claims come from moves, which appear after Run #2 or a Manual Snapshot.</RealEmpty> : (
+      {!companiesLoaded ? <LoadingBlock rows={4} /> : !rivals.length ? <RealEmpty title="No competitors yet" action={<LinkButton href="/competitors" variant="primary">Add a competitor</LinkButton>}>Add competitors first, then build a battlecard for each. Its claims come from moves, which appear after Run #2 or a Manual Snapshot.</RealEmpty> : (
         <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
-          <Panel title="Competitors" bodyClass="p-1.5">
+          <select aria-label="Competitor" value={cid} onChange={(e) => router.replace(`${path}?company=${e.target.value}`, { scroll: false })}
+            className="h-10 w-full rounded-md border border-line-strong bg-surface px-3 text-sm lg:hidden">
+            {rivals.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          <Panel title="Competitors" bodyClass="p-1.5" className="hidden lg:block">
             <ul role="listbox" aria-label="Competitor">
               {rivals.map((c) => (
                 <li key={c.id}>

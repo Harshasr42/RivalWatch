@@ -30,13 +30,13 @@ function Nav() {
   );
 }
 
-export function Hero({ headline }: { headline: React.ReactNode }) {
+export function Hero({ headline, label }: { headline: React.ReactNode; label?: string }) {
   return (
     <section className="rw-hero ground-grid relative flex min-h-[100svh] items-center overflow-hidden pt-16" aria-labelledby="hero-title">
       <div className="mx-auto grid w-full max-w-[1280px] items-center gap-12 px-5 sm:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
         <div>
           <p className="rw-hero-kicker label-code text-signal">Competitive intelligence · evidence first</p>
-          <h1 id="hero-title" className="mt-5 max-w-[14ch] text-[clamp(2.75rem,7vw,6rem)] leading-[0.95] tracking-[-0.04em]">{headline}</h1>
+          <h1 id="hero-title" aria-label={label} className="mt-5 max-w-[14ch] text-[clamp(2.75rem,7vw,6rem)] leading-[0.95] tracking-[-0.04em]">{headline}</h1>
           <p className="rw-hero-sub mt-6 max-w-[54ch] text-lg text-ink-muted">
             RivalWatch watches your competitors’ public pages and news. It tells you <strong className="font-medium text-ink">what changed</strong>,
             <strong className="font-medium text-ink"> why it matters</strong> and <strong className="font-medium text-ink">what to do</strong>.
@@ -229,7 +229,7 @@ function Close() {
   );
 }
 
-export function Landing({ headline }: { headline: React.ReactNode }) {
+export function Landing({ headline, label }: { headline: React.ReactNode; label?: string }) {
   const root = useRef<HTMLDivElement>(null);
   useLandingMotion(root);
   return (
@@ -237,7 +237,7 @@ export function Landing({ headline }: { headline: React.ReactNode }) {
       <a href="#story" className="sr-only rounded-md bg-signal px-3 py-2 text-sm font-medium text-signal-ink focus-visible:not-sr-only focus-visible:fixed focus-visible:left-3 focus-visible:top-3 focus-visible:z-[70]">Skip to content</a>
       <Nav />
       <main>
-        <Hero headline={headline} />
+        <Hero headline={headline} label={label} />
         <Story />
         <ArchitectureSection />
         <Demo />

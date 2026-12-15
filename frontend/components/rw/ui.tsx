@@ -1,5 +1,6 @@
 "use client";
 // RivalWatch UI kit: buttons, panels, states, fields, tabs, dialog/drawer. Token-styled; motion follows DESIGN.md §6.
+import Link from "next/link";
 import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { AlertTriangle, Info, Loader2, RotateCw, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -57,12 +58,16 @@ export const Kbd = ({ children }: { children: ReactNode }) => (
 );
 
 /* ---------------------------------------------------------------- layout */
+export function Crumb({ href, children }: { href: string; children: ReactNode }) {
+  return <nav aria-label="Breadcrumb" className="mb-3 text-xs"><Link href={href} className="text-ink-muted hover:text-signal">← {children}</Link></nav>;
+}
+
 export function PageHeader({ code, title, lead, actions }: { code: string; title: ReactNode; lead?: ReactNode; actions?: ReactNode }) {
   return (
     <header className="mb-6 flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         <p className="label-code">{code}</p>
-        <h1 className="mt-1.5 text-2xl sm:text-3xl">{title}</h1>
+        <h1 className="mt-1.5 break-normal text-2xl [overflow-wrap:normal] sm:text-3xl">{title}</h1>
         {lead ? <p className="mt-2 max-w-[68ch] text-sm text-ink-muted sm:text-base">{lead}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}

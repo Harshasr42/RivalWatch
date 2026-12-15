@@ -29,7 +29,7 @@ export function WorkspaceSwitch({ compact }: { compact?: boolean }) {
           disabled={w === "demo" && !workspace.demo_available}
           title={w === "demo" && !workspace.demo_available ? "Build it: backend\\.venv\\Scripts\\python -m rivalwatch.demo.seed" : undefined}
           onClick={() => workspace.active !== w && switchWorkspace(w)}
-          className={cn("h-full rounded-[3px] px-2.5 font-mono uppercase tracking-[0.06em] transition-colors duration-[var(--duration-quick)] disabled:opacity-40",
+          className={cn("h-full whitespace-nowrap rounded-[3px] px-2.5 font-mono uppercase tracking-[0.06em] transition-colors duration-[var(--duration-quick)] disabled:opacity-40",
             workspace.active === w ? (w === "demo" ? "bg-evidence text-signal-ink" : "bg-signal text-signal-ink") : "text-ink-muted hover:text-ink")}>
           {w === "demo" ? "sandbox" : "live"}{!compact && w === "demo" && demo ? " · offline" : ""}
         </button>
@@ -150,7 +150,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="ml-auto hidden gap-1 sm:flex"><Kbd>Ctrl</Kbd><Kbd>K</Kbd></span>
             <span className="sr-only sm:hidden">Open command palette</span>
           </button>
-          <div className="flex items-center gap-2 sm:ml-auto">
+          <div className="flex shrink-0 items-center gap-2 whitespace-nowrap sm:ml-auto">
             <Link href="/ask" title="Ask RivalWatch (g a)"
               className="rw-press inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong px-2 text-xs text-ink-muted transition-colors hover:border-ink-faint hover:text-ink">
               <MessageSquareText className="size-4" aria-hidden /><span className="hidden font-mono uppercase tracking-[0.06em] md:inline">Ask</span><span className="sr-only md:hidden">Ask RivalWatch</span>

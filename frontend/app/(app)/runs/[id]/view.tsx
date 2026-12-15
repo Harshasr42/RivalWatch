@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { gsap, MQ, useGSAP } from "@/components/motion/gsap";
 import { FastForward, Pause, Play, RotateCcw } from "lucide-react";
 import { useApp } from "@/components/rw/app-context";
-import { Badge, Button, ErrorState, LoadingBlock, PageHeader, Panel, Stat } from "@/components/rw/ui";
+import { Badge, Button, Crumb, ErrorState, LoadingBlock, PageHeader, Panel, Stat } from "@/components/rw/ui";
 import { api, streamRun } from "@/lib/api";
 import { fmtDate, host } from "@/lib/format";
 import { applyEvent, emptyRun, STEPS, viewFor, type Cell, type PageLane, type RunModel, type RunView } from "@/lib/run-model";
@@ -163,6 +163,7 @@ export default function LiveRunView() {
 
   return (
     <div>
+      <Crumb href="/runs">All runs</Crumb>
       <PageHeader code={`Run #${run.id} · ${run.trigger}${run.attempt ? ` · retry ${run.attempt}` : ""}`}
         title={<>{finished ? `Run #${run.id}` : "Live run"} · {run.company_id == null ? companyName(null) : <Link href={`/competitors/${run.company_id}`} className="hover:text-signal">{companyName(run.company_id)}</Link>}</>}
         lead={mode === "live"

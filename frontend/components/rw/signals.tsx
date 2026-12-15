@@ -1,5 +1,6 @@
 // RivalWatch signature primitives: signal strength, change tags, confidence, price delta, evidence clipping, radar.
 import { cn } from "@/lib/utils";
+import { host } from "@/lib/format";
 
 export type Significance = "low" | "medium" | "high";
 const LEVEL: Record<Significance, number> = { low: 1, medium: 2, high: 3 };
@@ -77,6 +78,13 @@ export function PriceDelta({ from, to, currency = "$", period }: { from: number;
 }
 
 /** Evidence as a dossier clipping: torn top edge, source code line, highlighted excerpt in mono. */
+/** Text with raw URLs (e.g. 400-character Google News links) shown as short "domain ↗" links instead of an unbroken wall. */
+export function Linkified({ text }: { text: string }) {
+  return <>{text.split(/(https?:\/\/\S+)/g).map((part, i) => /^https?:\/\//.test(part)
+    ? <a key={i} href={part} target="_blank" rel="noreferrer" title={part} className="underline decoration-dotted hover:text-ink">{host(part)} ↗</a>
+    : part)}</>;
+}
+
 export function EvidenceClipping({
   before, excerpt, after, url, href, fetchedAt, className,
 }: { before?: string; excerpt: string; after?: string; url: string; href?: string; fetchedAt: string; className?: string }) {
@@ -84,7 +92,7 @@ export function EvidenceClipping({
     <figure className={cn("rw-clipping relative min-w-0 rounded-sm border border-line bg-surface pt-3 shadow-[var(--rw-shadow)]", className)}>
       <blockquote className="px-4 pb-3 font-mono text-[0.8125rem] leading-6 text-ink-muted">
         {before ? <span>…{before} </span> : null}
-        <mark>{excerpt}</mark>
+        <mark><Linkified text={excerpt} /></mark>
         {after ? <span> {after}…</span> : null}
       </blockquote>
       <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-dashed border-line px-4 py-2">

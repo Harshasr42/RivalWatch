@@ -8,7 +8,7 @@ import type { Change, Move, MoveEvidence } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useApp } from "./app-context";
 import { useEvidence } from "./evidence";
-import { ChangeTag, Confidence, EvidenceClipping, PriceDelta, SignalStrength } from "./signals";
+import { ChangeTag, Confidence, EvidenceClipping, Linkified, PriceDelta, SignalStrength } from "./signals";
 import { LaneBadge, SeverityBadge, VerificationBadge } from "./sources";
 import { Badge, Button, InfoTip } from "./ui";
 
@@ -60,13 +60,13 @@ function ChangeSides({ ev }: { ev: MoveEvidence }) {
         <div className="bg-surface">
           <p className="px-4 pb-1 label-code">Before</p>
           <blockquote className={cn(side, "text-ink-muted")}>
-            {before ?? (added ? "Not on the page before this change." : "No text recorded before this change.")}
+            {before != null ? <Linkified text={before} /> : added ? "Not on the page before this change." : "No text recorded before this change."}
           </blockquote>
         </div>
         <div className="bg-surface">
           <p className="px-4 pb-1 label-code">After</p>
           <blockquote className={cn(side, after ? "text-ink" : "text-ink-muted")}>
-            {after ?? (removed ? "Removed: no text on the page after this change." : "No text recorded after this change.")}
+            {after != null ? <Linkified text={after} /> : removed ? "Removed: no text on the page after this change." : "No text recorded after this change."}
           </blockquote>
         </div>
       </div>
