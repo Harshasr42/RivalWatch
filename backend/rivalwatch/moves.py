@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -275,7 +275,9 @@ def move_dict(s: Session, m: store.Move) -> dict:
                      snapshot_id=c.new_snapshot_id if c.new_evidence else c.old_snapshot_id,
                      before=c.old_evidence or c.old_value, after=c.new_evidence or c.new_value)
         out.append(d)
-    return {**row(m), "evidence": out}
+    d = row(m)
+    d["has_brief"] = d.pop("brief") is not None  # the brief itself is served by GET /moves/{id}/brief
+    return {**d, "evidence": out}
 
 
 # ---- API ---------------------------------------------------------------------------------------------------------
@@ -315,3 +317,23 @@ def review_move(mid: int, body: MoveReview, s: Session = Depends(db)):
     m.review_status = "confirmed" if body.action == "confirm" else "rejected"
     s.commit()
     return move_dict(s, m)
+
+
+def _brief(mid: int, s: Session, ctx: Ctx, refresh: bool) -> dict:
+    from . import move_brief
+
+    m = get_or_404(s, store.Move, mid)
+    if not m.gate_passed:
+        raise HTTPException(409, "This move did not pass the evidence gate, so it has no brief.")
+    return move_brief.get_brief(s, m, ctx.llm if ctx.online else None, refresh)  # demo: offline rule template
+
+
+@router.get("/moves/{mid}/brief")
+def get_move_brief(mid: int, s: Session = Depends(db), ctx: Ctx = Depends(ctx_of)):
+    """Decision brief, generated on first view and cached on the move."""
+    return _brief(mid, s, ctx, refresh=False)
+
+
+@router.post("/moves/{mid}/brief")
+def refresh_move_brief(mid: int, s: Session = Depends(db), ctx: Ctx = Depends(ctx_of)):
+    return _brief(mid, s, ctx, refresh=True)

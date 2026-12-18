@@ -196,6 +196,7 @@ class Move(Base):
     review_status: Mapped[str] = mapped_column(String(12), default="pending")  # pending|confirmed|rejected
     occurred_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    brief: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))  # decision brief cache (move_brief.py)
 
 
 class MoveEvidence(Base):

@@ -2,12 +2,13 @@
 // Domain items: strategic moves and website changes, each with evidence and confirm/reject.
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Check, ScanSearch, X } from "lucide-react";
+import { Check, FileText, ScanSearch, X } from "lucide-react";
 import { fieldLabel, fmtDate, host, moveLabel } from "@/lib/format";
 import type { Change, Move, MoveEvidence } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useApp } from "./app-context";
 import { useEvidence } from "./evidence";
+import { MoveBriefPanel } from "./move-brief";
 import { ChangeTag, Confidence, EvidenceClipping, Linkified, PriceDelta, SignalStrength } from "./signals";
 import { LaneBadge, SeverityBadge, VerificationBadge } from "./sources";
 import { Badge, Button, InfoTip } from "./ui";
@@ -81,6 +82,7 @@ function ChangeSides({ ev }: { ev: MoveEvidence }) {
 export function MoveCard({ move, onReview, busy, focused, compact, fresh }: { move: Move; compact?: boolean } & ReviewProps) {
   const { companyName } = useApp();
   const pending = move.review_status === "pending";
+  const [brief, setBrief] = useState(false);
   return (
     <article data-focused={focused || undefined}
       className={cn("rw-item rounded-lg border bg-surface p-4 transition-[border-color,box-shadow] duration-[var(--duration-quick)]",
@@ -130,10 +132,20 @@ export function MoveCard({ move, onReview, busy, focused, compact, fresh }: { mo
         </>
         );
       })() : !compact ? <p className="mt-3 text-xs text-ink-muted">No stored evidence is attached to this move, so nothing observed supports it yet.</p> : null}
-      {onReview && pending ? (
+      {!compact && brief && move.gate_passed ? <MoveBriefPanel moveId={move.id} /> : null}
+      {(onReview && pending) || (!compact && move.gate_passed) ? (
         <div className="mt-3 flex gap-2">
-          <Button size="sm" variant="primary" busy={busy} onClick={() => onReview("confirm")} kbd="C"><Check /> Confirm</Button>
-          <Button size="sm" onClick={() => onReview("reject")} disabled={busy} kbd="R"><X /> Reject</Button>
+          {onReview && pending ? (
+            <>
+              <Button size="sm" variant="primary" busy={busy} onClick={() => onReview("confirm")} kbd="C"><Check /> Confirm</Button>
+              <Button size="sm" onClick={() => onReview("reject")} disabled={busy} kbd="R"><X /> Reject</Button>
+            </>
+          ) : null}
+          {!compact && move.gate_passed ? (
+            <Button size="sm" variant="ghost" aria-expanded={brief} onClick={(e) => { e.stopPropagation(); setBrief((b) => !b); }}>
+              <FileText /> {brief ? "Hide brief" : "Decision brief"}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </article>

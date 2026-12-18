@@ -92,6 +92,19 @@ export type Move = {
   source: string; model_id: string | null; gate_passed: boolean;
   gate: { passed: boolean; checks: Record<string, boolean>; supporting: string[]; evidence_gate?: Verification | "rejected"; evidence_gate_reasons?: string[] };
   review_status: "pending" | "confirmed" | "rejected"; occurred_at: string; created_at: string; evidence: MoveEvidence[];
+  has_brief?: boolean;
+};
+// Decision brief (GET /moves/{id}/brief): observations/implications are cited evidence; interpretation is inference.
+export type MoveBrief = {
+  source: "llm+gate" | "rules"; version: string; generated_at: string;
+  observations: CitedLine[];
+  interpretation: { text: string; reasoning: string; confidence: number } | null;
+  alternative_explanations: string[];
+  implications: (CitedLine & { relates_to: string })[];
+  options_to_consider: string[]; unknowns: string[]; who_is_affected: string[];
+  evidence: Record<string, EvidenceRef>;
+  gate: { dropped: { section: string; text: string; reason: string }[]; kept: number } | null;
+  meta: Record<string, unknown>;
 };
 
 export type Alert = {

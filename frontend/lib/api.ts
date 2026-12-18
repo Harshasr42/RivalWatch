@@ -75,6 +75,7 @@ export const api = {
 
   moves: (q: { company_id?: number; status?: string; include_hidden?: boolean } = {}) => get<T.Move[]>(`/moves${qs(q)}`),
   reviewMove: (id: number, action: "confirm" | "reject") => post<T.Move>(`/moves/${id}/review`, { action }),
+  moveBrief: (id: number, refresh = false) => (refresh ? post<T.MoveBrief>(`/moves/${id}/brief`) : get<T.MoveBrief>(`/moves/${id}/brief`)),
   detectMoves: (cid: number) => post<{ created: number[] }>(`/companies/${cid}/moves/detect`),
 
   positioning: () => get<T.Positioning>("/positioning"),
