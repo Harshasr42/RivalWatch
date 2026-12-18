@@ -87,6 +87,19 @@ def monthly(t: dict) -> float | None:
     return p
 
 
+def terms_summary(t: dict) -> str | None:
+    """s4 pricing terms as one short line for the ladder (None for s3 snapshots or when the page states none)."""
+    money = lambda v: f"{t.get('currency') or ''} {v:g}".strip()  # noqa: E731
+    parts = [t.get("price_qualifier") == "from" and "from", t.get("price_qualifier") == "up_to" and "up to",
+             t.get("pricing_model") and t["pricing_model"].replace("_", "-"),
+             t.get("list_price") is not None and f"list {money(t['list_price'])}",
+             t.get("discount_pct") is not None and f"{t['discount_pct']:g}% off",
+             t.get("promotion"), t.get("min_seats") and f"min {t['min_seats']} seats", t.get("min_commitment"),
+             t.get("overage") and f"overage {t['overage']}", t.get("trial_days") and f"{t['trial_days']}-day trial",
+             t.get("region") and f"region {t['region']}"]
+    return " · ".join(x for x in parts if x) or None
+
+
 def compare(base: dict, comps: dict[int, tuple[str, dict]], matcher: Matcher, base_name: str) -> dict:
     """base / comps values are merged profiles (evidence.merged_profile)."""
     names = {"baseline": base_name, **{cid: n for cid, (n, _) in comps.items()}}
@@ -126,7 +139,7 @@ def compare(base: dict, comps: dict[int, tuple[str, dict]], matcher: Matcher, ba
         for t in p["pricing_tiers"]:
             ladder.append({"company": key, "company_name": name, "tier": t["name"], "price": t.get("price"),
                            "currency": t.get("currency"), "period": t.get("period"), "monthly_price": monthly(t),
-                           "custom": t.get("price") is None, **cite(t)})
+                           "custom": t.get("price") is None, "terms": terms_summary(t), **cite(t)})
     ladder.sort(key=lambda x: (x["monthly_price"] is None, x["monthly_price"] or 0))
     overlap = {}
     btm = base["target_market"]

@@ -10,6 +10,10 @@ Rejection rules (documented for the paper):
      R5b one evidence excerpt reused across different field groups (value_proposition, target_market, features,
          pricing_tiers, open_roles, ...). Identical excerpts within one group are allowed. Watch answers are exempt:
          they legitimately cite the line that also states a feature or plan.
+  R6 (s4 / prompt p5) invented pricing terms: every price_display and terms_evidence excerpt must be on the page
+     (verbatim, whitespace/case-normalised), and every number in a non-null term (list_price, discount_pct,
+     min_seats, trial_days, and the numbers inside promotion / min_commitment / overage) must appear in that tier's
+     evidence or terms_evidence. Stops the model inventing prices, discounts or seat minimums.
   Watch answers to questions that were not asked are dropped (never stored), not rejected.
 Single unmatched excerpts are NOT rejected; they lower that field's confidence instead.
 """
@@ -20,7 +24,7 @@ from difflib import SequenceMatcher
 from pydantic import ValidationError
 
 from .errors import Err, Ok, Result
-from .schema import Profile
+from .schema import S4_NUMERIC_TERMS, S4_TEXT_TERMS, PricingTierS4, Profile
 
 
 def norm(s: str) -> str:
@@ -65,13 +69,14 @@ def repair_json(raw: str) -> str | None:
     return s
 
 
-def validate(raw: str, page_text: str, watches: list[str] | tuple[str, ...] = ()) -> Result[Profile]:
+def validate(raw: str, page_text: str, watches: list[str] | tuple[str, ...] = (),
+             model: type[Profile] = Profile) -> Result[Profile]:
     try:
         data = json.loads(raw)
     except (json.JSONDecodeError, TypeError) as e:
         return Err("R1_invalid_json", f"not valid JSON: {e}")
     try:
-        profile = Profile.model_validate(data)
+        profile = model.model_validate(data)
     except ValidationError as e:
         first = e.errors()[0]
         loc = ".".join(str(x) for x in first["loc"])
@@ -89,7 +94,35 @@ def validate(raw: str, page_text: str, watches: list[str] | tuple[str, ...] = ()
                        f"{unmatched}/{len(items)} evidence excerpts not found in page text")
     if (r5 := contamination(profile)) is not None:
         return r5
+    if (r6 := invented_terms(profile, page_text)) is not None:
+        return r6
     return Ok(profile)
+
+
+_NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+
+def numbers(s: str) -> list[float]:
+    """Numbers stated in a text ("$1,999.50" -> 1999.5, "14-day" -> 14)."""
+    return [float(m.replace(",", "")) for m in _NUM.findall(s or "")]
+
+
+def invented_terms(profile: Profile, page_text: str) -> Err | None:
+    txt = norm(page_text)
+    for t in profile.pricing_tiers:
+        if not isinstance(t, PricingTierS4):
+            continue
+        quotes = [x for x in (t.price_display, *t.terms_evidence) if x]
+        if (bad := next((q for q in quotes if norm(q) not in txt), None)) is not None:
+            return Err("R6_invented_terms", f"tier {t.name}: excerpt \"{bad[:80]}\" is not on the page; "
+                                            "price_display and terms_evidence must be copied verbatim")
+        stated = numbers(" ".join([t.evidence, *quotes]))
+        wanted = [(k, float(getattr(t, k))) for k in S4_NUMERIC_TERMS if getattr(t, k) is not None]
+        wanted += [(k, n) for k in S4_TEXT_TERMS for n in numbers(getattr(t, k) or "")]
+        if (miss := next(((k, n) for k, n in wanted if not any(abs(n - x) < 0.01 for x in stated)), None)):
+            return Err("R6_invented_terms", f"tier {t.name}: {miss[0]} {miss[1]:g} is not stated in the tier's evidence "
+                                            "or terms_evidence; quote the excerpt that states it, or leave it null")
+    return None
 
 
 def _key(s: str) -> str:

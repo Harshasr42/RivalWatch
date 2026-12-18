@@ -9,6 +9,9 @@ Semantic layer (hybrid mode, Gemini embeddings), applied to items the rule layer
   * pair_threshold <= cosine < reworded_threshold -> Modified
   * below pair_threshold -> Removed / Added
 Open roles are identity items: only Added / Removed, never paired (job titles embed close together).
+s4 pricing terms (prompt p5) are diffed as one `pricing_tiers.terms` Modified per tier, only when both snapshots carry
+s4 terms (so the first p5 run after p4 reports nothing). An included item Removed from tier A and Added to tier B is
+annotated "moved A -> B" in `detail`; the change types stay Added / Removed, so older ground truth still scores.
 s3 fields (integrations, customers, compliance, trial) are compared only when the old profile already had them,
 so the first s3 extraction after an upgrade never reports them all as Added. Custom watch answers are keyed by
 their question: a different answer to the same question is Modified.
@@ -32,7 +35,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 
 from .errors import Err, Result
-from .schema import Profile
+from .schema import S4_TERMS, PricingTierS4, Profile
 from .validator import norm
 
 ADDED, REMOVED, MODIFIED, REWORDED, NO_CHANGE = "Added", "Removed", "Modified", "Reworded", "No meaningful change"
@@ -103,6 +106,8 @@ def impact_severity(ch: Change) -> str:
         return "high" if t == REMOVED else "medium"
     if f == "pricing_tiers.included":
         return "medium" if t == REMOVED else "low"
+    if f == "pricing_tiers.terms":
+        return "high"  # minimum seats, discounts, overage and promotions move deals like a price does
     if f in ("watches", "trial"):
         return "high"  # the user asked to watch it / free-trial terms move deals
     if f in ("compliance", "integrations"):
@@ -372,11 +377,14 @@ class ChangeDetector:
             if diffs:
                 out.append(Change("pricing_tiers", MODIFIED, n.name, _tier_str(o), _tier_str(n), o.evidence,
                                   n.evidence, None, o.price, n.price, pct, "; ".join(diffs)))
+            if (terms := _terms_change(o, n)) is not None:
+                out.append(terms)
             out += self._items("pricing_tiers.included",
                                [_Item(x, x, x) for x in o.included], [_Item(x, x, x) for x in n.included],
                                key_prefix=f"{n.name}: ")
         out += [Change("pricing_tiers", ADDED, n.name, None, _tier_str(n), None, n.evidence)
                 for k, n in new_by.items() if k not in old_by]
+        _annotate_moves(out)
         return out
 
     # -- entry point ----------------------------------------------------------------------------
@@ -426,6 +434,39 @@ class ChangeDetector:
 
 
 S3_LISTS = ("integrations", "customers", "compliance")
+
+
+def _has_terms(t) -> bool:
+    return isinstance(t, PricingTierS4) and bool(set(S4_TERMS) & t.model_fields_set)
+
+
+def _term(v) -> str:
+    return "none" if v is None else _fmt(v) if isinstance(v, (int, float)) else str(v)
+
+
+def _terms_change(o, n) -> Change | None:
+    if not (_has_terms(o) and _has_terms(n)):
+        return None
+    diff = [k for k in S4_TERMS if (norm(v) if isinstance(v := getattr(o, k), str) else v)
+            != (norm(w) if isinstance(w := getattr(n, k), str) else w)]
+    if not diff:
+        return None
+    old = "; ".join(f"{k} {_term(getattr(o, k))}" for k in diff)
+    new = "; ".join(f"{k} {_term(getattr(n, k))}" for k in diff)
+    detail = "; ".join(f"{k} {_term(getattr(o, k))} -> {_term(getattr(n, k))}" for k in diff)
+    return Change("pricing_tiers.terms", MODIFIED, n.name, old, new, " | ".join(o.terms_evidence) or o.evidence,
+                  " | ".join(n.terms_evidence) or n.evidence, None, detail=detail)
+
+
+def _annotate_moves(changes: list[Change]) -> None:
+    """Included item Removed from tier A and Added to tier B (same text) -> detail "moved A -> B" on both."""
+    inc = [c for c in changes if c.field == "pricing_tiers.included"]
+    for r in (c for c in inc if c.change_type == REMOVED):
+        a_tier, _, item = r.item_key.partition(": ")
+        add = next((c for c in inc if c.change_type == ADDED and c.detail is None and
+                    norm(c.item_key.partition(": ")[2]) == norm(item) and c.item_key.partition(": ")[0] != a_tier), None)
+        if add is not None:
+            r.detail = add.detail = f"moved {a_tier} -> {add.item_key.partition(': ')[0]}"
 
 
 def _fmt(p: float | None) -> str:

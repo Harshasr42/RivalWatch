@@ -3,6 +3,7 @@ import json
 import logging
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -38,6 +39,9 @@ class Settings(BaseSettings):
     contact_email: str = ""  # sent ONLY to Wikimedia APIs, which require a contact in the User-Agent
     capture_token: str = ""  # bearer token for POST /api/snapshots/manual (browser-capture extension / bookmarklet)
     api_token: str = ""  # shared bearer token for the whole API; empty = no auth (local dev). The Next proxy sends it.
+    # extraction prompt/schema: p4/s3 (paper numbers) or p5/s4 (pricing terms). Default stays p4 until the p5 blind2
+    # evaluation is run and reported (evaluation/RESULTS.md); stored per snapshot either way.
+    extraction_version: Literal["p4", "p5"] = "p4"
     alert_immediate_min: float = 0.6  # ranked alerts at/above this score are pushed now; the rest wait for the digest
     allow_private_hosts: str = ""  # SSRF allowlist for local targets: "127.0.0.1:8201-8210,[::1]:9000"; empty = none
     allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"  # browser origins allowed to call the API

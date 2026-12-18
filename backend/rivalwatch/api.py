@@ -42,7 +42,7 @@ from .llm_client import LLM, make_llm
 from .netguard import check_url
 from .pipeline import EventBus, Pipeline
 from .scheduler import Monitor
-from .schema import MAX_WATCHES, Profile
+from .schema import MAX_WATCHES, Profile, ProfileS4
 from .workspace import Workspaces
 
 TUNABLE = {"retry_limit": int, "reworded_threshold": float, "pair_threshold": float,
@@ -580,7 +580,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
         if a.profile and b.profile:
             det = ctx.pipeline.detector(ctx.pipeline.params(mode=mode))
             changes = [{**c.to_dict(), "before_snippet": c.before_snippet, "after_snippet": c.after_snippet}
-                       for c in det.detect(Profile.model_validate(a.profile), Profile.model_validate(b.profile),
+                       for c in det.detect(ProfileS4.model_validate(a.profile), ProfileS4.model_validate(b.profile),
                                            b.source_type or "web_page")]
         return {"old": old, "new": new, "mode": mode, "text_diff": text_diff, "changes": changes}
 

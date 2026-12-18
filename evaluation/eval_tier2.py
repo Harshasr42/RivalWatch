@@ -34,8 +34,8 @@ FIX = Path(__file__).parent / "fixtures"
 
 
 def moves_gt(split: str) -> dict:
-    if split == "blind":
-        d = json.loads((FIX / "blind" / "moves_gt.json").read_text("utf-8"))
+    if split in ("blind", "blind2"):
+        d = json.loads((FIX / split / "moves_gt.json").read_text("utf-8"))
         return {"companies": d["companies"], "must_not_detect": d["must_not_detect"]}
     d = json.loads((FIX / "moves_gt.json").read_text("utf-8"))
     return {"companies": {k: v for k, v in d["companies"].items() if v["split"] == split},
@@ -48,8 +48,8 @@ def _build_world(split: str, embed, params: dict, tag: str):
     sessions = store.make_session_factory(f"sqlite:///{db.as_posix()}")
     settings = get_settings().model_copy(update={"tuned_params_path": None})
     G = moves_gt(split)["companies"]
-    cgt_file = DIRS[split] / "connectors_gt.json"
-    cgt = json.loads(cgt_file.read_text("utf-8"))["companies"] if cgt_file.exists() else {}
+    cgt_file = DIRS[split] / "connectors_gt.json" if split in DIRS else None  # blind2 has no connector fixtures
+    cgt = json.loads(cgt_file.read_text("utf-8"))["companies"] if cgt_file and cgt_file.exists() else {}
     refmap: dict[tuple[str, int], str] = {}  # (kind, ref_id) -> GT ref
     companies = {}
     with sessions() as s:

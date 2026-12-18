@@ -102,7 +102,7 @@ function Ladder({ p }: { p: Positioning }) {
   return (
     <ChartFrame title={mixed ? "Monthly price per plan, square-root scale (each in its stated currency, not converted)" : `Monthly price per plan, square-root scale${currencies[0] && currencies[0] !== "USD" ? ` (${currencies[0]})` : ""}`}
       legend={<Legend items={cos.map((k) => ({ label: p.companies[k], color: color(k) }))} />}
-      table={<DataTable head={["Company", "Plan", "Price", "Monthly", "Evidence"]} rows={p.pricing_ladder.map((t) => [t.company_name, t.tier, t.custom ? "custom" : `${money(t.price, t.currency)}${t.period ? "/" + t.period : ""}`, t.monthly_price == null ? "—" : t.monthly_price, t.evidence])} />}>
+      table={<DataTable head={["Company", "Plan", "Price", "Monthly", "Terms", "Evidence"]} rows={p.pricing_ladder.map((t) => [t.company_name, t.tier, t.custom ? "custom" : `${money(t.price, t.currency)}${t.period ? "/" + t.period : ""}`, t.monthly_price == null ? "—" : t.monthly_price, t.terms ?? "—", t.evidence])} />}>
       <div className="overflow-x-auto"><div className="min-w-[36rem] space-y-1 pl-1 pr-6 pt-2">{/* narrow screens scroll the ladder, not the page */}
         {cos.map((k) => {
           const tiers = priced.filter((t) => keyOf(t.company) === k).sort((a, b) => a.monthly_price! - b.monthly_price!);

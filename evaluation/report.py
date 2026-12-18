@@ -9,6 +9,8 @@ from pathlib import Path
 from rivalwatch.eval_status import SIGNOFF_DOC, signoff_complete, signoff_status
 from rivalwatch.schema import PROMPT_VERSION, SCHEMA_VERSION
 
+from . import gt
+
 DISCUSSION = [
     "**F1 - Hybrid vs rule-only is a precision/recall trade-off, not a free win.** The semantic layer removes false "
     "alarms caused by rewording; rule-only flags every paraphrase as Modified. But embedding similarity is high for any "
@@ -217,6 +219,64 @@ def _section(r: dict, title: str) -> list[str]:
     return L
 
 
+S4_PAIRS = (("blind2", "results.blind2.p4.json", "results.blind2.p5.json"),
+            ("blind (regression)", "results.json", "results.blind.p5.json"),
+            ("development (regression)", "results.dev.json", "results.dev.p5.json"))
+S4_ROWS = [*(f"per_field.{f}" for f in ("value_proposition", "target_market", "features", "pricing_tiers",
+                                         "pricing_tiers.included", "open_roles")), "micro"]
+
+
+def _s4_section(eval_dir: Path) -> list[str]:
+    """'s4/p5 vs p4/s3': extraction F1 per field, mean (min-max) over draws; empty until a Gemini p5 run exists."""
+    def load(name):
+        f = eval_dir / name
+        r = json.loads(f.read_text("utf-8")) if f.exists() else None
+        return r if r and not r.get("not_for_paper") and "aggregate" in r else None
+
+    pairs = [(t, load(a), load(b)) for t, a, b in S4_PAIRS]
+    if not any(p5 for _, _, p5 in pairs):
+        return []
+    L = ["## s4/p5 vs p4/s3 (pricing terms)", "",
+         "Extraction F1, mean (min–max) over draws, real Gemini only. blind2 is the frozen s4 blind set; the other rows "
+         "check that p5 does not regress the existing sets. `pricing_tiers.terms` changes are scored on their own, so "
+         "the change-detection numbers stay comparable between p4 and p5.", ""]
+    regressions = []
+    for title, p4, p5 in pairs:
+        if not p5:
+            continue
+        L += [f"### {title}", "", "| Field | p4/s3 | p5/s4 |", "|---|---|---|"]
+        for row in S4_ROWS:
+            path = f"end_to_end.extraction.{row}.f1"
+            L.append(f"| {row.removeprefix('per_field.')} | {_a(p4['aggregate'], path) if p4 else 'not run'} | "
+                     f"{_a(p5['aggregate'], path)} |")
+            a, b = (p4 or {}).get("aggregate", {}).get(path), p5["aggregate"].get(path)
+            if a and b and b["mean"] < a["mean"]:
+                regressions.append(f"{title}: {row.removeprefix('per_field.')} {a['mean']:.3f} -> {b['mean']:.3f}")
+        for mode in ("rule", "hybrid"):
+            path = f"end_to_end.change_detection.{mode}.f1"
+            L.append(f"| change detection ({mode}) | {_a(p4['aggregate'], path) if p4 else 'not run'} | "
+                     f"{_a(p5['aggregate'], path)} |")
+        agg = p5["aggregate"]
+        L += ["", f"Validator rejections (p5): {_a(agg, 'end_to_end.extraction.validator_rejections_of_model_outputs', 1)}; "
+                  f"injection traps fallen for: {_a(agg, 'end_to_end.extraction.injection.fell_for', 1)} of "
+                  f"{_a(agg, 'end_to_end.extraction.injection.traps', 1)}.", ""]
+        if "end_to_end.extraction.s4_terms.micro.f1" in agg:
+            L += ["| s4 term | P | R | F1 |", "|---|---|---|---|"]
+            for t in (*gt.TERMS, "micro"):
+                base = f"end_to_end.extraction.s4_terms.{'micro' if t == 'micro' else 'per_attr.' + t}"
+                L.append(f"| {t} | {_a(agg, base + '.precision')} | {_a(agg, base + '.recall')} | {_a(agg, base + '.f1')} |")
+            tc = "end_to_end.change_detection.hybrid.s4_term_changes"
+            L += ["", f"Hallucinated-term rate: {_a(agg, 'end_to_end.extraction.s4_terms.hallucinated_term_rate')}; "
+                      f"term changes F1 (hybrid): {_a(agg, tc + '.f1')}; "
+                      f"tier moves annotated: {_a(agg, tc + '.tier_moves_annotated', 1)} of "
+                      f"{_a(agg, tc + '.tier_moves_expected', 1)}.", ""]
+    L += ["**Regressions (p5 mean below p4 mean):** " + ("; ".join(regressions) if regressions else "none"), "",
+          "> Caveat: the same agent wrote blind2, the s4 attribute definitions and the code. blind2 was frozen before any "
+          "s4/p5 code and p5 was iterated on tuning_s4 only, so it is blind to tuning but not independent of the authors.",
+          ""]
+    return L
+
+
 def write_markdown(eval_dir: Path) -> None:
     L = ["# RivalWatch — Evaluation results", "",
          "> Ground truth must be signed off in `GROUND_TRUTH_REVIEW.md` before any number is quoted. Matching rules: "
@@ -238,6 +298,7 @@ def write_markdown(eval_dir: Path) -> None:
                 L += [f"> **Model choice.** {r['model_note']}", ""]
         else:
             L += [f"## {title}", "", "Not run yet.", ""]
+    L += _s4_section(eval_dir)
     L += ["## Findings for the Discussion section", "",
           "> Some findings quote figures from the runs above (for example F8's 0.889 and 0.875). Re-check them whenever "
           "the runs are regenerated.", "", *DISCUSSION, ""]

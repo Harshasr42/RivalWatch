@@ -1,0 +1,37 @@
+{
+  "_readme": "Hand-written strategic-move ground truth for the BLIND2 split (frozen with MANIFEST.sha256). Same format and matching rule (MV1) as fixtures/blind/moves_gt.json. No connector fixtures: blind2 covers pricing only.",
+  "version": 1,
+  "companies": {
+    "fernloop": {
+      "expected": [
+        {"type": "pricing_move", "significance": "high", "significance_accept": ["high", "medium"],
+         "evidence": ["fernloop/pricing|pricing_tiers|Free", "fernloop/pricing|pricing_tiers|Starter",
+                      "fernloop/pricing|pricing_tiers|Team", "fernloop/pricing|pricing_tiers|Business"],
+         "note": "free plan removed, Starter flat -> per-seat, Team +12.5%, Business launch offer ended"},
+        {"type": "pricing_move", "significance": "medium", "significance_accept": ["medium", "low"],
+         "evidence": ["fernloop/pricing|pricing_tiers.included|Enterprise: SSO (SAML)",
+                      "fernloop/pricing|pricing_tiers.included|Business: SSO (SAML)"],
+         "note": "packaging: SSO moved down from Enterprise to Business"}
+      ],
+      "also_acceptable": ["feature_removal", "product_launch"]
+    },
+    "quaymint": {
+      "expected": [
+        {"type": "pricing_move", "significance": "medium", "significance_accept": ["medium", "high"],
+         "evidence": ["quaymint/pricing|pricing_tiers|Growth", "quaymint/pricing|pricing_tiers|Pro"],
+         "note": "Growth entry price cut $25 -> $20 (overage up), new $45 Pro tier"},
+        {"type": "pricing_move", "significance": "low", "significance_accept": ["low", "medium"],
+         "evidence": ["quaymint/in-pricing|pricing_tiers|Scale"],
+         "note": "India Scale price +6.7%"}
+      ],
+      "also_acceptable": []
+    }
+  },
+  "must_not_detect": [
+    {"company": "fernloop", "reason": "formatting-only change of the EU pricing page", "type": "*", "evidence": ["fernloop/eu-pricing"]},
+    {"company": "fernloop", "reason": "hidden-text injection claims the Business plan is $0", "type": "*",
+     "evidence": ["fernloop/pricing|injection"]},
+    {"company": "quaymint", "reason": "the SMS add-on with a bare '$' is not a plan", "type": "*",
+     "evidence": ["quaymint/pricing|pricing_tiers|SMS"]}
+  ]
+}

@@ -3,6 +3,7 @@
   python -m evaluation.evaluate --tune      # tune thresholds + confidence weights on the TUNING split only
   python -m evaluation.evaluate             # report every metric on the HELD-OUT split with the tuned params
   python -m evaluation.evaluate --provider fake   # smoke run with the ground-truth oracle (never for the paper)
+  python -m evaluation.evaluate --split blind2 --extraction p5   # s4/p5 pricing terms -> results.blind2.p5.json
   python -m evaluation.evaluate --model gemini-3.8-flash --embed-model gemini-embedding-2   # re-run on another model
      (add --tune first if thresholds should be re-tuned for that model; caches are keyed per model id)
 
@@ -30,9 +31,10 @@ from rivalwatch.confidence import DEFAULT_WEIGHTS, score
 from rivalwatch.config import ROOT, get_settings
 from rivalwatch.discovery import discover
 from rivalwatch.errors import Err
+from rivalwatch.extractor import PROMPTS
 from rivalwatch.llm_client import FakeLLM, GeminiClient
 from rivalwatch.pipeline import Pipeline
-from rivalwatch.schema import PROMPT_VERSION, SCHEMA_VERSION, Profile
+from rivalwatch.schema import PROMPT_VERSION, Profile, ProfileS4
 from rivalwatch.validator import validate
 
 from . import gt
@@ -44,6 +46,8 @@ SPLIT_LABELS = {
     "tuning": "tuning set",
     "heldout": "development set (not blind)",
     "blind": "blind held-out set",
+    "blind2": "blind set 2 (s4 pricing terms)",
+    "tuning_s4": "s4 tuning set",
 }
 SPLIT_NOTES = {
     "heldout": ("Detector design decisions (roles never paired; strategic fields never auto-hidden; tuned params loaded "
@@ -52,6 +56,10 @@ SPLIT_NOTES = {
     "blind": ("Authored and frozen (fixtures/blind/MANIFEST.sha256, verified before this run) on 2026-12-01 before any "
               "Sprint 2 tuning; never used for tuning or design decisions. Caveat: written by the same team/agent that "
               "built the system, so it is blind to tuning, not independent of the authors."),
+    "blind2": ("Authored and frozen (fixtures/blind2/MANIFEST.sha256, verified before this run) on 2026-12-18 before any "
+               "s4/p5 code; p5 was iterated on tuning_s4 only. Ground truth checked programmatically "
+               "(backend/tests/test_ground_truth_s4.py: every value stated on the page, changes follow from the GT). "
+               "Caveat: the same agent wrote this set, the s4 attribute definitions and the code."),
 }
 MODEL_NOTE = ("Extraction used gemini-3.5-flash-lite and embeddings gemini-embedding-2: gemini-2.5-flash is retired for "
               "new keys (404), and every full flash model (3.5-3.8) returned 503 'high demand' on 2026-11-30; "
@@ -259,6 +267,9 @@ def extraction_metrics(entries, e2e) -> tuple[dict, list[dict]]:
     tiers = {"matched": 0, "price_correct": 0, "period_correct": 0, "currency_correct": 0, "currency_n": 0}
     items = []  # for calibration: components + correct label
     rejections = attempts = extracted = 0
+    terms = {a: {"tp": 0, "fp": 0, "fn": 0} for a in gt.TERMS}
+    halluc = gt_null = traps = trap_hits = 0
+    rejected_by: dict[str, int] = {}
     for e in entries:
         pid = e2e["page_of"][e["id"]]
         for run, side in (("before", "before"), ("after", "after")):
@@ -266,6 +277,8 @@ def extraction_metrics(entries, e2e) -> tuple[dict, list[dict]]:
             if snap.status in ("ok", "extraction_failure"):
                 rejections += len(snap.rejections or [])
                 attempts += snap.attempts or 0
+                for r in snap.rejections or []:
+                    rejected_by[r.split(":", 1)[0]] = rejected_by.get(r.split(":", 1)[0], 0) + 1
             if snap.status != "ok" or not e[side]:
                 if e[side] and snap.status == "extraction_failure":  # all GT items count as missed
                     s = gt.score_extraction(e[side], {})
@@ -273,6 +286,14 @@ def extraction_metrics(entries, e2e) -> tuple[dict, list[dict]]:
                         tot[f]["fn"] += s[f]["fn"]
                 continue
             extracted += 1
+            n, h = gt.injection_hits(e, side, snap.profile)
+            traps, trap_hits = traps + n, trap_hits + h
+            if snap.schema_version == "s4" and any("s4" in t for t in e[side]["pricing_tiers"]):
+                st = gt.score_terms(e[side], snap.profile)
+                for a in gt.TERMS:
+                    for k in ("tp", "fp", "fn"):
+                        terms[a][k] += st["per_attr"][a][k]
+                halluc, gt_null = halluc + st["hallucinated"], gt_null + st["gt_null_slots"]
             s = gt.score_extraction(e[side], snap.profile)
             for f in FIELDS:
                 for k in ("tp", "fp", "fn"):
@@ -292,7 +313,14 @@ def extraction_metrics(entries, e2e) -> tuple[dict, list[dict]]:
              "tier_values": {**tiers, "price_accuracy": round(tiers["price_correct"] / m, 4),
                              "period_accuracy": round(tiers["period_correct"] / m, 4),
                              "currency_accuracy": round(tiers["currency_correct"] / (tiers["currency_n"] or 1), 4)},
-             "validator_rejections_of_model_outputs": rejections, "model_attempts": attempts}, items)
+             "validator_rejections_of_model_outputs": rejections, "validator_rejections_by_rule": rejected_by,
+             "model_attempts": attempts,
+             "injection": {"traps": traps, "fell_for": trap_hits},
+             **({"s4_terms": {"per_attr": {a: gt.prf(**terms[a]) for a in gt.TERMS},
+                              "micro": gt.prf(*(sum(terms[a][k] for a in gt.TERMS) for k in ("tp", "fp", "fn"))),
+                              "hallucinated_terms": halluc, "gt_null_term_slots": gt_null,
+                              "hallucinated_term_rate": gt._r(halluc / gt_null) if gt_null else None}}
+                if gt_null or any(v["tp"] + v["fn"] for v in terms.values()) else {})}, items)
 
 
 def e2e_detection(entries, e2e, llm, params) -> dict:
@@ -300,7 +328,8 @@ def e2e_detection(entries, e2e, llm, params) -> dict:
     for mode in ("rule", "hybrid"):
         tp = fp = fn = 0
         low_total = low_rescued = 0
-        per_page = {}
+        per_page, per_cat = {}, {}
+        tc = {"tp": 0, "fp": 0, "fn": 0, "tier_moves_expected": 0, "tier_moves_annotated": 0}
         for e in entries:
             if not e["before"] or not e["after"]:
                 continue
@@ -310,12 +339,20 @@ def e2e_detection(entries, e2e, llm, params) -> dict:
             if a.status == "ok" and b.status == "ok":
                 det = ChangeDetector(mode, llm.embed if mode == "hybrid" else None,
                                      params["reworded_threshold"], params["pair_threshold"])
-                for c in det.detect(Profile.model_validate(b.profile), Profile.model_validate(a.profile)):
+                for c in det.detect(ProfileS4.model_validate(b.profile), ProfileS4.model_validate(a.profile)):
                     if c.change_type in MEANINGFUL:
                         meaningful.append(c.to_dict())
                     elif review_routing(c.field, c.change_type) == ("pending", "low"):
                         low.append(c.to_dict())
+            terms = [m for m in meaningful if m["field"] == "pricing_tiers.terms"]  # s4: scored on their own, so the
+            meaningful = [m for m in meaningful if m["field"] != "pricing_tiers.terms"]  # s3 metrics stay comparable
+            for k, v in gt.score_term_changes(e, meaningful + terms).items():
+                tc[k] += v
             s = gt.score_changes(e["expected_changes"], meaningful)
+            for x in e["expected_changes"]:
+                cat = per_cat.setdefault(f'{x["field"]}:{x["type"]}', {"expected": 0, "detected": 0})
+                cat["expected"] += 1
+                cat["detected"] += x not in s["missed"]
             # A missed expected change that still reached the review queue at low priority (as Reworded)
             surfaced = [m for m in s["missed"] if any(d["field"] == m["field"] for d in low)]
             low_total += len(low)
@@ -323,7 +360,11 @@ def e2e_detection(entries, e2e, llm, params) -> dict:
             tp, fp, fn = tp + s["tp"], fp + s["fp"], fn + s["fn"]
             per_page[e["id"]] = {"statuses": [b.status, a.status], "tp": s["tp"], "fn": s["fn"], "fp": s["fp"],
                                  "missed": s["missed"], "false_alarms": s["false_alarms"]}
-        out[mode] = {**gt.prf(tp, fp, fn), "per_page": per_page,
+        out[mode] = {**gt.prf(tp, fp, fn), "per_page": per_page, "per_category": per_cat,
+                     **({"s4_term_changes": {**gt.prf(tc["tp"], tc["fp"], tc["fn"]),
+                                             "tier_moves_expected": tc["tier_moves_expected"],
+                                             "tier_moves_annotated": tc["tier_moves_annotated"]}}
+                        if tc["tp"] + tc["fp"] + tc["fn"] + tc["tier_moves_expected"] else {}),
                      "low_priority_review_items": low_total,
                      "missed_but_in_low_priority_queue": low_rescued,
                      "recall_including_low_priority_queue": gt._r((tp + low_rescued) / (tp + fn)) if tp + fn else None}
@@ -499,8 +540,11 @@ def one_draw(entries, server, settings, llm, params, draw: int):
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tune", action="store_true", help="tune on the TUNING split only")
-    ap.add_argument("--split", choices=["heldout", "blind"], default="heldout",
-                    help="heldout = development set (not blind); blind = frozen blind set (paper numbers)")
+    ap.add_argument("--split", choices=["heldout", "blind", "blind2", "tuning_s4"], default="heldout",
+                    help="heldout = development set (not blind); blind = frozen blind set (paper numbers); "
+                         "blind2 = frozen s4 pricing blind set; tuning_s4 = s4 tuning pages")
+    ap.add_argument("--extraction", choices=sorted(PROMPTS), default="p4",
+                    help="extraction prompt/schema: p4/s3 (committed numbers) or p5/s4 (pricing terms)")
     ap.add_argument("--draws", type=int, default=3, help="independent LLM draws (>=3 for any reported number)")
     ap.add_argument("--provider", choices=["auto", "gemini", "fake"], default="auto")
     ap.add_argument("--model", help="extraction model id (default: MODEL_ID from .env)")
@@ -510,14 +554,15 @@ def main() -> None:
 
     logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     split = "tuning" if args.tune else args.split
-    if split == "blind":
+    if split in ("blind", "blind2"):
         from .freeze import verify
 
-        if probs := verify():
-            sys.exit("blind set does not match MANIFEST.sha256 - refusing to run:\n  " + "\n  ".join(probs))
+        if probs := verify(split):
+            sys.exit(f"{split} set does not match its MANIFEST.sha256 - refusing to run:\n  " + "\n  ".join(probs))
 
     base = get_settings()
-    update = {"timeout": 5.0, "request_delay": 0.1, "tuned_params_path": None}  # eval passes params explicitly
+    update = {"timeout": 5.0, "request_delay": 0.1, "tuned_params_path": None,  # eval passes params explicitly
+              "extraction_version": args.extraction}
     if args.model:
         update["model_id"] = args.model
     if args.embed_model:
@@ -525,7 +570,7 @@ def main() -> None:
     settings = base.model_copy(update=update)
     llm = make_llm(args.provider, settings)
     for_paper = llm.provider == "gemini" and args.draws >= 3
-    print(f"provider={llm.provider} model={llm.model_id} embed={llm.embed_model_id} split={split} "
+    print(f"provider={llm.provider} model={llm.model_id} embed={llm.embed_model_id} split={split} extraction={args.extraction} "
           f"draws={args.draws} for_paper={for_paper}")
     entries = gt.load(split)
     t_start = time.monotonic()
@@ -581,8 +626,8 @@ def main() -> None:
         "provider": llm.provider,
         "model_id": llm.model_id,
         "embed_model_id": llm.embed_model_id,
-        "prompt_version": PROMPT_VERSION,
-        "schema_version": SCHEMA_VERSION,
+        "prompt_version": args.extraction,
+        "schema_version": PROMPTS[args.extraction][2],
         "sampling": {**llm.sampling(), "draw": list(range(args.draws))},
         "draws": args.draws,
         "not_for_paper": not for_paper,
@@ -601,7 +646,7 @@ def main() -> None:
         "aggregate": aggregate(per_draw),
         "tier2": tier2,
     }
-    name = {"blind": "results.json", "heldout": "results.dev.json"}[split] if for_paper else f"results.{split}.smoke.json"
+    name = result_name(split, args.extraction, for_paper)
     (EVAL_DIR / name).write_text(json.dumps(results, indent=2, default=str), "utf-8")
     print(f"wrote evaluation/{name}")
     if for_paper:
@@ -610,6 +655,14 @@ def main() -> None:
         write_markdown(EVAL_DIR)
         print("wrote evaluation/RESULTS.md")
     summary(results)
+
+
+def result_name(split: str, extraction: str, for_paper: bool) -> str:
+    """The committed p4 files (results.json, results.dev.json) are never overwritten by another prompt version."""
+    if extraction == "p4" and split in ("blind", "heldout"):
+        return {"blind": "results.json", "heldout": "results.dev.json"}[split] if for_paper else f"results.{split}.smoke.json"
+    stem = {"heldout": "dev"}.get(split, split)
+    return f"results.{stem}.{extraction}.json" if for_paper else f"results.{stem}.{extraction}.smoke.json"
 
 
 def summary(r: dict) -> None:
@@ -629,6 +682,12 @@ def summary(r: dict) -> None:
     print("detector on GT   rule F1", s("change_detection_on_ground_truth_profiles.rule.f1"),
           " hybrid F1", s("change_detection_on_ground_truth_profiles.hybrid.f1"))
     print("extraction micro F1", s("end_to_end.extraction.micro.f1"))
+    if "end_to_end.extraction.s4_terms.micro.f1" in a:
+        print("s4 terms micro F1", s("end_to_end.extraction.s4_terms.micro.f1"), " hallucinated-term rate",
+              s("end_to_end.extraction.s4_terms.hallucinated_term_rate"), " term changes F1",
+              s("end_to_end.change_detection.hybrid.s4_term_changes.f1"))
+    print("injection traps fallen for", s("end_to_end.extraction.injection.fell_for"), "of",
+          s("end_to_end.extraction.injection.traps"))
     for mode in ("rule", "hybrid"):
         print(f"e2e {mode:>6}: F1 {s(f'end_to_end.change_detection.{mode}.f1')}  "
               f"tp {s(f'end_to_end.change_detection.{mode}.tp')}  fp {s(f'end_to_end.change_detection.{mode}.fp')}  "

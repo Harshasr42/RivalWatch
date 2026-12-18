@@ -86,7 +86,8 @@ class Draft:
 def _supports(t: str, e: Ev) -> bool:
     f, ct, et = e.field or "", e.change_type, (e.meta.get("event_type") or "")
     return {
-        "pricing_move": f == "pricing_tiers" or (f == "pricing_tiers.included" and ct == "Removed") or et == "pricing",
+        "pricing_move": f in ("pricing_tiers", "pricing_tiers.terms") or (f == "pricing_tiers.included" and ct == "Removed")
+                        or et == "pricing",
         "repositioning": f in ("value_proposition", "target_market") and ct == "Modified",
         "product_launch": (f == "features" and ct == "Added") or (f == "pricing_tiers.included" and ct == "Added")
                           or et == "launch",

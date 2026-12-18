@@ -59,6 +59,26 @@ SITES: dict[str, dict] = {
         "fail": {"/status"},
         "slow": set(),
     },
+    # s4/p5 tuning pages: authored independently of blind2; all p5 prompt/validator iteration happens here.
+    "corvane": {
+        "split": "tuning_s4",
+        "routes": {"/": "index.html", "/pricing": "pricing.html", "/uk/pricing": "uk-pricing.html"},
+        "fail": set(),
+        "slow": set(),
+    },
+    # Blind set 2 (s4/p5 pricing): frozen by blind2/MANIFEST.sha256 before any s4/p5 code.
+    "fernloop": {
+        "split": "blind2",
+        "routes": {"/": "index.html", "/pricing": "pricing.html", "/eu/pricing": "eu-pricing.html"},
+        "fail": set(),
+        "slow": set(),
+    },
+    "quaymint": {
+        "split": "blind2",
+        "routes": {"/": "index.html", "/pricing": "pricing.html", "/in/pricing": "in-pricing.html"},
+        "fail": set(),
+        "slow": set(),
+    },
 }
 
 

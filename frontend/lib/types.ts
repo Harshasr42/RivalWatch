@@ -168,7 +168,7 @@ export type Positioning = {
   feature_matrix: { feature: string; cells: Record<string, MatrixCell> }[];
   they_have_you_dont: Record<string, { feature: string; evidence: string; url: string }[]>;
   only_you: { feature: string; evidence: string; url: string }[];
-  pricing_ladder: { company: number | "baseline"; company_name: string; tier: string; price: number | null; currency: string | null; period: string | null; monthly_price: number | null; custom: boolean; evidence: string; url: string }[];
+  pricing_ladder: { company: number | "baseline"; company_name: string; tier: string; price: number | null; currency: string | null; period: string | null; monthly_price: number | null; custom: boolean; terms: string | null; evidence: string; url: string }[];
   target_market_overlap: Record<string, { score: number | null; method: string | null; level: string; yours: { value: string; evidence: string; url: string } | null; theirs: { value: string; evidence: string; url: string } | null }>;
 };
 

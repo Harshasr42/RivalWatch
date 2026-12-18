@@ -170,3 +170,61 @@ class Profile(BaseModel):
             out += [(f, it.value, it) for it in getattr(self, f)]
         out += [("watches", it.question, it) for it in self.watches]
         return out
+
+
+# -- s4 (prompt p5): pricing terms. Additive subclasses, so s3 (Profile / PricingTier) stays importable and unchanged.
+S4_SCHEMA_VERSION = "s4"
+S4_NUMERIC_TERMS = ("list_price", "discount_pct", "min_seats", "trial_days")
+S4_TEXT_TERMS = ("promotion", "min_commitment", "overage")
+S4_TERMS = ("pricing_model", "price_qualifier", "region", *S4_NUMERIC_TERMS, *S4_TEXT_TERMS)
+PRICING_MODELS = ("free", "flat", "per_seat", "usage", "custom")
+PRICE_QUALIFIERS = ("exact", "from", "up_to")
+
+
+def _enum(v, allowed: tuple[str, ...]):
+    """Normalise "Per-seat" -> per_seat; an unknown value becomes null (not guessed, and not a whole-profile rejection)."""
+    if not isinstance(v, str):
+        return None
+    s = re.sub(r"[\s-]+", "_", v.strip().lower())
+    return s if s in allowed else None
+
+
+class PricingTierS4(PricingTier):
+    pricing_model: str | None = Field(default=None, description="free | flat | per_seat | usage | custom")
+    price_qualifier: str | None = Field(default=None, description='exact | from ("from $X", "starting at") | up_to')
+    list_price: float | None = Field(default=None, ge=0, description="Struck-through / pre-promotion price, if shown")
+    promotion: str | None = Field(default=None, description="Time-limited offer as stated")
+    discount_pct: float | None = Field(default=None, ge=0, le=100, description="Stated % discount (annual or promo)")
+    min_seats: int | None = Field(default=None, ge=1, description="Stated minimum users / seats")
+    min_commitment: str | None = Field(default=None, description="Stated minimum contract term or spend")
+    overage: str | None = Field(default=None, description="Rate for usage above the included quota, as stated")
+    region: str | None = Field(default=None, description="ISO 3166-1 alpha-2 (or EU) of a regional price page")
+    trial_days: int | None = Field(default=None, ge=0, description="Free-trial length in days for this tier")
+    price_display: str | None = Field(default=None, description="The price exactly as displayed, verbatim")
+    terms_evidence: list[str] = Field(default_factory=list, description="Verbatim excerpts stating the terms")
+
+    @field_validator("pricing_model", mode="before")
+    @classmethod
+    def _model(cls, v):
+        return _enum(v, PRICING_MODELS)
+
+    @field_validator("price_qualifier", mode="before")
+    @classmethod
+    def _qualifier(cls, v):
+        return _enum(v, PRICE_QUALIFIERS)
+
+    @field_validator("region", mode="before")
+    @classmethod
+    def _region(cls, v):
+        s = v.strip().upper() if isinstance(v, str) else ""
+        return s if re.fullmatch(r"[A-Z]{2}", s) else None
+
+    def terms(self) -> dict:
+        return {k: getattr(self, k) for k in S4_TERMS}
+
+
+class ProfileS4(Profile):
+    pricing_tiers: list[PricingTierS4] = Field(default_factory=list)
+
+
+ProfileS3 = Profile

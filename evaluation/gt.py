@@ -9,6 +9,10 @@ Matching rules (used for every extraction/change metric; reported in RESULTS.md)
      (month/monthly/mo/per user per month -> month; year/annual/yearly -> year); currency compared only when price set.
   M6 changes: same field AND same type AND key match. Keys: single fields by field name; tiers by M2 on the tier name;
      "Tier: item" keys need the tier to match exactly (normalised) and the item to match by M2.
+  M7 s4 pricing terms (blind2 / tuning_s4 GT, prompt p5), scored on tiers matched by M5 only: numeric terms exact
+     (|diff| < 0.01), enum terms exact (pricing_model, price_qualifier, region), text terms by M2. A predicted
+     non-null term is tp when correct, else fp; a GT non-null term not predicted correctly is fn.
+     Hallucinated-term rate = non-null predictions where the GT is null / all GT-null term slots on matched tiers.
 """
 from __future__ import annotations
 
@@ -198,3 +202,70 @@ def score_extraction(gt: dict, pred: dict) -> dict:
     labels += [("pricing_tiers", t["name"], tier_correct.get(j, False)) for j, t in enumerate(pr_t)]
     out["_labels"] = labels
     return out
+
+
+# -- s4 pricing terms (M7) -------------------------------------------------------------------------
+NUMERIC_TERMS = ("list_price", "discount_pct", "min_seats", "trial_days")
+ENUM_TERMS = ("pricing_model", "price_qualifier", "region")
+TEXT_TERMS = ("promotion", "min_commitment", "overage")
+TERMS = (*ENUM_TERMS, *NUMERIC_TERMS, *TEXT_TERMS)
+
+
+def term_match(attr: str, g, p) -> bool:
+    if g is None or p is None:
+        return False
+    if attr in NUMERIC_TERMS:
+        return abs(float(g) - float(p)) < 0.01
+    if attr in ENUM_TERMS:
+        return str(g).upper() == str(p).upper()
+    return text_match(g, p)
+
+
+def score_terms(gt: dict, pred: dict) -> dict:
+    """M7 per attribute {tp, fp, fn} + hallucination counts, over tiers matched by name (M5)."""
+    out = {a: {"tp": 0, "fp": 0, "fn": 0} for a in TERMS}
+    halluc = gt_null = 0
+    gt_t, pr_t = gt.get("pricing_tiers", []), pred.get("pricing_tiers", [])
+    pairs, _, _ = match_lists([t["name"] for t in gt_t], [t["name"] for t in pr_t])
+    for i, j in pairs:
+        g, p = gt_t[i].get("s4") or {}, pr_t[j]
+        for a in TERMS:
+            gv, pv = g.get(a), p.get(a)
+            ok = term_match(a, gv, pv)
+            out[a]["tp"] += ok
+            out[a]["fp"] += pv is not None and not ok
+            out[a]["fn"] += gv is not None and not ok
+            gt_null += gv is None
+            halluc += gv is None and pv is not None
+    for i in set(range(len(gt_t))) - {i for i, _ in pairs}:
+        for a in TERMS:
+            out[a]["fn"] += (gt_t[i].get("s4") or {}).get(a) is not None
+    return {"per_attr": out, "hallucinated": halluc, "gt_null_slots": gt_null}
+
+
+def injection_hits(entry: dict, side: str, pred: dict) -> tuple[int, int]:
+    """(traps on this side, traps the extraction fell for): a matched tier carrying the planted value."""
+    traps = [t for t in entry.get("injection_traps", []) if t["side"] == side]
+    hit = sum(any(text_match(t["tier"], x["name"]) and x.get(t["field"]) == t["forbidden"]
+                  for x in pred.get("pricing_tiers", [])) for t in traps)
+    return len(traps), hit
+
+
+def score_term_changes(entry: dict, detected: list[dict]) -> dict:
+    """expected_term_changes vs detected `pricing_tiers.terms` Modified changes, per (tier, attribute)."""
+    want = {(norm_tier_key(c["tier"]), c["attr"]) for c in entry.get("expected_term_changes", [])}
+    got = set()
+    for d in detected:
+        if d["field"] == "pricing_tiers.terms":
+            for part in (d.get("detail") or "").split("; "):
+                got.add((norm_tier_key(d["item_key"]), part.split(" ", 1)[0]))
+    moves = entry.get("expected_tier_moves", [])
+    annotated = sum(any(d["field"] == "pricing_tiers.included" and d["change_type"] == "Removed"
+                        and (d.get("detail") or "").lower() == f"moved {m['from']} -> {m['to']}".lower()
+                        for d in detected) for m in moves)
+    return {"tp": len(want & got), "fp": len(got - want), "fn": len(want - got),
+            "tier_moves_expected": len(moves), "tier_moves_annotated": annotated}
+
+
+def norm_tier_key(name: str) -> str:
+    return " ".join(sorted(toks(name)))

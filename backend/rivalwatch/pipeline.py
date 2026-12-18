@@ -39,13 +39,13 @@ from .confidence import profile_confidence
 from .config import Settings, load_tuned_params
 from .documents import extract_document
 from .errors import Err, PageStatus
-from .extractor import Extraction, extract
+from .extractor import PROMPTS, Extraction, extract
 from .ingest.base import ConnectorRegistry
 from .ingest.connectors.ats import AtsJobsConnector
 from .ingest.connectors.feed import RssChangelogConnector
 from .ingest.models import CollectionStatus, RawDocument, SourceType, sha256
 from .llm_client import LLM
-from .schema import MAX_WATCHES, PROMPT_VERSION, SCHEMA_VERSION, Profile
+from .schema import MAX_WATCHES, Profile, ProfileS4
 from .validator import norm
 
 NO_KEY = "GEMINI_API_KEY not set - add it to .env to enable extraction"
@@ -131,6 +131,11 @@ class RunParams:
     low_confidence_threshold: float = 0.6
     confidence_weights: dict | None = None
     screenshots: bool = True
+    extraction_version: str = "p4"  # extractor.PROMPTS key
+
+    @property
+    def versions(self) -> dict:
+        return {"prompt_version": self.extraction_version, "schema_version": PROMPTS[self.extraction_version][2]}
 
 
 @dataclass
@@ -161,7 +166,8 @@ class Pipeline:
         p = RunParams(retry_limit=self.settings.retry_limit,
                       reworded_threshold=self.settings.reworded_threshold,
                       pair_threshold=self.settings.pair_threshold,
-                      low_confidence_threshold=self.settings.low_confidence_threshold)
+                      low_confidence_threshold=self.settings.low_confidence_threshold,
+                      extraction_version=self.settings.extraction_version)
         if self.tuned:  # evaluation/tuned_params.json (tuning split only), then per-install DB overrides
             p.reworded_threshold = self.tuned["reworded_threshold"]
             p.pair_threshold = self.tuned["pair_threshold"]
@@ -282,8 +288,7 @@ class Pipeline:
             with self.sessions() as s:
                 kind = s.get(store.Page, page_id).kind
             self.log(run_id, f"manual snapshot: 1 page ({doc.source_type.value})", step="run", total=1, page_ids=[page_id])
-            base = dict(page_id=page_id, run_id=run_id, url=doc.source_url, prompt_version=PROMPT_VERSION,
-                        schema_version=SCHEMA_VERSION)
+            base = dict(page_id=page_id, run_id=run_id, url=doc.source_url, **params.versions)
             out = self._analyse_document(run_id, page_id, kind, doc, base, self._saver(run_id, page_id, time.monotonic()),
                                          params)
             self._count(stats, out)
@@ -320,8 +325,7 @@ class Pipeline:
             page = s.get(store.Page, page_id)
             url, kind, lane, company_id = page.url, page.kind, page.source_type or SourceType.WEB_PAGE, page.company_id
         done = self._saver(run_id, page_id, t0)
-        base = dict(page_id=page_id, run_id=run_id, url=url, prompt_version=PROMPT_VERSION,
-                    schema_version=SCHEMA_VERSION, source_type=str(lane))
+        base = dict(page_id=page_id, run_id=run_id, url=url, **params.versions, source_type=str(lane))
         try:
             self.log(run_id, f"collecting {url}", page_id=page_id, step="collect", kind=kind, lane=str(lane))
             if lane in CONNECTOR_LANES:
@@ -349,7 +353,8 @@ class Pipeline:
             def run_extract(watches: list[str]) -> Extraction:
                 if self.llm is None:
                     return Extraction(None, 0, error=NO_KEY)
-                return extract(page_clean.text, url, kind, self.llm, params.retry_limit, watches)
+                return extract(page_clean.text, url, kind, self.llm, params.retry_limit, watches,
+                               params.extraction_version)
             return self._analyse(run_id, page_id, common, run_extract, done, params)
         except Exception as e:  # recorded as a failure for this page; the run continues
             self.log(run_id, f"internal error: {type(e).__name__}: {e}", level="error", page_id=page_id,
@@ -463,7 +468,7 @@ class Pipeline:
     def _detect_changes(self, run_id: int, page_id: int, prev: store.Snapshot, new_profile: Profile, conf: list[dict],
                         params: RunParams, watches: list[str] | None, source_type: str, new_text: str):
         det = self.detector(params)
-        old = Profile.model_validate(prev.profile)
+        old = ProfileS4.model_validate(prev.profile)  # s4 superset: s3 snapshots load too
         asked = {norm(q) for q in watches or []}  # a question the user deleted is not a "Removed" change
         old.watches = [w for w in old.watches if norm(w.question) in asked]
         conf_by = {(c["field"], c["key"]): c["score"] for c in conf}
