@@ -646,10 +646,16 @@ def main() -> None:
         "aggregate": aggregate(per_draw),
         "tier2": tier2,
     }
+    # A model call that gave up (e.g. prolonged 503 overload) is scored as an extraction failure: such a run says
+    # nothing about the model, so it is kept as .incomplete.json, never quoted. Re-run later: finished calls are cached.
+    results["api_failures"] = json.dumps(results, default=str).count("model call failed")
     name = result_name(split, args.extraction, for_paper)
+    if results["api_failures"]:
+        name = name.replace(".json", ".incomplete.json")
+        print(f"WARNING: {results['api_failures']} model calls failed after retries; results are NOT valid")
     (EVAL_DIR / name).write_text(json.dumps(results, indent=2, default=str), "utf-8")
     print(f"wrote evaluation/{name}")
-    if for_paper:
+    if for_paper and not results["api_failures"]:
         from .report import write_markdown
 
         write_markdown(EVAL_DIR)

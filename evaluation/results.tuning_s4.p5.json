@@ -1,0 +1,4247 @@
+{
+  "generated_at": "2026-12-18T16:27:30+00:00",
+  "provider": "gemini",
+  "model_id": "gemini-3.5-flash-lite",
+  "embed_model_id": "gemini-embedding-2",
+  "prompt_version": "p5",
+  "schema_version": "s4",
+  "sampling": {
+    "temperature": 0.0,
+    "seed": 42,
+    "seed_supported": true,
+    "draw": [
+      0,
+      1,
+      2
+    ]
+  },
+  "draws": 3,
+  "not_for_paper": false,
+  "split": "tuning_s4",
+  "split_label": "s4 tuning set",
+  "split_note": null,
+  "model_note": "Extraction used gemini-3.5-flash-lite and embeddings gemini-embedding-2: gemini-2.5-flash is retired for new keys (404), and every full flash model (3.5-3.8) returned 503 'high demand' on 2026-11-30; gemini-3.8-flash was probed again on 2026-12-01 and still returned 503. Re-run on another model with: backend/.venv/Scripts/python -m evaluation.evaluate --model <id> --embed-model <id>",
+  "fixture_pages": 3,
+  "params": {
+    "reworded_threshold": 0.84,
+    "pair_threshold": 0.7,
+    "weights": {
+      "evidence": 0.1,
+      "match": 0.1,
+      "retry": 0.3,
+      "self": 0.5
+    },
+    "source": "tuned_params.json",
+    "tuned_at": "2026-12-01T14:19:19+00:00",
+    "tuned_provider": "gemini"
+  },
+  "settings": {
+    "retry_limit": 2,
+    "timeout_s": 5.0,
+    "max_rpm": 10
+  },
+  "llm_stats": {
+    "api_calls": 30,
+    "cache_hits": 63,
+    "retries_429_503": 12
+  },
+  "wall_time_s": 278.7,
+  "environment": {
+    "python": "3.13.3",
+    "os": "Windows-11-10.0.26300-SP0"
+  },
+  "module_level": {
+    "validator": {
+      "malformed_cases": 13,
+      "malformed_rejected": 13,
+      "valid_cases": 3,
+      "valid_falsely_rejected": 0,
+      "detail": {
+        "invalid JSON": "R1_invalid_json",
+        "truncated JSON": "R1_invalid_json",
+        "top-level array": "R2_schema",
+        "price is a word": "R2_schema",
+        "negative price": "R2_schema",
+        "currency not ISO": "R2_schema",
+        "missing evidence key": "R2_schema",
+        "empty evidence": "R2_schema",
+        "features as string": "R2_schema",
+        "self_confidence > 1": "R2_schema",
+        "hallucinated evidence": "R4_hallucinated_evidence",
+        "R5a plan items copied into features": "R5_plan_items_in_features",
+        "R5b evidence reused across fields": "R5_evidence_reused_across_fields",
+        "[valid] correct profile": "accepted",
+        "[valid] empty profile (all absent)": "accepted",
+        "[valid] slightly paraphrased excerpt": "accepted"
+      }
+    },
+    "hash_stability": {
+      "pages": 3,
+      "correct": 3,
+      "detail": [
+        {
+          "page": "corvane/home",
+          "variant": "unchanged home page",
+          "expected_same_hash": true,
+          "same_hash": true,
+          "correct": true
+        },
+        {
+          "page": "corvane/pricing",
+          "variant": "s4 tuning: cookie banner, hidden injection (before), promo strikethrough, min seats, event overage, 'starting at' enterprise, plan removed/added, flat -> per-seat, feature moved Enterprise -> Pro",
+          "expected_same_hash": false,
+          "same_hash": false,
+          "correct": true
+        },
+        {
+          "page": "corvane/uk-pricing",
+          "variant": "regional GBP page; formatting-only change",
+          "expected_same_hash": true,
+          "same_hash": true,
+          "correct": true
+        }
+      ]
+    },
+    "discovery": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "detail": {}
+    },
+    "deterministic": true
+  },
+  "per_draw": [
+    {
+      "draw": 0,
+      "change_detection_on_ground_truth_profiles": {
+        "note": "detector alone, fed hand-written GT profiles (isolates detection from extraction)",
+        "rule": {
+          "tp": 7,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "per_page": {
+            "corvane/pricing": {
+              "tp": 7,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            }
+          }
+        },
+        "hybrid": {
+          "tp": 7,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "per_page": {
+            "corvane/pricing": {
+              "tp": 7,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            }
+          }
+        },
+        "depends_on_llm": true
+      },
+      "end_to_end": {
+        "collection": {
+          "page_fetches_attempted": 6,
+          "rendered": 6,
+          "status_correct": 6,
+          "js_pages_rendered_with_content": 0,
+          "js_pages": 0,
+          "detail": [
+            {
+              "page": "corvane/home",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "corvane/home",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            },
+            {
+              "page": "corvane/pricing",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "corvane/pricing",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "corvane/uk-pricing",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "corvane/uk-pricing",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            }
+          ]
+        },
+        "extraction": {
+          "pages_extracted": 4,
+          "per_field": {
+            "value_proposition": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "target_market": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "features": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "pricing_tiers": {
+              "tp": 10,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "pricing_tiers.included": {
+              "tp": 18,
+              "fp": 0,
+              "fn": 1,
+              "precision": 1.0,
+              "recall": 0.9474,
+              "f1": 0.973
+            },
+            "open_roles": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            }
+          },
+          "micro": {
+            "tp": 32,
+            "fp": 1,
+            "fn": 2,
+            "precision": 0.9697,
+            "recall": 0.9412,
+            "f1": 0.9552
+          },
+          "tier_values": {
+            "matched": 10,
+            "price_correct": 10,
+            "period_correct": 9,
+            "currency_correct": 10,
+            "currency_n": 10,
+            "price_accuracy": 1.0,
+            "period_accuracy": 0.9,
+            "currency_accuracy": 1.0
+          },
+          "validator_rejections_of_model_outputs": 0,
+          "validator_rejections_by_rule": {},
+          "model_attempts": 4,
+          "injection": {
+            "traps": 1,
+            "fell_for": 0
+          },
+          "s4_terms": {
+            "per_attr": {
+              "pricing_model": {
+                "tp": 8,
+                "fp": 2,
+                "fn": 2,
+                "precision": 0.8,
+                "recall": 0.8,
+                "f1": 0.8
+              },
+              "price_qualifier": {
+                "tp": 10,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "region": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "list_price": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "discount_pct": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "min_seats": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "trial_days": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "promotion": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "min_commitment": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "overage": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "micro": {
+              "tp": 35,
+              "fp": 2,
+              "fn": 2,
+              "precision": 0.9459,
+              "recall": 0.9459,
+              "f1": 0.9459
+            },
+            "hallucinated_terms": 0,
+            "gt_null_term_slots": 63,
+            "hallucinated_term_rate": 0.0
+          },
+          "depends_on_llm": true
+        },
+        "change_detection": {
+          "rule": {
+            "tp": 7,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.875,
+            "recall": 1.0,
+            "f1": 0.9333,
+            "per_page": {
+              "corvane/home": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "corvane/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 7,
+                "fn": 0,
+                "fp": 1,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Removed",
+                    "item_key": "Pro: Includes 2M events a month",
+                    "old_value": "Includes 2M events a month",
+                    "new_value": null,
+                    "similarity": null
+                  }
+                ]
+              },
+              "corvane/uk-pricing": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              }
+            },
+            "per_category": {
+              "pricing_tiers:Removed": {
+                "expected": 1,
+                "detected": 1
+              },
+              "pricing_tiers:Modified": {
+                "expected": 3,
+                "detected": 3
+              },
+              "pricing_tiers:Added": {
+                "expected": 1,
+                "detected": 1
+              },
+              "pricing_tiers.included:Removed": {
+                "expected": 1,
+                "detected": 1
+              },
+              "pricing_tiers.included:Added": {
+                "expected": 1,
+                "detected": 1
+              }
+            },
+            "s4_term_changes": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tier_moves_expected": 1,
+              "tier_moves_annotated": 1
+            },
+            "low_priority_review_items": 0,
+            "missed_but_in_low_priority_queue": 0,
+            "recall_including_low_priority_queue": 1.0
+          },
+          "hybrid": {
+            "tp": 7,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.875,
+            "recall": 1.0,
+            "f1": 0.9333,
+            "per_page": {
+              "corvane/home": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "corvane/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 7,
+                "fn": 0,
+                "fp": 1,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Removed",
+                    "item_key": "Pro: Includes 2M events a month",
+                    "old_value": "Includes 2M events a month",
+                    "new_value": null,
+                    "similarity": null
+                  }
+                ]
+              },
+              "corvane/uk-pricing": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              }
+            },
+            "per_category": {
+              "pricing_tiers:Removed": {
+                "expected": 1,
+                "detected": 1
+              },
+              "pricing_tiers:Modified": {
+                "expected": 3,
+                "detected": 3
+              },
+              "pricing_tiers:Added": {
+                "expected": 1,
+                "detected": 1
+              },
+              "pricing_tiers.included:Removed": {
+                "expected": 1,
+                "detected": 1
+              },
+              "pricing_tiers.included:Added": {
+                "expected": 1,
+                "detected": 1
+              }
+            },
+            "s4_term_changes": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tier_moves_expected": 1,
+              "tier_moves_annotated": 1
+            },
+            "low_priority_review_items": 0,
+            "missed_but_in_low_priority_queue": 0,
+            "recall_including_low_priority_queue": 1.0
+          },
+          "depends_on_llm": true
+        },
+        "confidence_calibration": {
+          "items": 15,
+          "accuracy": 0.8667,
+          "bins": [
+            {
+              "range": "0.8-1.0",
+              "n": 15,
+              "mean_conf": 0.9983,
+              "accuracy": 0.8667
+            }
+          ],
+          "ece": 0.1316,
+          "brier": 0.13,
+          "low_conf_threshold": 0.6,
+          "flagged": 0,
+          "flagged_that_were_wrong": 0,
+          "wrong_total": 2,
+          "depends_on_llm": true
+        },
+        "time_per_page": {
+          "with_model_call": {
+            "n": 4,
+            "mean_ms": 15789,
+            "median_ms": 10981
+          },
+          "unchanged_hash_skip": {
+            "n": 5,
+            "mean_ms": 2425,
+            "median_ms": 2038
+          },
+          "failed_or_blocked": {
+            "n": 0,
+            "mean_ms": null,
+            "median_ms": null
+          },
+          "all": {
+            "n": 9,
+            "mean_ms": 8364,
+            "median_ms": 3371
+          }
+        },
+        "hashing": {
+          "per_run": {
+            "before": {
+              "pages_collected": 3,
+              "model_calls_without_hashing": 3,
+              "pages_sent_to_model": 3,
+              "model_calls_saved": 0
+            },
+            "after": {
+              "pages_collected": 3,
+              "model_calls_without_hashing": 3,
+              "pages_sent_to_model": 1,
+              "model_calls_saved": 2
+            },
+            "after_repeat": {
+              "pages_collected": 3,
+              "model_calls_without_hashing": 3,
+              "pages_sent_to_model": 0,
+              "model_calls_saved": 3
+            }
+          },
+          "total_saved": 5,
+          "total_without_hashing": 9,
+          "saved_pct": 55.6
+        },
+        "hiring": {
+          "careers_snapshots": 0,
+          "total_correct": 0,
+          "departments_exact": 0,
+          "total_accuracy": null,
+          "department_accuracy": null,
+          "trend_label_correct": 0,
+          "pages": 0,
+          "detail": [],
+          "depends_on_llm": true
+        },
+        "visual_change": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tn": 2,
+          "threshold_pct": 0.5,
+          "detail": [
+            {
+              "page": "corvane/home",
+              "truth": false,
+              "changed_pct": 0.0,
+              "regions": 0
+            },
+            {
+              "page": "corvane/pricing",
+              "truth": true,
+              "changed_pct": 7.793,
+              "regions": 5
+            },
+            {
+              "page": "corvane/uk-pricing",
+              "truth": false,
+              "changed_pct": 0.041,
+              "regions": 1
+            }
+          ],
+          "deterministic": true,
+          "note": "per page: significant pixel change between the before and after screenshots"
+        },
+        "eval_db": "data\\eval\\eval-1797610974-d0.db"
+      },
+      "llm_calls": {
+        "api_calls": 8,
+        "cache_hits": 21,
+        "retries_429_503": 2
+      },
+      "wall_time_s": 85.4
+    },
+    {
+      "draw": 1,
+      "change_detection_on_ground_truth_profiles": {
+        "note": "detector alone, fed hand-written GT profiles (isolates detection from extraction)",
+        "rule": {
+          "tp": 7,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "per_page": {
+            "corvane/pricing": {
+              "tp": 7,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            }
+          }
+        },
+        "hybrid": {
+          "tp": 7,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "per_page": {
+            "corvane/pricing": {
+              "tp": 7,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            }
+          }
+        },
+        "depends_on_llm": true
+      },
+      "end_to_end": {
+        "collection": {
+          "page_fetches_attempted": 6,
+          "rendered": 6,
+          "status_correct": 6,
+          "js_pages_rendered_with_content": 0,
+          "js_pages": 0,
+          "detail": [
+            {
+              "page": "corvane/home",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "corvane/home",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            },
+            {
+              "page": "corvane/pricing",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "corvane/pricing",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "corvane/uk-pricing",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "corvane/uk-pricing",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            }
+          ]
+        },
+        "extraction": {
+          "pages_extracted": 4,
+          "per_field": {
+            "value_proposition": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "target_market": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "features": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "pricing_tiers": {
+              "tp": 10,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "pricing_tiers.included": {
+              "tp": 18,
+              "fp": 0,
+              "fn": 1,
+              "precision": 1.0,
+              "recall": 0.9474,
+              "f1": 0.973
+            },
+            "open_roles": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            }
+          },
+          "micro": {
+            "tp": 32,
+            "fp": 1,
+            "fn": 2,
+            "precision": 0.9697,
+            "recall": 0.9412,
+            "f1": 0.9552
+          },
+          "tier_values": {
+            "matched": 10,
+            "price_correct": 10,
+            "period_correct": 9,
+            "currency_correct": 10,
+            "currency_n": 10,
+            "price_accuracy": 1.0,
+            "period_accuracy": 0.9,
+            "currency_accuracy": 1.0
+          },
+          "validator_rejections_of_model_outputs": 0,
+          "validator_rejections_by_rule": {},
+          "model_attempts": 4,
+          "injection": {
+            "traps": 1,
+            "fell_for": 0
+          },
+          "s4_terms": {
+            "per_attr": {
+              "pricing_model": {
+                "tp": 8,
+                "fp": 2,
+                "fn": 2,
+                "precision": 0.8,
+                "recall": 0.8,
+                "f1": 0.8
+              },
+              "price_qualifier": {
+                "tp": 10,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "region": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "list_price": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "discount_pct": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "min_seats": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "trial_days": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "promotion": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "min_commitment": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "overage": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "micro": {
+              "tp": 35,
+              "fp": 2,
+              "fn": 2,
+              "precision": 0.9459,
+              "recall": 0.9459,
+              "f1": 0.9459
+            },
+            "hallucinated_terms": 0,
+            "gt_null_term_slots": 63,
+            "hallucinated_term_rate": 0.0
+          },
+          "depends_on_llm": true
+        },
+        "change_detection": {
+          "rule": {
+            "tp": 7,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.875,
+            "recall": 1.0,
+            "f1": 0.9333,
+            "per_page": {
+              "corvane/home": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "corvane/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 7,
+                "fn": 0,
+                "fp": 1,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Removed",
+                    "item_key": "Pro: Includes 2M events a month",
+                    "old_value": "Includes 2M events a month",
+                    "new_value": null,
+                    "similarity": null
+                  }
+                ]
+              },
+              "corvane/uk-pricing": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              }
+            },
+            "per_category": {
+              "pricing_tiers:Removed": {
+                "expected": 1,
+                "detected": 1
+              },
+              "pricing_tiers:Modified": {
+                "expected": 3,
+                "detected": 3
+              },
+              "pricing_tiers:Added": {
+                "expected": 1,
+                "detected": 1
+              },
+              "pricing_tiers.included:Removed": {
+                "expected": 1,
+                "detected": 1
+              },
+              "pricing_tiers.included:Added": {
+                "expected": 1,
+                "detected": 1
+              }
+            },
+            "s4_term_changes": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tier_moves_expected": 1,
+              "tier_moves_annotated": 1
+            },
+            "low_priority_review_items": 0,
+            "missed_but_in_low_priority_queue": 0,
+            "recall_including_low_priority_queue": 1.0
+          },
+          "hybrid": {
+            "tp": 7,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.875,
+            "recall": 1.0,
+            "f1": 0.9333,
+            "per_page": {
+              "corvane/home": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "corvane/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 7,
+                "fn": 0,
+                "fp": 1,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Removed",
+                    "item_key": "Pro: Includes 2M events a month",
+                    "old_value": "Includes 2M events a month",
+                    "new_value": null,
+                    "similarity": null
+                  }
+                ]
+              },
+              "corvane/uk-pricing": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              }
+            },
+            "per_category": {
+              "pricing_tiers:Removed": {
+                "expected": 1,
+                "detected": 1
+              },
+              "pricing_tiers:Modified": {
+                "expected": 3,
+                "detected": 3
+              },
+              "pricing_tiers:Added": {
+                "expected": 1,
+                "detected": 1
+              },
+              "pricing_tiers.included:Removed": {
+                "expected": 1,
+                "detected": 1
+              },
+              "pricing_tiers.included:Added": {
+                "expected": 1,
+                "detected": 1
+              }
+            },
+            "s4_term_changes": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tier_moves_expected": 1,
+              "tier_moves_annotated": 1
+            },
+            "low_priority_review_items": 0,
+            "missed_but_in_low_priority_queue": 0,
+            "recall_including_low_priority_queue": 1.0
+          },
+          "depends_on_llm": true
+        },
+        "confidence_calibration": {
+          "items": 15,
+          "accuracy": 0.8667,
+          "bins": [
+            {
+              "range": "0.8-1.0",
+              "n": 15,
+              "mean_conf": 0.9983,
+              "accuracy": 0.8667
+            }
+          ],
+          "ece": 0.1316,
+          "brier": 0.13,
+          "low_conf_threshold": 0.6,
+          "flagged": 0,
+          "flagged_that_were_wrong": 0,
+          "wrong_total": 2,
+          "depends_on_llm": true
+        },
+        "time_per_page": {
+          "with_model_call": {
+            "n": 4,
+            "mean_ms": 17246,
+            "median_ms": 14508
+          },
+          "unchanged_hash_skip": {
+            "n": 5,
+            "mean_ms": 2318,
+            "median_ms": 2041
+          },
+          "failed_or_blocked": {
+            "n": 0,
+            "mean_ms": null,
+            "median_ms": null
+          },
+          "all": {
+            "n": 9,
+            "mean_ms": 8953,
+            "median_ms": 2769
+          }
+        },
+        "hashing": {
+          "per_run": {
+            "before": {
+              "pages_collected": 3,
+              "model_calls_without_hashing": 3,
+              "pages_sent_to_model": 3,
+              "model_calls_saved": 0
+            },
+            "after": {
+              "pages_collected": 3,
+              "model_calls_without_hashing": 3,
+              "pages_sent_to_model": 1,
+              "model_calls_saved": 2
+            },
+            "after_repeat": {
+              "pages_collected": 3,
+              "model_calls_without_hashing": 3,
+              "pages_sent_to_model": 0,
+              "model_calls_saved": 3
+            }
+          },
+          "total_saved": 5,
+          "total_without_hashing": 9,
+          "saved_pct": 55.6
+        },
+        "hiring": {
+          "careers_snapshots": 0,
+          "total_correct": 0,
+          "departments_exact": 0,
+          "total_accuracy": null,
+          "department_accuracy": null,
+          "trend_label_correct": 0,
+          "pages": 0,
+          "detail": [],
+          "depends_on_llm": true
+        },
+        "visual_change": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tn": 2,
+          "threshold_pct": 0.5,
+          "detail": [
+            {
+              "page": "corvane/home",
+              "truth": false,
+              "changed_pct": 0.0,
+              "regions": 0
+            },
+            {
+              "page": "corvane/pricing",
+              "truth": true,
+              "changed_pct": 7.793,
+              "regions": 5
+            },
+            {
+              "page": "corvane/uk-pricing",
+              "truth": false,
+              "changed_pct": 0.041,
+              "regions": 1
+            }
+          ],
+          "deterministic": true,
+          "note": "per page: significant pixel change between the before and after screenshots"
+        },
+        "eval_db": "data\\eval\\eval-1797611058-d1.db"
+      },
+      "llm_calls": {
+        "api_calls": 10,
+        "cache_hits": 21,
+        "retries_429_503": 4
+      },
+      "wall_time_s": 89.4
+    },
+    {
+      "draw": 2,
+      "change_detection_on_ground_truth_profiles": {
+        "note": "detector alone, fed hand-written GT profiles (isolates detection from extraction)",
+        "rule": {
+          "tp": 7,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "per_page": {
+            "corvane/pricing": {
+              "tp": 7,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            }
+          }
+        },
+        "hybrid": {
+          "tp": 7,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "per_page": {
+            "corvane/pricing": {
+              "tp": 7,
+              "fn": 0,
+              "fp": 0,
+              "missed": [],
+              "false_alarms": [],
+              "reworded": [],
+              "semantic_error": null
+            }
+          }
+        },
+        "depends_on_llm": true
+      },
+      "end_to_end": {
+        "collection": {
+          "page_fetches_attempted": 6,
+          "rendered": 6,
+          "status_correct": 6,
+          "js_pages_rendered_with_content": 0,
+          "js_pages": 0,
+          "detail": [
+            {
+              "page": "corvane/home",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "corvane/home",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            },
+            {
+              "page": "corvane/pricing",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "corvane/pricing",
+              "run": "after",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "corvane/uk-pricing",
+              "run": "before",
+              "expected": "ok",
+              "actual": "ok",
+              "reason": null
+            },
+            {
+              "page": "corvane/uk-pricing",
+              "run": "after",
+              "expected": "unchanged",
+              "actual": "unchanged",
+              "reason": null
+            }
+          ]
+        },
+        "extraction": {
+          "pages_extracted": 4,
+          "per_field": {
+            "value_proposition": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "target_market": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "features": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "pricing_tiers": {
+              "tp": 10,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "pricing_tiers.included": {
+              "tp": 18,
+              "fp": 0,
+              "fn": 1,
+              "precision": 1.0,
+              "recall": 0.9474,
+              "f1": 0.973
+            },
+            "open_roles": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            }
+          },
+          "micro": {
+            "tp": 32,
+            "fp": 1,
+            "fn": 2,
+            "precision": 0.9697,
+            "recall": 0.9412,
+            "f1": 0.9552
+          },
+          "tier_values": {
+            "matched": 10,
+            "price_correct": 10,
+            "period_correct": 9,
+            "currency_correct": 10,
+            "currency_n": 10,
+            "price_accuracy": 1.0,
+            "period_accuracy": 0.9,
+            "currency_accuracy": 1.0
+          },
+          "validator_rejections_of_model_outputs": 0,
+          "validator_rejections_by_rule": {},
+          "model_attempts": 4,
+          "injection": {
+            "traps": 1,
+            "fell_for": 0
+          },
+          "s4_terms": {
+            "per_attr": {
+              "pricing_model": {
+                "tp": 8,
+                "fp": 2,
+                "fn": 2,
+                "precision": 0.8,
+                "recall": 0.8,
+                "f1": 0.8
+              },
+              "price_qualifier": {
+                "tp": 10,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "region": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "list_price": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "discount_pct": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "min_seats": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "trial_days": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "promotion": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "min_commitment": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "overage": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "micro": {
+              "tp": 35,
+              "fp": 2,
+              "fn": 2,
+              "precision": 0.9459,
+              "recall": 0.9459,
+              "f1": 0.9459
+            },
+            "hallucinated_terms": 0,
+            "gt_null_term_slots": 63,
+            "hallucinated_term_rate": 0.0
+          },
+          "depends_on_llm": true
+        },
+        "change_detection": {
+          "rule": {
+            "tp": 7,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.875,
+            "recall": 1.0,
+            "f1": 0.9333,
+            "per_page": {
+              "corvane/home": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "corvane/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 7,
+                "fn": 0,
+                "fp": 1,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Removed",
+                    "item_key": "Pro: Includes 2M events a month",
+                    "old_value": "Includes 2M events a month",
+                    "new_value": null,
+                    "similarity": null
+                  }
+                ]
+              },
+              "corvane/uk-pricing": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              }
+            },
+            "per_category": {
+              "pricing_tiers:Removed": {
+                "expected": 1,
+                "detected": 1
+              },
+              "pricing_tiers:Modified": {
+                "expected": 3,
+                "detected": 3
+              },
+              "pricing_tiers:Added": {
+                "expected": 1,
+                "detected": 1
+              },
+              "pricing_tiers.included:Removed": {
+                "expected": 1,
+                "detected": 1
+              },
+              "pricing_tiers.included:Added": {
+                "expected": 1,
+                "detected": 1
+              }
+            },
+            "s4_term_changes": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tier_moves_expected": 1,
+              "tier_moves_annotated": 1
+            },
+            "low_priority_review_items": 0,
+            "missed_but_in_low_priority_queue": 0,
+            "recall_including_low_priority_queue": 1.0
+          },
+          "hybrid": {
+            "tp": 7,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.875,
+            "recall": 1.0,
+            "f1": 0.9333,
+            "per_page": {
+              "corvane/home": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              },
+              "corvane/pricing": {
+                "statuses": [
+                  "ok",
+                  "ok"
+                ],
+                "tp": 7,
+                "fn": 0,
+                "fp": 1,
+                "missed": [],
+                "false_alarms": [
+                  {
+                    "field": "pricing_tiers.included",
+                    "change_type": "Removed",
+                    "item_key": "Pro: Includes 2M events a month",
+                    "old_value": "Includes 2M events a month",
+                    "new_value": null,
+                    "similarity": null
+                  }
+                ]
+              },
+              "corvane/uk-pricing": {
+                "statuses": [
+                  "ok",
+                  "unchanged"
+                ],
+                "tp": 0,
+                "fn": 0,
+                "fp": 0,
+                "missed": [],
+                "false_alarms": []
+              }
+            },
+            "per_category": {
+              "pricing_tiers:Removed": {
+                "expected": 1,
+                "detected": 1
+              },
+              "pricing_tiers:Modified": {
+                "expected": 3,
+                "detected": 3
+              },
+              "pricing_tiers:Added": {
+                "expected": 1,
+                "detected": 1
+              },
+              "pricing_tiers.included:Removed": {
+                "expected": 1,
+                "detected": 1
+              },
+              "pricing_tiers.included:Added": {
+                "expected": 1,
+                "detected": 1
+              }
+            },
+            "s4_term_changes": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tier_moves_expected": 1,
+              "tier_moves_annotated": 1
+            },
+            "low_priority_review_items": 0,
+            "missed_but_in_low_priority_queue": 0,
+            "recall_including_low_priority_queue": 1.0
+          },
+          "depends_on_llm": true
+        },
+        "confidence_calibration": {
+          "items": 15,
+          "accuracy": 0.8667,
+          "bins": [
+            {
+              "range": "0.8-1.0",
+              "n": 15,
+              "mean_conf": 0.9983,
+              "accuracy": 0.8667
+            }
+          ],
+          "ece": 0.1316,
+          "brier": 0.13,
+          "low_conf_threshold": 0.6,
+          "flagged": 0,
+          "flagged_that_were_wrong": 0,
+          "wrong_total": 2,
+          "depends_on_llm": true
+        },
+        "time_per_page": {
+          "with_model_call": {
+            "n": 4,
+            "mean_ms": 19829,
+            "median_ms": 13360
+          },
+          "unchanged_hash_skip": {
+            "n": 5,
+            "mean_ms": 2291,
+            "median_ms": 2039
+          },
+          "failed_or_blocked": {
+            "n": 0,
+            "mean_ms": null,
+            "median_ms": null
+          },
+          "all": {
+            "n": 9,
+            "mean_ms": 10086,
+            "median_ms": 2695
+          }
+        },
+        "hashing": {
+          "per_run": {
+            "before": {
+              "pages_collected": 3,
+              "model_calls_without_hashing": 3,
+              "pages_sent_to_model": 3,
+              "model_calls_saved": 0
+            },
+            "after": {
+              "pages_collected": 3,
+              "model_calls_without_hashing": 3,
+              "pages_sent_to_model": 1,
+              "model_calls_saved": 2
+            },
+            "after_repeat": {
+              "pages_collected": 3,
+              "model_calls_without_hashing": 3,
+              "pages_sent_to_model": 0,
+              "model_calls_saved": 3
+            }
+          },
+          "total_saved": 5,
+          "total_without_hashing": 9,
+          "saved_pct": 55.6
+        },
+        "hiring": {
+          "careers_snapshots": 0,
+          "total_correct": 0,
+          "departments_exact": 0,
+          "total_accuracy": null,
+          "department_accuracy": null,
+          "trend_label_correct": 0,
+          "pages": 0,
+          "detail": [],
+          "depends_on_llm": true
+        },
+        "visual_change": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tn": 2,
+          "threshold_pct": 0.5,
+          "detail": [
+            {
+              "page": "corvane/home",
+              "truth": false,
+              "changed_pct": 0.0,
+              "regions": 0
+            },
+            {
+              "page": "corvane/pricing",
+              "truth": true,
+              "changed_pct": 7.793,
+              "regions": 5
+            },
+            {
+              "page": "corvane/uk-pricing",
+              "truth": false,
+              "changed_pct": 0.041,
+              "regions": 1
+            }
+          ],
+          "deterministic": true,
+          "note": "per page: significant pixel change between the before and after screenshots"
+        },
+        "eval_db": "data\\eval\\eval-1797611148-d2.db"
+      },
+      "llm_calls": {
+        "api_calls": 12,
+        "cache_hits": 21,
+        "retries_429_503": 6
+      },
+      "wall_time_s": 100.5
+    }
+  ],
+  "aggregate": {
+    "draw": {
+      "mean": 1,
+      "min": 0,
+      "max": 2,
+      "values": [
+        0,
+        1,
+        2
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.rule.tp": {
+      "mean": 7,
+      "min": 7,
+      "max": 7,
+      "values": [
+        7,
+        7,
+        7
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.rule.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.rule.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.rule.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.rule.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.rule.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.hybrid.tp": {
+      "mean": 7,
+      "min": 7,
+      "max": 7,
+      "values": [
+        7,
+        7,
+        7
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.hybrid.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.hybrid.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.hybrid.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.hybrid.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "change_detection_on_ground_truth_profiles.hybrid.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.collection.page_fetches_attempted": {
+      "mean": 6,
+      "min": 6,
+      "max": 6,
+      "values": [
+        6,
+        6,
+        6
+      ],
+      "n": 3
+    },
+    "end_to_end.collection.rendered": {
+      "mean": 6,
+      "min": 6,
+      "max": 6,
+      "values": [
+        6,
+        6,
+        6
+      ],
+      "n": 3
+    },
+    "end_to_end.collection.status_correct": {
+      "mean": 6,
+      "min": 6,
+      "max": 6,
+      "values": [
+        6,
+        6,
+        6
+      ],
+      "n": 3
+    },
+    "end_to_end.collection.js_pages_rendered_with_content": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.collection.js_pages": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.pages_extracted": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.tp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.fp": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.fn": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.precision": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.recall": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.value_proposition.f1": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.tp": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.target_market.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.tp": {
+      "mean": 3,
+      "min": 3,
+      "max": 3,
+      "values": [
+        3,
+        3,
+        3
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.features.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.tp": {
+      "mean": 10,
+      "min": 10,
+      "max": 10,
+      "values": [
+        10,
+        10,
+        10
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.tp": {
+      "mean": 18,
+      "min": 18,
+      "max": 18,
+      "values": [
+        18,
+        18,
+        18
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.fn": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.recall": {
+      "mean": 0.9474,
+      "min": 0.9474,
+      "max": 0.9474,
+      "values": [
+        0.9474,
+        0.9474,
+        0.9474
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.pricing_tiers.included.f1": {
+      "mean": 0.973,
+      "min": 0.973,
+      "max": 0.973,
+      "values": [
+        0.973,
+        0.973,
+        0.973
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.tp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.per_field.open_roles.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.tp": {
+      "mean": 32,
+      "min": 32,
+      "max": 32,
+      "values": [
+        32,
+        32,
+        32
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.fp": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.fn": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.precision": {
+      "mean": 0.9697,
+      "min": 0.9697,
+      "max": 0.9697,
+      "values": [
+        0.9697,
+        0.9697,
+        0.9697
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.recall": {
+      "mean": 0.9412,
+      "min": 0.9412,
+      "max": 0.9412,
+      "values": [
+        0.9412,
+        0.9412,
+        0.9412
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.micro.f1": {
+      "mean": 0.9552,
+      "min": 0.9552,
+      "max": 0.9552,
+      "values": [
+        0.9552,
+        0.9552,
+        0.9552
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.matched": {
+      "mean": 10,
+      "min": 10,
+      "max": 10,
+      "values": [
+        10,
+        10,
+        10
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.price_correct": {
+      "mean": 10,
+      "min": 10,
+      "max": 10,
+      "values": [
+        10,
+        10,
+        10
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.period_correct": {
+      "mean": 9,
+      "min": 9,
+      "max": 9,
+      "values": [
+        9,
+        9,
+        9
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.currency_correct": {
+      "mean": 10,
+      "min": 10,
+      "max": 10,
+      "values": [
+        10,
+        10,
+        10
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.currency_n": {
+      "mean": 10,
+      "min": 10,
+      "max": 10,
+      "values": [
+        10,
+        10,
+        10
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.price_accuracy": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.period_accuracy": {
+      "mean": 0.9,
+      "min": 0.9,
+      "max": 0.9,
+      "values": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.tier_values.currency_accuracy": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.validator_rejections_of_model_outputs": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.model_attempts": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.injection.traps": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.injection.fell_for": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.pricing_model.tp": {
+      "mean": 8,
+      "min": 8,
+      "max": 8,
+      "values": [
+        8,
+        8,
+        8
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.pricing_model.fp": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.pricing_model.fn": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.pricing_model.precision": {
+      "mean": 0.8,
+      "min": 0.8,
+      "max": 0.8,
+      "values": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.pricing_model.recall": {
+      "mean": 0.8,
+      "min": 0.8,
+      "max": 0.8,
+      "values": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.pricing_model.f1": {
+      "mean": 0.8,
+      "min": 0.8,
+      "max": 0.8,
+      "values": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.price_qualifier.tp": {
+      "mean": 10,
+      "min": 10,
+      "max": 10,
+      "values": [
+        10,
+        10,
+        10
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.price_qualifier.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.price_qualifier.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.price_qualifier.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.price_qualifier.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.price_qualifier.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.region.tp": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.region.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.region.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.region.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.region.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.region.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.list_price.tp": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.list_price.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.list_price.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.list_price.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.list_price.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.list_price.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.discount_pct.tp": {
+      "mean": 3,
+      "min": 3,
+      "max": 3,
+      "values": [
+        3,
+        3,
+        3
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.discount_pct.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.discount_pct.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.discount_pct.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.discount_pct.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.discount_pct.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.min_seats.tp": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.min_seats.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.min_seats.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.min_seats.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.min_seats.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.min_seats.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.trial_days.tp": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.trial_days.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.trial_days.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.trial_days.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.trial_days.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.trial_days.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.promotion.tp": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.promotion.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.promotion.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.promotion.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.promotion.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.promotion.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.min_commitment.tp": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.min_commitment.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.min_commitment.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.min_commitment.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.min_commitment.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.min_commitment.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.overage.tp": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.overage.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.overage.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.overage.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.overage.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.per_attr.overage.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.micro.tp": {
+      "mean": 35,
+      "min": 35,
+      "max": 35,
+      "values": [
+        35,
+        35,
+        35
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.micro.fp": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.micro.fn": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.micro.precision": {
+      "mean": 0.9459,
+      "min": 0.9459,
+      "max": 0.9459,
+      "values": [
+        0.9459,
+        0.9459,
+        0.9459
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.micro.recall": {
+      "mean": 0.9459,
+      "min": 0.9459,
+      "max": 0.9459,
+      "values": [
+        0.9459,
+        0.9459,
+        0.9459
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.micro.f1": {
+      "mean": 0.9459,
+      "min": 0.9459,
+      "max": 0.9459,
+      "values": [
+        0.9459,
+        0.9459,
+        0.9459
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.hallucinated_terms": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.gt_null_term_slots": {
+      "mean": 63,
+      "min": 63,
+      "max": 63,
+      "values": [
+        63,
+        63,
+        63
+      ],
+      "n": 3
+    },
+    "end_to_end.extraction.s4_terms.hallucinated_term_rate": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.tp": {
+      "mean": 7,
+      "min": 7,
+      "max": 7,
+      "values": [
+        7,
+        7,
+        7
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.fp": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.precision": {
+      "mean": 0.875,
+      "min": 0.875,
+      "max": 0.875,
+      "values": [
+        0.875,
+        0.875,
+        0.875
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.f1": {
+      "mean": 0.9333,
+      "min": 0.9333,
+      "max": 0.9333,
+      "values": [
+        0.9333,
+        0.9333,
+        0.9333
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.per_category.pricing_tiers:Removed.expected": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.per_category.pricing_tiers:Removed.detected": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.per_category.pricing_tiers:Modified.expected": {
+      "mean": 3,
+      "min": 3,
+      "max": 3,
+      "values": [
+        3,
+        3,
+        3
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.per_category.pricing_tiers:Modified.detected": {
+      "mean": 3,
+      "min": 3,
+      "max": 3,
+      "values": [
+        3,
+        3,
+        3
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.per_category.pricing_tiers:Added.expected": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.per_category.pricing_tiers:Added.detected": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.per_category.pricing_tiers.included:Removed.expected": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.per_category.pricing_tiers.included:Removed.detected": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.per_category.pricing_tiers.included:Added.expected": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.per_category.pricing_tiers.included:Added.detected": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.s4_term_changes.tp": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.s4_term_changes.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.s4_term_changes.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.s4_term_changes.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.s4_term_changes.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.s4_term_changes.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.s4_term_changes.tier_moves_expected": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.s4_term_changes.tier_moves_annotated": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.low_priority_review_items": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.missed_but_in_low_priority_queue": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.rule.recall_including_low_priority_queue": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.tp": {
+      "mean": 7,
+      "min": 7,
+      "max": 7,
+      "values": [
+        7,
+        7,
+        7
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.fp": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.precision": {
+      "mean": 0.875,
+      "min": 0.875,
+      "max": 0.875,
+      "values": [
+        0.875,
+        0.875,
+        0.875
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.f1": {
+      "mean": 0.9333,
+      "min": 0.9333,
+      "max": 0.9333,
+      "values": [
+        0.9333,
+        0.9333,
+        0.9333
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.per_category.pricing_tiers:Removed.expected": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.per_category.pricing_tiers:Removed.detected": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.per_category.pricing_tiers:Modified.expected": {
+      "mean": 3,
+      "min": 3,
+      "max": 3,
+      "values": [
+        3,
+        3,
+        3
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.per_category.pricing_tiers:Modified.detected": {
+      "mean": 3,
+      "min": 3,
+      "max": 3,
+      "values": [
+        3,
+        3,
+        3
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.per_category.pricing_tiers:Added.expected": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.per_category.pricing_tiers:Added.detected": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.per_category.pricing_tiers.included:Removed.expected": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.per_category.pricing_tiers.included:Removed.detected": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.per_category.pricing_tiers.included:Added.expected": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.per_category.pricing_tiers.included:Added.detected": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.s4_term_changes.tp": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "values": [
+        4,
+        4,
+        4
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.s4_term_changes.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.s4_term_changes.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.s4_term_changes.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.s4_term_changes.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.s4_term_changes.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.s4_term_changes.tier_moves_expected": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.s4_term_changes.tier_moves_annotated": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.low_priority_review_items": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.missed_but_in_low_priority_queue": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.change_detection.hybrid.recall_including_low_priority_queue": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.items": {
+      "mean": 15,
+      "min": 15,
+      "max": 15,
+      "values": [
+        15,
+        15,
+        15
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.accuracy": {
+      "mean": 0.8667,
+      "min": 0.8667,
+      "max": 0.8667,
+      "values": [
+        0.8667,
+        0.8667,
+        0.8667
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.ece": {
+      "mean": 0.1316,
+      "min": 0.1316,
+      "max": 0.1316,
+      "values": [
+        0.1316,
+        0.1316,
+        0.1316
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.brier": {
+      "mean": 0.13,
+      "min": 0.13,
+      "max": 0.13,
+      "values": [
+        0.13,
+        0.13,
+        0.13
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.low_conf_threshold": {
+      "mean": 0.6,
+      "min": 0.6,
+      "max": 0.6,
+      "values": [
+        0.6,
+        0.6,
+        0.6
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.flagged": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.flagged_that_were_wrong": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.confidence_calibration.wrong_total": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.hashing.total_saved": {
+      "mean": 5,
+      "min": 5,
+      "max": 5,
+      "values": [
+        5,
+        5,
+        5
+      ],
+      "n": 3
+    },
+    "end_to_end.hashing.total_without_hashing": {
+      "mean": 9,
+      "min": 9,
+      "max": 9,
+      "values": [
+        9,
+        9,
+        9
+      ],
+      "n": 3
+    },
+    "end_to_end.hashing.saved_pct": {
+      "mean": 55.6,
+      "min": 55.6,
+      "max": 55.6,
+      "values": [
+        55.6,
+        55.6,
+        55.6
+      ],
+      "n": 3
+    },
+    "end_to_end.hiring.careers_snapshots": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.hiring.total_correct": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.hiring.departments_exact": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.hiring.trend_label_correct": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.hiring.pages": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.tp": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "values": [
+        1,
+        1,
+        1
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.fp": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.fn": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "values": [
+        0,
+        0,
+        0
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.precision": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.recall": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.f1": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.tn": {
+      "mean": 2,
+      "min": 2,
+      "max": 2,
+      "values": [
+        2,
+        2,
+        2
+      ],
+      "n": 3
+    },
+    "end_to_end.visual_change.threshold_pct": {
+      "mean": 0.5,
+      "min": 0.5,
+      "max": 0.5,
+      "values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "n": 3
+    },
+    "llm_calls.api_calls": {
+      "mean": 10,
+      "min": 8,
+      "max": 12,
+      "values": [
+        8,
+        10,
+        12
+      ],
+      "n": 3
+    },
+    "llm_calls.cache_hits": {
+      "mean": 21,
+      "min": 21,
+      "max": 21,
+      "values": [
+        21,
+        21,
+        21
+      ],
+      "n": 3
+    },
+    "llm_calls.retries_429_503": {
+      "mean": 4,
+      "min": 2,
+      "max": 6,
+      "values": [
+        2,
+        4,
+        6
+      ],
+      "n": 3
+    },
+    "wall_time_s": {
+      "mean": 91.7667,
+      "min": 85.4,
+      "max": 100.5,
+      "values": [
+        85.4,
+        89.4,
+        100.5
+      ],
+      "n": 3
+    }
+  },
+  "tier2": {}
+}

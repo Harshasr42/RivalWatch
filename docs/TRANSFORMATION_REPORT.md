@@ -103,9 +103,18 @@ before A:
   spec and the same author. It is blind to tuning, not independent of the authors. A p5 line about tables/add-ons
   was removed because it had been shaped by seeing blind2, so p5 stays blind-agnostic.
 - `tuning_s4` is a new split (`fixtures/tuning_s4`). The existing tuning split is unchanged.
-- **D Gemini runs not done.** They wait for the user's go-ahead and a teammate's yes on the blind2 judgement calls.
-  Order: tuning_s4 p5 (iterate p5 here only) → blind2 p4 → blind2 p5 → blind p5 → heldout p5, each `--draws 3`.
-  Estimate ~250–300 generate calls, ~30+ min at `MAX_RPM=10`. `EXTRACTION_VERSION` stays `p4` until results justify p5.
+- **D Gemini runs partly done (2026-12-18, gemini-3.5-flash-lite, 3 draws, temperature 0, seed 42).** Valid:
+  tuning_s4 p5 (`results.tuning_s4.p5.json`; s4 terms micro F1 0.946 (0.946–0.946), hallucinated-term rate 0,
+  extraction micro F1 0.955, e2e change F1 0.933; p5 was not changed after it). Invalid, kept untracked as
+  `results.<split>.<ver>.incomplete.json`: blind2 p4 (3 calls failed), blind2 p5 (5), blind p5 (6). Gemini returned
+  sustained 503 "high demand" and those calls gave up after 6 attempts, and the harness scored them as extraction
+  failures, so their numbers describe the outage rather than the model (blind2 p5 change F1 0.24 is one such
+  artefact). `evaluate.py` now flags this (`api_failures`, `.incomplete.json`, RESULTS.md not rewritten). Pending:
+  re-run blind2 p4, blind2 p5, blind p5 when Gemini is stable (finished calls are cached per draw, so only the
+  failed calls and what depends on them are re-sent), then heldout p5 (not attempted: Gemini still overloaded).
+  The brief eval stopped on its circuit breaker (4 attempts per call, the run stops at the first give-up) after
+  6 API calls in draw 0; nothing was written. The invalid blind numbers were seen but led to no prompt, model or
+  threshold change (only the harness guard above). `EXTRACTION_VERSION` stays `p4` until results justify p5.
 - Regenerating `RESULTS.md` now would change only the sign-off status line (pre-existing per-row sign-off rule).
 - The Priorities editor lives in Alerts → Rules (plus an onboarding step), not Settings: a deviation from the plan.
 

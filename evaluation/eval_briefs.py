@@ -23,6 +23,12 @@ from rivalwatch.config import get_settings
 from .eval_tier2 import _build_world, moves_gt
 from .evaluate import aggregate, load_tuned, make_llm
 
+
+class ModelUnavailable(RuntimeError):
+    pass
+
+
+MAX_ATTEMPTS = 4  # per call: waits ~2s, 4s, 8s, then the run stops (calls already made stay cached)
 OUT = Path(__file__).parent / "results.briefs.json"
 SPLIT = "blind"
 
@@ -48,6 +54,9 @@ def one_draw(llm, d: int) -> dict:
     with sessions() as s:
         for mid in _move_ids(sessions):
             b = move_brief.build(s, s.get(store.Move, mid), llm)
+            if str((b["meta"] or {}).get("error") or "").startswith("model call failed"):
+                # Circuit breaker: an API failure (e.g. prolonged 503 overload) must not be scored as a rule fallback.
+                raise ModelUnavailable(f"draw {d}, move {mid}: {b['meta']['error']}")
             sources[b["source"]] += 1
             if g := b["gate"]:
                 kept += g["kept"]
@@ -76,9 +85,16 @@ def main() -> None:
     llm = make_llm("gemini", get_settings())
     if getattr(llm, "provider", "") != "gemini":
         raise SystemExit("real Gemini only (set GEMINI_API_KEY)")
-    per = [one_draw(llm, d) for d in range(a.draws)]
+    llm.max_attempts = MAX_ATTEMPTS
+    per = []
+    try:
+        for d in range(a.draws):
+            per.append(one_draw(llm, d))
+    except ModelUnavailable as e:
+        raise SystemExit(f"stopped: Gemini unavailable ({e}); {len(per)}/{a.draws} draws complete, nothing written. "
+                         f"llm_stats={llm.stats}. Re-run later: finished calls are cached.") from None
     out = {"split": SPLIT, "prompt_version": move_brief.VERSION, "model_id": llm.model_id, "provider": llm.provider,
-           "draws": a.draws, "per_draw": per, "aggregate": aggregate(per)}
+           "draws": a.draws, "llm_stats": llm.stats, "per_draw": per, "aggregate": aggregate(per)}
     OUT.write_text(json.dumps(out, indent=2), "utf-8")
     print(json.dumps(out["aggregate"], indent=2))
 
