@@ -158,7 +158,7 @@ export type Citation = {
 };
 export type AskAnswer = {
   question: string; answer: string | null; grounded: boolean; retrieval: string; retrieval_note?: string | null;
-  model_id: string | null; citations: Citation[]; insufficient_evidence?: boolean;
+  model_id: string | null; model_error?: string | null; citations: Citation[]; insufficient_evidence?: boolean;
   evidence_level?: "verified" | "third_party_only"; caveat?: string | null;
 };
 

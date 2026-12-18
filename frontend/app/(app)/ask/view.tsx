@@ -47,12 +47,14 @@ function Answer({ a }: { a: AskAnswer }) {
   const show = useEvidence();
   const none = !a.grounded || a.insufficient_evidence || !a.citations.length;
   const thirdParty = a.evidence_level === "third_party_only";
+  const rateLimit = a.model_error?.match(/Gemini rate limit reached\.(.*)/i)?.[1].trim();
   return (
     <div className="rw-arrive space-y-3">
       <div className={cn("rounded-lg border p-4", none ? "border-line-strong bg-surface" : thirdParty ? "border-evidence/40 bg-surface" : "border-signal/40 bg-surface")}>
         {none ? (
           <div className="text-sm">
             <p className="flex items-center gap-2"><ShieldQuestion className="size-4 text-evidence" aria-hidden /> {a.answer || "I don’t have evidence for that."}</p>
+            {a.model_error?.includes("rate limit") ? <p role="status" className="mt-2 text-ink-muted">Gemini is temporarily rate-limited.{rateLimit ? ` ${rateLimit}` : " Try again shortly."} The stored evidence below is still available.</p> : null}
             {a.answer === null && a.citations.length ? <p className="mt-1 text-ink-muted">No written answer. The closest stored evidence is below; nothing beyond it is claimed.</p>
               : a.retrieval === "none" ? null  // small talk: nothing was searched, so nothing is "insufficient"
               : <p className="mt-1 text-ink-muted">Insufficient evidence: no stored snapshot, change or matched external item supports an answer, so RivalWatch does not speculate.</p>}

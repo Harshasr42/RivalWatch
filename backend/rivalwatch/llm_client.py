@@ -130,6 +130,13 @@ class GeminiClient:
                 return Ok(fn())
             except errors.APIError as e:
                 code = getattr(e, "code", None)
+                # A quota/rate-limit response often asks clients to wait ~60s. Keeping an
+                # interactive request open that long exceeds the browser proxy timeout;
+                # return promptly so the caller can show a retryable, useful message.
+                if code == 429:
+                    retry_after = self._retry_after(e)
+                    suffix = f" Retry after {max(1, math.ceil(retry_after))} seconds." if retry_after else " Try again shortly."
+                    return Err("rate_limited", f"Gemini rate limit reached.{suffix}")
                 if code not in RETRYABLE or attempt == self.max_attempts - 1:
                     return Err("llm_error", f"Gemini API error {code}: {str(e)[:300]}")
                 self._bump("retries_429_503")
@@ -145,10 +152,10 @@ class GeminiClient:
         return Err("llm_error", "exhausted retries")
 
     @staticmethod
-    def _backoff(e, attempt: int) -> float:
-        retry_after = None
+    def _retry_after(e) -> float | None:
         resp = getattr(e, "response", None)
         headers = getattr(resp, "headers", None)
+        retry_after = None
         if headers:
             try:
                 retry_after = float(headers.get("retry-after"))
@@ -157,6 +164,12 @@ class GeminiClient:
         if retry_after is None and e is not None:
             m = re.search(r"retry in ([\d.]+)s", str(e), re.IGNORECASE)
             retry_after = float(m.group(1)) if m else None
+
+        return retry_after
+
+    @classmethod
+    def _backoff(cls, e, attempt: int) -> float:
+        retry_after = cls._retry_after(e)
         base = retry_after if retry_after is not None else min(60.0, 2.0 * 2 ** attempt)
         return base + random.uniform(0, 1.0)
 
