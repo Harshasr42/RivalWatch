@@ -18,9 +18,9 @@ from .battlecards import Line, check_lines
 from .errors import Err
 from .evidence import VERIFIED, Ev, change_evidence, external_evidence, gate_lines
 from .llm_client import LLM
-from .llm_tasks import run_json_task
+from .llm_tasks import UNTRUSTED_DATA_RULE, run_json_task
 
-VERSION = "briefing-p1"
+VERSION = "briefing-p2"  # p2: untrusted-data rule
 SECTIONS = {"summary": "This week in one minute", "moves": "Strategic moves", "website_changes": "Website changes",
             "news": "External news", "hiring": "Hiring", "actions": "Recommended actions"}
 
@@ -40,6 +40,7 @@ Sections: summary (max 3 lines: the most important things), moves (strategic mov
 on competitor websites), news (external news), hiring (hiring changes), actions (2-4 recommended actions for {base},
 each grounded in cited evidence). Short, concrete lines; name the competitor in each line. Empty section -> [].
 
+""" + UNTRUSTED_DATA_RULE + """
 Evidence:
 {evidence}
 """

@@ -25,10 +25,10 @@ from .evidence import (
     profile_evidence,
 )
 from .llm_client import LLM
-from .llm_tasks import run_json_task
+from .llm_tasks import UNTRUSTED_DATA_RULE, run_json_task
 from .positioning import Matcher, compare
 
-VERSION = "battlecard-p1"
+VERSION = "battlecard-p2"  # p2: untrusted-data rule
 SECTIONS = {"targets": "Who they target", "strengths": "Their strengths", "weaknesses": "Their weaknesses",
             "pricing": "Pricing", "recent_moves": "Recent moves", "how_to_win": "How to win against them"}
 
@@ -58,6 +58,7 @@ Evidence about {base} (our company) is marked OURS; everything else is about {na
 - how_to_win: 2-4 concrete talking points for our sales team, each grounded in cited evidence.
 Max 5 short lines per section. No claims without evidence. If a section has no evidence, return [].
 
+""" + UNTRUSTED_DATA_RULE + """
 Evidence:
 {evidence}
 """

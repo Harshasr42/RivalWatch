@@ -39,6 +39,7 @@ from .ingest import UserSnapshotConnector, discover_competitor_sources
 from .ingest.discover import _kind_of
 from .ingest.models import CollectionStatus, DiscoveryReport, SourceType
 from .llm_client import LLM, make_llm
+from .netguard import check_url
 from .pipeline import EventBus, Pipeline
 from .scheduler import Monitor
 from .schema import MAX_WATCHES, Profile
@@ -76,6 +77,9 @@ def _http_url(v: str) -> str:
     v = v.strip()
     if not re.match(r"^https?://[^\s/]+", v):
         raise ValueError("must be an http(s) URL")
+    r = check_url(v, unresolvable_ok=True)  # SSRF: no private/loopback/metadata targets; fetches re-check
+    if isinstance(r, Err):
+        raise ValueError(r.reason)
     return v
 
 

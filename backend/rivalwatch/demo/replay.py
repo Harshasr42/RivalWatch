@@ -17,6 +17,10 @@ from pathlib import Path
 from ..errors import Err, Ok, Result
 
 REPLAY_FILE = Path(__file__).parent / "llm_replay.json"
+# Task-prompt versions that only added llm_tasks.UNTRUSTED_DATA_RULE: their recordings are reused (no re-recording,
+# no Gemini calls). Re-record with `--record` to drop this mapping.
+PRE_RULE_VERSIONS = {"moves-p2": "moves-p1", "battlecard-p2": "battlecard-p1", "briefing-p2": "briefing-p1",
+                     "ask-p3": "ask-p2", "discover-p2": "discover-p1"}
 TEXT_RE = re.compile(r"--- PAGE TEXT START ---\n(.*)\n--- PAGE TEXT END ---", re.S)
 
 
@@ -62,6 +66,10 @@ class ReplayLLM:
             self.stats["replay_misses"] += 1
             return Err("replay_miss", "demo page version has no authored profile")
         k = key(version, prompt)
+        if k not in self.replay and version in PRE_RULE_VERSIONS:  # recorded before the untrusted-data rule existed
+            from ..llm_tasks import UNTRUSTED_DATA_RULE
+            legacy = key(PRE_RULE_VERSIONS[version], prompt.replace(UNTRUSTED_DATA_RULE + "\n", "", 1))
+            k = legacy if legacy in self.replay else k
         if k in self.replay:
             self.stats["replay_hits"] += 1
             return Ok(self.replay[k])

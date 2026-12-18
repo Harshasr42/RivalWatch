@@ -23,6 +23,7 @@ from playwright.sync_api import sync_playwright
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
+from . import netguard
 from .config import Settings
 from .errors import Err, Ok, PageStatus, Result
 
@@ -94,6 +95,16 @@ def is_challenge(status: int, html: str) -> bool:
     return status >= 400 and any(m in low for m in CHALLENGE_MARKERS)
 
 
+def _guard_route(route) -> None:
+    """Playwright route handler: abort any request (navigation, redirect, subresource) to a non-public host.
+    data:/blob: URLs never reach the network and pass."""
+    url = route.request.url
+    if url.startswith(("data:", "blob:")) or isinstance(netguard.check_url(url), Ok):
+        route.continue_()
+    else:
+        route.abort("blockedbyclient")
+
+
 class RobotsPolicy:
     """Caches robots.txt per origin. 4xx robots = allow all (RFC 9309); network/5xx = retried once, then the origin
     is "unreachable" - fetching is not allowed, but it is reported as unreachable, not as a robots block."""
@@ -109,7 +120,7 @@ class RobotsPolicy:
         rp = RobotFileParser()
         for attempt in range(attempts):
             try:
-                r = (self.client or httpx).get(f"{origin}/robots.txt", timeout=self.timeout, follow_redirects=True,
+                r = (self.client or netguard).get(f"{origin}/robots.txt", timeout=self.timeout, follow_redirects=True,
                                                headers={"User-Agent": self.user_agent})
             except httpx.HTTPError:
                 r = None
@@ -192,8 +203,9 @@ class Collector:
             self._pw.stop()
 
     def collect(self, url: str) -> Result[RawPage]:
-        if urlsplit(url).scheme not in ("http", "https"):
-            return Err(PageStatus.COLLECTION_FAILURE, f"unsupported URL scheme: {url}")
+        guard = netguard.check_url(url)  # SSRF: before robots.txt, so nothing at all is sent to a private host
+        if isinstance(guard, Err):
+            return Err(PageStatus.COLLECTION_FAILURE, f"blocked: {guard.reason}")
         verdict = self.robots.check(url)
         if verdict == UNREACHABLE:
             return Err(PageStatus.COLLECTION_FAILURE, "robots.txt unreachable (retried) - not fetched; try again later")
@@ -207,6 +219,7 @@ class Collector:
         context = self._browser.new_context(user_agent=self.settings.user_agent,
                                             viewport={"width": 1366, "height": 900})
         try:
+            context.route("**/*", _guard_route)  # every navigation, redirect hop and subresource
             page = context.new_page()
             resp = page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
             try:
@@ -216,6 +229,9 @@ class Collector:
                 pass
             page.wait_for_timeout(500)  # timers that render after idle (common in SPAs)
             status = resp.status if resp else 0
+            final = netguard.check_url(page.url)
+            if isinstance(final, Err):
+                return Err(PageStatus.COLLECTION_FAILURE, f"blocked after redirect: {final.reason}")
             html = page.content() if status else ""
             if is_challenge(status, html):
                 return Err(PageStatus.BLOCKED_BY_SITE, f"HTTP {status}: {BLOCKED_HINT}")
@@ -247,10 +263,12 @@ class Collector:
     def _collect_pdf(self, url: str) -> Result[RawPage]:
         start = time.monotonic()
         try:
-            r = httpx.get(url, timeout=self.settings.timeout, follow_redirects=True,
+            r = netguard.get(url, timeout=self.settings.timeout, follow_redirects=True,
                           headers={"User-Agent": self.settings.user_agent})
         except httpx.TimeoutException:
             return Err(PageStatus.COLLECTION_FAILURE, f"timeout after {self.settings.timeout:.0f}s")
+        except netguard.BlockedURL as e:
+            return Err(PageStatus.COLLECTION_FAILURE, f"blocked: {e}")
         except httpx.HTTPError as e:
             return Err(PageStatus.COLLECTION_FAILURE, f"browser error: PDF fetch failed ({type(e).__name__})")
         if is_challenge(r.status_code, r.text if "html" in r.headers.get("content-type", "") else ""):

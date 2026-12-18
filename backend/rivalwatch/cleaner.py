@@ -16,6 +16,9 @@ BLOCK_TAGS = {
     "section", "table", "tbody", "td", "th", "thead", "tr", "ul", "summary", "details",
 }
 NOISE_RE = re.compile(r"cookie|consent|gdpr", re.IGNORECASE)
+# Hidden-text injection: text a visitor never sees ("ignore previous instructions...") must not reach the model.
+# Inline styles only - class-based CSS hiding is invisible to a DOM-only cleaner (documented residual risk).
+HIDDEN_STYLE_RE = re.compile(r"(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)", re.IGNORECASE)
 
 
 @dataclass
@@ -40,6 +43,11 @@ def clean(html: str) -> CleanPage:
         tag.decompose()
     for tag in soup.find_all(attrs={"aria-hidden": "true"}):
         tag.decompose()
+    # Tab panels / accordion bodies (e.g. the "Annual" pricing tab) are hidden until clicked but are real content.
+    controlled = {i for t in soup.find_all(attrs={"aria-controls": True}) for i in t["aria-controls"].split()}
+    for tag in soup.find_all(lambda t: t.has_attr("hidden") or HIDDEN_STYLE_RE.search(t.get("style") or "")):
+        if not tag.decomposed and tag.get("role") != "tabpanel" and tag.get("id") not in controlled:
+            tag.decompose()
     for tag in soup.find_all(attrs={"id": NOISE_RE}) + soup.find_all(attrs={"class": NOISE_RE}):
         if not tag.decomposed:
             tag.decompose()

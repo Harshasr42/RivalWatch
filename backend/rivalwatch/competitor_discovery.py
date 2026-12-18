@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import store
+from . import netguard, store
 from .api_util import Ctx, ctx_of, db, get_or_404, row
 from .change_detector import cosine, jaccard
 from .cleaner import clean
@@ -21,9 +21,9 @@ from .config import Settings
 from .errors import Err
 from .evidence import merged_profile
 from .llm_client import LLM
-from .llm_tasks import run_json_task
+from .llm_tasks import UNTRUSTED_DATA_RULE, run_json_task
 
-VERSION = "discover-p1"
+VERSION = "discover-p2"  # p2: untrusted-data rule
 # Never suggested as a "competitor homepage": aggregators / sites whose terms forbid scraping (PROJECT_BRIEF).
 BLOCKED = ("google.", "linkedin.com", "g2.com", "glassdoor.", "crunchbase.com", "capterra.com", "facebook.com",
            "twitter.com", "x.com", "wikipedia.org")
@@ -44,6 +44,7 @@ product would be evaluated in the same deal by the same buyer. For each give the
 homepage URL and a one-sentence reason that refers to specific items of our profile (target market, features,
 pricing). Only companies you are confident exist. Do not include us ({name}) or {exclude}.
 
+""" + UNTRUSTED_DATA_RULE + """
 Our profile:
 {profile}
 """
@@ -66,7 +67,7 @@ def verify(url: str, base_text: str, settings: Settings, llm: LLM | None, robots
     if not robots.allowed(url):
         return {"ok": False, "reason": "robots.txt disallows fetching the homepage"}
     try:
-        r = httpx.get(url, timeout=min(settings.timeout, 15), follow_redirects=True,
+        r = netguard.get(url, timeout=min(settings.timeout, 15), follow_redirects=True,
                       headers={"User-Agent": settings.user_agent})
     except httpx.HTTPError as e:
         return {"ok": False, "reason": f"unreachable: {type(e).__name__}"}

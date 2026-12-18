@@ -20,11 +20,11 @@ from .change_detector import cosine
 from .errors import Err
 from .evidence import change_evidence
 from .llm_client import LLM
-from .llm_tasks import run_json_task
+from .llm_tasks import UNTRUSTED_DATA_RULE, run_json_task
 from .schema import Profile
 
 log = logging.getLogger("rivalwatch.ask")
-VERSION = "ask-p2"  # p2: trust levels, inline [K] marks, change evidence
+VERSION = "ask-p3"  # p2: trust levels, inline [K] marks, change evidence; p3: untrusted-data rule
 NO_EVIDENCE = "I don't have evidence for that."
 MIN_SIMILARITY = 0.60  # cosine (embedding mode); below -> refuse. Untuned default, reported as such.
 MIN_KEYWORD = 0.15  # keyword mode: fraction of question terms present
@@ -50,6 +50,7 @@ and suggested competitors in this RivalWatch workspace (which exist, schedule, p
 
 Question: {q}
 
+""" + UNTRUSTED_DATA_RULE + """
 Evidence:
 {ev}
 """

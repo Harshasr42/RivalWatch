@@ -1,4 +1,5 @@
-"""Demo: serve the fixture sites on fixed ports (8101-8103).
+"""Demo: serve the fixture sites on fixed ports (8101-8103). The API process needs ALLOW_PRIVATE_HOSTS=127.0.0.1:8101-8110
+in .env to fetch them (the SSRF guard blocks loopback otherwise).
 
     backend\\.venv\\Scripts\\python -m evaluation.serve_fixtures --version before
 Interactive: type before / after + Enter to switch. Without a console it just serves the given version.

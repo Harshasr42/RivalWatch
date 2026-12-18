@@ -15,11 +15,10 @@ from collections.abc import Callable
 from contextlib import AbstractContextManager, ExitStack, contextmanager
 from dataclasses import dataclass, field
 
-import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from . import store
+from . import netguard, store
 from .change_detector import (
     BASELINE_NOTE,
     MEANINGFUL,
@@ -91,7 +90,7 @@ def http_lanes(settings: Settings) -> AbstractContextManager[ConnectorRegistry]:
     """Feed + ATS connectors on one polite httpx client (robots for our UA, per-host delay), closed after the run."""
     @contextmanager
     def cm():
-        with httpx.Client(timeout=settings.timeout) as http:
+        with netguard.client(timeout=settings.timeout) as http:  # SSRF guard on every request and redirect hop
             robots = RobotsPolicy(settings.user_agent, min(settings.timeout, 15), client=http)
             delay = PoliteDelay(settings.request_delay)
             reg = ConnectorRegistry()

@@ -20,9 +20,9 @@ from . import store
 from .api_util import Ctx, ctx_of, db, get_or_404, row
 from .evidence import PENDING_HUMAN_REVIEW, REJECTED, Ev, change_evidence, external_evidence, verify_citations
 from .llm_client import LLM
-from .llm_tasks import run_json_task
+from .llm_tasks import UNTRUSTED_DATA_RULE, run_json_task
 
-VERSION = "moves-p1"
+VERSION = "moves-p2"  # p2: untrusted-data rule
 TYPES = ["pricing_move", "repositioning", "product_launch", "feature_removal", "market_expansion", "hiring_signal",
          "funding_event", "leadership_event"]
 MoveType = Literal["pricing_move", "repositioning", "product_launch", "feature_removal", "market_expansion",
@@ -64,6 +64,7 @@ Rules:
   low = minor. so_what: one sentence on why it matters to a company competing with {name}.
 - If nothing qualifies, return {{"moves": []}}.
 
+""" + UNTRUSTED_DATA_RULE + """
 Evidence:
 {evidence}
 """

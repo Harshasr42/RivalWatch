@@ -11,6 +11,8 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from rivalwatch import netguard
+
 FIXTURES = Path(__file__).parent / "fixtures"
 
 SITES: dict[str, dict] = {
@@ -117,6 +119,7 @@ class FixtureServer:
             port = self.base_port + i if self.base_port else 0
             httpd = ThreadingHTTPServer(("127.0.0.1", port), self._handler(site))
             self.origins[site] = f"http://127.0.0.1:{httpd.server_address[1]}"
+            netguard.allow(self.origins[site])  # local fixture origins pass the SSRF guard in this process only
             threading.Thread(target=httpd.serve_forever, daemon=True).start()
             self._servers.append(httpd)
         return self

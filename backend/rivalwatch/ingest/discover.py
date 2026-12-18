@@ -8,6 +8,7 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
+from .. import netguard
 from ..collector import PoliteDelay, RobotsPolicy
 from ..discovery import classify
 from .connectors.ats import API
@@ -60,7 +61,7 @@ def discover_competitor_sources(domain: str, *, http: httpx.Client | None = None
                                 delay: float = 1.0, timeout: float = 10.0) -> DiscoveryReport:
     domain = domain.strip().lower().removeprefix("https://").removeprefix("http://").strip("/")
     own_client = http is None
-    http = http or httpx.Client(timeout=timeout)
+    http = http or netguard.client(timeout=timeout)
     robots = RobotsPolicy(user_agent, timeout, client=http)
     pause = PoliteDelay(delay)
     origin = f"https://{domain}"
