@@ -11,7 +11,7 @@ RivalWatch continuously monitors competitor pricing, product features, positioni
 - **Zero-Dead-End Multi-Lane Collection & Auto-Discovery:** Enter any competitor domain to automatically discover `robots.txt`-allowed sitemap pages (`/pricing`, `/features`, `/security`, `/enterprise`, `/docs`, `/changelog`), RSS/Atom feeds, and public ATS job boards (**Greenhouse**, **Lever**, **Ashby**). Respects `robots.txt` rules specifically for RivalWatch's user-agent without falsely blocking on `GPTBot` directives.
 - **One-Click Browser Capture (`/browser-capture`):** Includes a Manifest V3 Chrome Extension, JavaScript bookmarklet, and in-app **Manual Snapshot** modal so users can push live rendered DOM from dynamic or restricted pages straight into the pipeline.
 - **Global Multi-Currency Structured Extraction:** Uses **Gemini** + strict **Pydantic** schemas (with local JSON repair and retry-with-repair) to extract multi-currency pricing tiers (`USD`, `EUR`, `INR`, `GBP`, etc.), billing intervals, usage units, feature matrices, and positioning claims with verbatim quotes.
-- **Hybrid Diff Engine:** Combines structural diffing with semantic classification (`added`, `removed`, `modified`, `reworded`), `before_snippet` / `after_snippet` comparisons, and calibrated `impact_severity` (`low`, `medium`, `high`, `critical`).
+- **Hybrid Diff Engine:** Combines structural diffing with semantic classification (`added`, `removed`, `modified`, `reworded`), `before_snippet` / `after_snippet` comparisons, and rule-based `impact_severity` (`low`, `medium`, `high`, `critical`; a fixed rule table, not yet calibrated against labels).
 - **Evidence Gate & Human-in-the-Loop Review:** Every strategic **Move**, **Battlecard**, **Briefing**, and **Positioning** claim must cite verified `Change` IDs and snapshot timestamps. Official-site changes are marked **`Verified`**, third-party news signals are flagged **`Downgraded`**, and new strategic Moves route to **`Pending`** human review by default.
 - **Grounded "Ask RivalWatch" Q&A:** Answers competitive questions strictly from verified snapshots and changes with clickable inline citations (`[Competitor Pricing, YYYY-MM-DD]`), explicitly refusing to speculate when evidence is missing.
 - **Interactive Sandbox (`SANDBOX` / `DEMO` Workspace):** Pre-seeded 13-week multi-competitor SaaS dataset that runs 100% offline with zero LLM API calls.
@@ -26,7 +26,7 @@ RivalWatch/
 │   ├── rivalwatch/
 │   │   ├── ingest/           # Multi-lane connectors (web, RSS/changelog, ATS jobs, user snapshots) & discovery
 │   │   ├── documents.py      # Unified RawDocument normalization bridge
-│   │   ├── schema.py         # Strict Pydantic extraction schemas (s2)
+│   │   ├── schema.py         # Strict Pydantic extraction schemas (s3 default, s4 adds pricing terms)
 │   │   ├── change_detector.py# Hybrid rule + semantic diff engine
 │   │   ├── evidence.py       # Evidence Gate & citation verification
 │   │   ├── ask.py            # Grounded RAG Q&A with inline citations
@@ -106,7 +106,7 @@ Open **[http://localhost:3000](http://localhost:3000)** in your browser.
 RivalWatch is built to run on one machine. Docker and database migrations were left out on purpose.
 - **Faster UI:** `start.cmd` uses `next dev`. For daily use, build once and serve the optimised app:
   `cd frontend && npm run build && npm start`. Pages respond about 3x faster (~60 ms vs ~200 ms).
-- **Database:** SQLite in `data/` by default. Set `DATABASE_URL` for Postgres.
+- **Database:** SQLite in `data/` by default. `DATABASE_URL` accepts Postgres, but no test or CI job runs on Postgres yet.
 - **Schedules** are stored in the database, so they survive a restart. A run missed while the app was off runs once on start.
 - **Safety:** `ALLOWED_ORIGINS` (CORS), `API_TOKEN` (whole API), and `RATE_LIMIT_PER_MIN` (writes per IP per minute, default 120, `0` turns it off).
 - **Health:** `GET /health` returns 503 if the database is unreachable.

@@ -251,7 +251,7 @@ export default function HistoryView() {
           {[["A", A], ["B", B]].map(([k, s]) => {
             const snap = s as Snapshot;
             return (
-              <div key={k as string} className="rounded-lg border border-line bg-surface p-3">
+              <div key={k as string} className="min-w-0 rounded-lg border border-line bg-surface p-3">
                 <div className="flex items-center gap-2"><Badge tone={k === "A" ? "evidence" : "signal"}>{k as string}</Badge><span className="font-mono text-xs">#{snap.id}</span><Badge>{snap.status}</Badge><LaneBadge type={snap.source_type} /></div>
                 <p className="mt-1.5 text-sm">{fmtDate(snap.fetched_at, true)}</p>
                 <p className="mt-0.5 truncate font-mono text-2xs text-ink-muted">sha256 {snap.content_hash?.slice(0, 16)}… · {snap.model_id ?? "no model"} · {snap.prompt_version}/{snap.schema_version}</p>

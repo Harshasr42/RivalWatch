@@ -269,3 +269,18 @@ The impeccable design hook ran automatically on every edit. impeccable critique/
 - **Tests:** 183 backend tests pass and ruff is clean. tsc, eslint and the build are clean.
 - **Evaluation:** waiting for the team to sign GROUND_TRUTH_REVIEW.md. After that: `python -m evaluation.evaluate` and `python -m evaluation.run_benchmark --provider gemini` from the repo root on p4/s3.
 - **Limitations recorded** on the Methodology page (F11–F13).
+
+## Transformation (branch feat/transformation, 2026-12-18)
+- **Increments:** A security `8230972`, B ranked alerts `4f0875a`, C move briefs `400eb24`, D s4/p5 pricing `31f840b`.
+  The full write-up is `docs/TRANSFORMATION_REPORT.md` (audit, research, strategy, unit economics, architecture,
+  roadmap), with `docs/THREAT_MODEL.md` alongside.
+- **README overclaims corrected:** `impact_severity` is a rule table, not calibrated; the schema is s3/s4, not s2;
+  Postgres via `DATABASE_URL` is untested.
+- **Methodology page:** F14–F17 added (untuned alert threshold and severity; regex brief gate and brief eval not
+  run; s4/p5 runs pending, R6 limits, blind2 author coupling; moves-p2 vs. the published moves-p1 metrics and the
+  demo replay shim).
+- **Final verification:** 296 backend tests pass; ruff, tsc, eslint and build are clean. Manual SSRF (422) and CSRF
+  (403) checks pass. playwright-cli on 7 routes × dark/light × 1280/390 px: 0 console errors. Fixed the pre-existing
+  390 px overflow on `/history/[pageId]`.
+- **Open (gated on the user's go-ahead):** the D Gemini sequence (tuning_s4 p5 → blind2 p4 → blind2 p5 → blind p5 →
+  heldout p5, 3 draws each), the brief eval (39 calls), and re-recording the demo on moves-p2 (~43 calls).

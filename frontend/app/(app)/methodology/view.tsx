@@ -16,9 +16,13 @@ const FINDINGS: [string, string][] = [
   ["F8", "On these fixtures the rule engine beats the LLM proposer on moves (F1 1.0 vs 0.889). The gate produced no false positives."],
   ["F9", "Confidence weights were constrained (each ≥ 0.1) after unconstrained tuning collapsed onto one signal."],
   ["F10", "The cleaner keeps in-paragraph line breaks, so a re-wrap changes the hash and costs a model call. Left unfixed to keep the blind numbers valid."],
-  ["F11", "Runs locally as one API process (start.cmd). SQLite by default; Postgres works via DATABASE_URL. Schedules persist in the database and survive restarts; the write rate limit is in memory. Docker and schema migrations were left out on purpose."],
+  ["F11", "Runs locally as one API process (start.cmd). SQLite by default; DATABASE_URL accepts Postgres, but no test runs on it yet. Schedules persist in the database and survive restarts; the write rate limit is in memory. Docker and schema migrations were left out on purpose."],
   ["F12", "Sites that block bots (403 or a challenge page) are marked “blocked by site” and never bypassed; use the browser capture extension. Search engines, LinkedIn, G2, Glassdoor and Crunchbase are not scraped."],
   ["F13", "Fields added in prompt p4 / schema s3 (integrations, customers, compliance, trial terms, custom watches) are tested on tuning fixtures only, and the PDF path on a public form, not a real price sheet."],
+  ["F14", "Alert ranking: the immediate-alert threshold (ALERT_IMMEDIATE_MIN = 0.6) is an untuned prior, and impact severity is a fixed rule table, not calibrated. Both are to be tuned only on a labelled tuning split."],
+  ["F15", "Move briefs: the intent gate is a regex heuristic (an intent verb unless a hedge is on the same line). The Gemini brief evaluation has not been run yet."],
+  ["F16", "Pricing terms (s4 / p5): Gemini runs are pending. Validator R6 checks that cited numbers are present, not what they mean. The blind2 set and the p5 rules were written by the same author from the same spec, so blind2 is blind to tuning, not independent."],
+  ["F17", "The moves prompt is now moves-p2 (untrusted-data rule). Published LLM move metrics were measured on moves-p1, and the demo replays p1 recordings for p2."],
 ];
 
 export default function MethodologyView() {
