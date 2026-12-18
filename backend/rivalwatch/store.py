@@ -51,6 +51,8 @@ class Company(Base):
     aliases: Mapped[list | None] = mapped_column(JSON(none_as_null=True))
     # Custom watches: plain questions answered from every page as cited facts and diffed like a field
     watches: Mapped[list | None] = mapped_column(JSON(none_as_null=True))
+    # Alert priorities (baseline company only): topic/competitor weights, keywords, delivery mode (ranking.py)
+    priorities: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     __table_args__ = (Index("one_baseline", "is_baseline", unique=True, sqlite_where=text("is_baseline = 1"),
                             postgresql_where=text("is_baseline")),)
 
@@ -268,7 +270,28 @@ class Alert(Base):
     deliveries: Mapped[dict] = mapped_column(JSON, default=dict)  # channel -> sent | not_configured | error: ...
     read: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    # ranking.py: explainable score, its parts, and how it was delivered (immediate | digest | inbox)
+    score: Mapped[float | None] = mapped_column(Float)
+    score_parts: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    delivery: Mapped[str | None] = mapped_column(String(10))
+    topic: Mapped[str | None] = mapped_column(String(24))
+    dedupe_key: Mapped[str | None] = mapped_column(String(300))
+    digest_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     __table_args__ = (UniqueConstraint("rule_id", "ref_type", "ref_id"),)
+
+
+class AlertFeedback(Base):
+    """'Relevant' / 'not relevant + reason' on an alert; feeds ranking.feedback_factor per (company, topic)."""
+    __tablename__ = "alert_feedback"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # company/topic are copied from the alert, so the learning survives clearing the inbox (alert_id -> NULL)
+    alert_id: Mapped[int | None] = mapped_column(ForeignKey("alerts.id", ondelete="SET NULL"), index=True)
+    company_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    topic: Mapped[str] = mapped_column(String(24))
+    relevant: Mapped[bool] = mapped_column(Boolean)
+    reason: Mapped[str | None] = mapped_column(String(20))  # ranking.FEEDBACK_REASONS
+    note: Mapped[str | None] = mapped_column(String(500))
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 class EvidenceChunk(Base):

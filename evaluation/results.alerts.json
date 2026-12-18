@@ -1,0 +1,15 @@
+{
+  "candidates": 31,
+  "delivery": {
+    "immediate": 27,
+    "digest": 4,
+    "inbox": 0
+  },
+  "volume": {
+    "baseline_pushed": 31,
+    "ranked_pushed": 27,
+    "interruption_rate_ranked": 0.871
+  },
+  "labelled": 0,
+  "ranking": "no human labels on the test split yet: only alert volume is reported"
+}

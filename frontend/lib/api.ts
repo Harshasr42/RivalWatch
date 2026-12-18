@@ -96,6 +96,11 @@ export const api = {
   createRule: (b: Omit<T.AlertRule, "id" | "created_at">) => post<T.AlertRule>("/alert-rules", b),
   updateRule: (id: number, b: Partial<Pick<T.AlertRule, "name" | "channels" | "enabled">>) => patch<T.AlertRule>(`/alert-rules/${id}`, b),
   deleteRule: (id: number) => del(`/alert-rules/${id}`),
+  alertFeedback: (id: number, b: { relevant: boolean; reason?: T.FeedbackReason; note?: string }) =>
+    post<{ alert_id: number; feedback_factor: number; counts: { relevant: number; not_relevant: number } }>(`/alerts/${id}/feedback`, b),
+  priorities: () => get<T.PrioritiesView>("/priorities"),
+  savePriorities: (b: T.Priorities) => put<T.Priorities>("/priorities", b),
+  sendDigest: () => post<{ sent: number; skipped?: string }>("/alerts/digest"),
   testAlert: (channel: "telegram" | "email") => post<{ channel: string; result: string }>("/alerts/test", { channel }),
 
   ask: (question: string, company_id?: number) => post<T.AskAnswer>("/ask", { question, company_id }),

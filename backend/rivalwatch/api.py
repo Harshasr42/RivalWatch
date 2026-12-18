@@ -161,7 +161,8 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, collect
     real_ctx = Ctx(settings, lambda: llm, lambda: sessions, lambda: "real", lambda: pipeline)
     monitor = Monitor(pipeline, {  # schedules run in the REAL workspace only
         "briefing-weekly": (lambda: weekly_briefing(real_ctx), {"weeks": 1}),
-        "external-daily": (lambda: refresh_external(real_ctx), {"days": 1})}, persist=True)
+        "external-daily": (lambda: refresh_external(real_ctx), {"days": 1}),
+        "alerts-digest": (lambda: send_alert_digest(real_ctx), {"days": 1})}, persist=True)
     spaces = Workspaces(settings, sessions, llm, pipeline)
     ctx = Ctx(settings, spaces.llm, spaces.sessions, lambda: spaces.active, spaces.pipeline, spaces.screenshot_dir)
     pipeline.post_run.append(lambda run_id: after_run(real_ctx, run_id))
@@ -756,6 +757,11 @@ def refresh_external(ctx: Ctx, company_ids: list[int] | None = None) -> dict:
                 s.rollback()
                 out[c.id] = {"error": f"{type(e).__name__}: {e}"[:300]}
     return out
+
+
+def send_alert_digest(ctx: Ctx) -> dict:
+    with ctx.sessions()() as s:
+        return alerts.send_digest(s, ctx)
 
 
 def weekly_briefing(ctx: Ctx) -> int:

@@ -19,7 +19,7 @@ from pathlib import Path
 
 from sqlalchemy import select, update
 
-from .. import alerts, ask, battlecards, briefing, moves, store, visual_diff
+from .. import alerts, ask, battlecards, briefing, moves, ranking, store, visual_diff
 from ..api_util import Ctx
 from ..cleaner import clean
 from ..collector import RawPage
@@ -255,6 +255,7 @@ def build(record: bool = False) -> dict:
         s.execute(update(store.Coverage).values(checked_at=C.ANCHOR))
         s.commit()
 
+    ranking.clock = lambda: clock["t"]  # alert novelty is judged in simulated time
     for w in range(C.WEEKS):
         t = C.week_date(w)
         clock.update(t=t, w=w)
@@ -283,6 +284,7 @@ def build(record: bool = False) -> dict:
                 s.execute(update(store.Alert).where(store.Alert.id.in_(a1 + [0])).values(created_at=t))
                 s.commit()
 
+    ranking.clock = store.now
     with sessions() as s:
         cards = [battlecards.build(s, llm, ids[c["slug"]]).id for c in C.COMPANIES if not c["baseline"]]
         s.execute(update(store.Battlecard).values(created_at=C.ANCHOR, updated_at=C.ANCHOR))

@@ -60,6 +60,7 @@ export function GettingStarted({ moves, changes }: { moves: Resource<Move[]>; ch
     const ds = await Promise.all(companies.map((c) => api.company(c.id)));
     return { ok: true as const, data: ds.some((d) => d.ok && d.data.pages.some((p) => p.source_type === "user_snapshot" || p.latest?.source_type === "user_snapshot")) };
   }, [show, epoch, companies.map((c) => c.id).join()]);
+  const priorities = useResource(() => (show ? api.priorities() : Promise.resolve({ ok: false as const, error: "hidden" })), [show, epoch]);
   if (!show) return null;
 
   const steps: Step[] = [
@@ -72,6 +73,8 @@ export function GettingStarted({ moves, changes }: { moves: Resource<Move[]>; ch
       actions: <><LinkButton href="/competitors" variant="ghost">Manual snapshot →</LinkButton><Button variant="ghost" size="sm" onClick={() => openGuide("capture")}>Extension setup</Button></> },
     { done: moves.state === "ok" && moves.data.some((m) => m.review_status !== "pending"), title: "Review an Evidence-Gated Move", body: "Confirm or reject a proposed move. Every claim cites a verified change.",
       actions: <LinkButton href="/moves" variant="ghost">Open moves →</LinkButton> },
+    { done: priorities.state === "ok" && priorities.data.customized, title: "Set your alert priorities", body: "Tell RivalWatch which topics and competitors matter. Alerts are ranked by them, and only important ones interrupt you.",
+      actions: <LinkButton href="/alerts?tab=rules" variant="ghost">Set priorities →</LinkButton> },
     { done: visitedBattlecards, title: "Open a cited battlecard", body: "Battlecards summarise each competitor; every line links to the evidence behind it.",
       actions: <LinkButton href="/battlecards" variant="ghost">Open battlecards →</LinkButton> },
     { done: asked, title: "Ask RivalWatch a question", body: "Plain-language questions, answered only from stored evidence with citations. Also from Ctrl+K.",

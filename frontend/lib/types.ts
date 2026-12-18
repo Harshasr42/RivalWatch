@@ -97,7 +97,23 @@ export type Move = {
 export type Alert = {
   id: number; rule_id: number | null; company_id: number | null; title: string; body: string; ref_type: string;
   ref_id: number | null; deliveries: Record<string, string>; read: boolean; created_at: string;
+  score: number | null; delivery: "immediate" | "digest" | "inbox" | null; topic: string | null;
+  score_parts: ScoreParts | null;
 };
+export type ScoreParts = {
+  severity: number; relevance: number; trust: number; confidence: number; novelty: number; feedback: number;
+  weights: Record<"severity" | "relevance" | "trust" | "confidence" | "novelty", number>;
+  feedback_counts: { relevant: number; not_relevant: number }; topic: string; topic_weight: number;
+  competitor_weight: number; keyword_hits: string[]; severity_label: string;
+};
+export const TOPICS = ["pricing", "product", "positioning", "hiring", "funding_leadership", "expansion"] as const;
+export type Topic = (typeof TOPICS)[number];
+export type FeedbackReason = "not_my_market" | "cosmetic" | "duplicate" | "inaccurate" | "already_known" | "other";
+export type Priorities = {
+  topics: Record<Topic, number>; keywords: string[]; competitors: Record<string, number>;
+  delivery: { mode: "immediate" | "digest"; frequency: "daily" | "weekly" };
+};
+export type PrioritiesView = Priorities & { has_baseline: boolean; customized: boolean; immediate_min: number; reasons: FeedbackReason[] };
 export type Channel = "in_app" | "telegram" | "email";
 export type AlertRule = {
   id: number; name: string; kind: "pricing_change" | "high_move" | "competitor" | "external_event";

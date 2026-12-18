@@ -1,17 +1,62 @@
 "use client";
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { BellRing, CheckCheck, Plus, Send, Trash2 } from "lucide-react";
 import { useApp } from "@/components/rw/app-context";
 import { Badge, Button, Dialog, Empty, Field, Load, PageHeader, Panel, Tabs, Toggle, inputCls } from "@/components/rw/ui";
 import { api } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
 import { Linkified } from "@/components/rw/signals";
-import type { AlertRule, Channel } from "@/lib/types";
+import { PrioritiesEditor, TOPIC_LABEL } from "@/components/rw/priorities";
+import type { Alert, AlertRule, Channel, FeedbackReason, Topic } from "@/lib/types";
 import { useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
 
 const KIND_LABEL: Record<AlertRule["kind"], string> = { pricing_change: "Any pricing change", high_move: "High-significance move", competitor: "Anything from a competitor", external_event: "External event (funding, leadership…)" };
 const CH_LABEL: Record<Channel, string> = { in_app: "In-app", telegram: "Telegram", email: "Email" };
+const REASON_LABEL: Record<FeedbackReason, string> = { not_my_market: "Not my market", cosmetic: "Cosmetic change", duplicate: "Duplicate", inaccurate: "Inaccurate", already_known: "Already knew", other: "Other" };
+const PART_LABEL = { severity: "Severity", relevance: "Relevance to your priorities", trust: "Source trust", confidence: "Detection confidence", novelty: "New (not seen in 14 days)" } as const;
+const DELIVERY_LABEL = { immediate: "pushed now", digest: "in digest", inbox: "inbox only" } as const;
+
+function WhyAlert({ a }: { a: Alert }) {
+  const p = a.score_parts;
+  if (!p || a.score === null) return null;
+  return (
+    <details className="mt-1.5 text-xs">
+      <summary className="cursor-pointer text-ink-muted hover:text-ink">Why this alert · score {a.score.toFixed(2)}{a.delivery ? ` · ${DELIVERY_LABEL[a.delivery]}` : ""}</summary>
+      <dl className="mt-1.5 grid max-w-md grid-cols-[1fr_auto_auto] gap-x-3 gap-y-0.5 font-mono text-2xs text-ink-muted">
+        {(Object.keys(PART_LABEL) as (keyof typeof PART_LABEL)[]).map((k) => (
+          <div key={k} className="contents"><dt className="font-sans text-xs">{PART_LABEL[k]}</dt><dd className="tabular-nums">{p[k].toFixed(2)}</dd><dd className="tabular-nums text-ink-faint">×{p.weights[k]}</dd></div>
+        ))}
+        <div className="contents"><dt className="font-sans text-xs">Your feedback on {TOPIC_LABEL[p.topic as Topic] ?? p.topic}</dt><dd className="tabular-nums">×{p.feedback.toFixed(2)}</dd><dd className="text-ink-faint">{p.feedback_counts.relevant}↑ {p.feedback_counts.not_relevant}↓</dd></div>
+      </dl>
+      <p className="mt-1 text-ink-faint">Severity: {p.severity_label}. Topic weight {p.topic_weight}{p.competitor_weight !== 1 ? `, competitor weight ${p.competitor_weight}` : ""}{p.keyword_hits.length ? `, matched: ${p.keyword_hits.join(", ")}` : ""}.</p>
+    </details>
+  );
+}
+
+function Feedback({ a, onDone }: { a: Alert; onDone: () => void }) {
+  const { toast } = useApp();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState<FeedbackReason>("not_my_market");
+  const send = async (relevant: boolean) => {
+    const r = await api.alertFeedback(a.id, relevant ? { relevant } : { relevant, reason });
+    if (!r.ok) { toast(r.error, "error"); return; }
+    setOpen(false); onDone();
+    toast(relevant ? "Thanks. Similar alerts will rank higher." : "Thanks. Similar alerts from this competitor will rank lower.");
+  };
+  if (!open) return <div className="flex gap-1"><Button size="sm" variant="ghost" onClick={() => send(true)}>Relevant</Button><Button size="sm" variant="ghost" onClick={() => setOpen(true)}>Not relevant</Button></div>;
+  return (
+    <div className="flex items-center gap-1.5">
+      <label className="sr-only" htmlFor={`why-${a.id}`}>Why is it not relevant?</label>
+      <select id={`why-${a.id}`} className={`${inputCls} h-8 w-40`} value={reason} onChange={(e) => setReason(e.target.value as FeedbackReason)}>
+        {(Object.keys(REASON_LABEL) as FeedbackReason[]).map((k) => <option key={k} value={k}>{REASON_LABEL[k]}</option>)}
+      </select>
+      <Button size="sm" onClick={() => send(false)}>Send</Button>
+      <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+    </div>
+  );
+}
 
 function NewRule({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
   const { companies, toast } = useApp();
@@ -56,7 +101,7 @@ function NewRule({ open, onClose, onDone }: { open: boolean; onClose: () => void
 
 export default function AlertsView() {
   const { epoch, toast, companyName, reloadAlerts, unreadCount } = useApp();
-  const [tab, setTab] = useState<"inbox" | "rules">("inbox");
+  const [tab, setTab] = useState<"inbox" | "rules">(useSearchParams().get("tab") === "rules" ? "rules" : "inbox");
   const [unreadOnly, setUnreadOnly] = useState(false);
   const alerts = useResource(() => api.alerts(unreadOnly), [epoch, unreadOnly]);
   const rules = useResource(() => api.alertRules(), [epoch]);
@@ -85,6 +130,11 @@ export default function AlertsView() {
     if (!r.ok) toast(r.error, "error");
     else toast(`${CH_LABEL[c]}: ${r.data.result.replace(/^not_configured:\s*/, "Not set up yet. ").replace(/_/g, " ")}`, r.data.result === "sent" ? "ok" : r.data.result.startsWith("skipped") ? "info" : "error");
   };
+  const sendDigest = async () => {
+    const r = await api.sendDigest();
+    if (!r.ok) toast(r.error, "error");
+    else toast(r.data.sent ? `Digest sent with ${r.data.sent} alert(s)` : "Nothing is waiting for the digest", r.data.sent ? "ok" : "info");
+  };
   const patchRule = async (id: number, b: Partial<AlertRule>) => {
     const r = await api.updateRule(id, b);
     if (r.ok && rules.state === "ok") rules.setData((x) => ({ ...x, rules: x.rules.map((y) => (y.id === id ? r.data : y)) }));
@@ -97,7 +147,7 @@ export default function AlertsView() {
 
   return (
     <div>
-      <PageHeader code="Act · alerts" title="Alerts" lead="Rules turn moves and changes into alerts. In-app always works; Telegram and email are optional and show a setup hint until configured."
+      <PageHeader code="Act · alerts" title="Alerts" lead="Rules decide which changes, moves and events are eligible; each one gets an explainable score, and only high scores are pushed now. The rest wait for your digest. Your feedback tunes the ranking."
         actions={tab === "inbox" ? <><Button onClick={readAll}><CheckCheck /> Mark all read</Button><Button onClick={clearRead}><Trash2 /> Clear read</Button></> : <Button variant="primary" onClick={() => setAdding(true)}><Plus /> New rule</Button>} />
       <Tabs label="Alerts" value={tab} onChange={setTab} tabs={[{ key: "inbox", label: "Inbox", count: unreadCount }, { key: "rules", label: "Rules & channels" }]} />
       <div className="mt-5" role="tabpanel">
@@ -117,8 +167,13 @@ export default function AlertsView() {
                           <span>{fmtDate(a.created_at, true)}</span><span>{a.ref_type} #{a.ref_id}</span>{a.company_id ? <span>{companyName(a.company_id)}</span> : null}
                           {Object.entries(a.deliveries).map(([c, s]) => <span key={c}>{CH_LABEL[c as Channel] ?? c}: {s.replace(/^not_configured.*/, "not set up").replace(/_/g, " ")}</span>)}
                         </p>
+                        <WhyAlert a={a} />
                       </div>
-                      {!a.read ? <Button size="sm" variant="ghost" onClick={() => read(a.id)}>Mark read</Button> : null}
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        {a.score !== null ? <Badge tone={a.delivery === "immediate" ? "signal" : "neutral"}>{a.score.toFixed(2)}</Badge> : null}
+                        {!a.read ? <Button size="sm" variant="ghost" onClick={() => read(a.id)}>Mark read</Button> : null}
+                        <Feedback a={a} onDone={() => { alerts.reload(); reloadAlerts(); }} />
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -172,6 +227,9 @@ export default function AlertsView() {
                       </li>
                     ))}
                   </ul>
+                </Panel>
+                <Panel title="Priorities & delivery" className="xl:col-span-2" actions={<Button size="sm" onClick={sendDigest}><Send /> Send digest now</Button>}>
+                  <PrioritiesEditor />
                 </Panel>
               </div>
             )}
