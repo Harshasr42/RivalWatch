@@ -1,14 +1,16 @@
-﻿# RivalWatch
+# RivalWatch
 
-**Evidence-gated competitive intelligence for SaaS teams.**
+RivalWatch helps SaaS teams review changes to competitor pricing, features, and positioning. A change links back to a dated source snapshot, and proposed recommendations go to human review instead of being treated as approved conclusions.
 
-RivalWatch continuously monitors competitor pricing, product features, positioning, changelogs, and hiring signals across compliant public sources—turning raw changes into citation-backed strategic moves, battlecards, and grounded Q&A routed through human review.
+**Start with the sandbox:** Follow the [local startup steps](#quick-start-local-development) and seed the demo workspace with `python -m rivalwatch.demo.seed` from `backend/`. Open a seeded pricing change, follow its citation, and find the recommendation in the review flow. The seeded data does not require Gemini calls; live extraction is separate.
+
+**Evidence:** [CI workflow](.github/workflows/ci.yml) · [Evaluation notes](evaluation/BENCHMARK.md). The benchmark is not a published performance claim: its ground truth has not completed review.
 
 ---
 
 ## Key Capabilities
 
-- **Zero-Dead-End Multi-Lane Collection & Auto-Discovery:** Enter any competitor domain to automatically discover `robots.txt`-allowed sitemap pages (`/pricing`, `/features`, `/security`, `/enterprise`, `/docs`, `/changelog`), RSS/Atom feeds, and public ATS job boards (**Greenhouse**, **Lever**, **Ashby**). Respects `robots.txt` rules specifically for RivalWatch's user-agent without falsely blocking on `GPTBot` directives.
+- **Public-source discovery:** Enter any competitor domain to automatically discover `robots.txt`-allowed sitemap pages (`/pricing`, `/features`, `/security`, `/enterprise`, `/docs`, `/changelog`), RSS/Atom feeds, and public ATS job boards (**Greenhouse**, **Lever**, **Ashby**). Respects `robots.txt` rules specifically for RivalWatch's user-agent without falsely blocking on `GPTBot` directives.
 - **One-Click Browser Capture (`/browser-capture`):** Includes a Manifest V3 Chrome Extension, JavaScript bookmarklet, and in-app **Manual Snapshot** modal so users can push live rendered DOM from dynamic or restricted pages straight into the pipeline.
 - **Global Multi-Currency Structured Extraction:** Uses **Gemini** + strict **Pydantic** schemas (with local JSON repair and retry-with-repair) to extract multi-currency pricing tiers (`USD`, `EUR`, `INR`, `GBP`, etc.), billing intervals, usage units, feature matrices, and positioning claims with verbatim quotes.
 - **Hybrid Diff Engine:** Combines structural diffing with semantic classification (`added`, `removed`, `modified`, `reworded`), `before_snippet` / `after_snippet` comparisons, and rule-based `impact_severity` (`low`, `medium`, `high`, `critical`; a fixed rule table, not yet calibrated against labels).
@@ -46,10 +48,10 @@ RivalWatch/
 ### Prerequisites
 - **Python 3.11+**
 - **Node.js 20+** and **npm**
-- A **Google Gemini API key** (for live extraction and `Ask RivalWatch`)
+- A **Google Gemini API key** for live extraction and `Ask RivalWatch`; not needed for the seeded sandbox.
 
 ### 1. Configure Environment Variables
-Copy `.env.example` to `.env` in the repository root (`RivalWatch/.env`) and add your keys:
+Copy `.env.example` to `.env` in the repository root (`RivalWatch/.env`). For a sandbox walkthrough, leave the Gemini key blank. Configure keys only for the live features you plan to use:
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key_here
